@@ -1661,6 +1661,7 @@ $("saveSettingsButton").addEventListener("click", async () => {
     description: $("settingDescription").value.trim(),
     locked: $("settingLocked").checked,
     allowYoutube: $("settingYoutube").checked,
+    dp: selectedRoomDp || currentSettings.dp || currentRoom?.dp || "",
     seats: Number($("settingSeats")?.value || currentSeats.length || 9)
   };
 
