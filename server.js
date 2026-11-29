@@ -3506,88 +3506,37 @@ socket.on("send-cp-gift", (data, callback) => {
     });
   });
 
-  /* =======================================
-     ROOM SETTINGS
-  ======================================= */
-
-  socket.on("update-room-settings", (data, callback) => {
-    const room = getRoom(socket);
-    const user = getUser(socket);
-
-    if (!room || !isAdmin(room, user)) {
-      return reply(callback, {
-        ok: false,
-        message: "Only Owner/Admin can update settings"
-      });
-    }
-
-    if (data.name !== undefined) {
-      room.name = clean(data.name, 35) || room.name;
-    }
-
-    if (data.description !== undefined) {
-      room.settings.description = clean(data.description, 150);
-    }
-
-    if (data.locked !== undefined) {
+    // ROOM DP UPDATE
+    if (data.dp !== undefined) {
       if (!isOwner(room, user)) {
         return reply(callback, {
           ok: false,
-          message: "Only owner can lock the room"
+          message: "Only room owner can change Room DP"
         });
       }
 
-      room.settings.locked = Boolean(data.locked);
-    }
+      const roomDp = String(data.dp || "");
 
-    if (data.youtubeAllowed !== undefined) {
-      room.settings.allowYoutube = Boolean(data.youtubeAllowed);
-    }
-
-    if (data.allowYoutube !== undefined) {
-      room.settings.allowYoutube = Boolean(data.allowYoutube);
-  } 
-
-        if (data.seats !== undefined) {
-      if (!isOwner(room, user)) {
+      if (
+        roomDp &&
+        (
+          roomDp.length > 2800000 ||
+          !/^data:image\/(png|jpeg|webp|gif);base64,/.test(roomDp)
+        )
+      ) {
         return reply(callback, {
           ok: false,
-          message: "Only owner can change seat count"
+          message: "Invalid image or image is too large"
         });
       }
 
-      const count = Number(data.seats);
+      room.dp = roomDp;
 
-      if (!ALLOWED_SEATS.includes(count)) {
-        return reply(callback, {
-          ok: false,
-          message: "Choose 9, 11, 15 or 20 seats"
-        });
-      }
+      db.roomDPs ||= {};
+      db.roomDPs[String(room.id)] = roomDp;
 
-      if (count < room.seats.length) {
-        const removedSeats = room.seats.slice(count);
-
-        if (removedSeats.some(Boolean)) {
-          return reply(callback, {
-            ok: false,
-            message: "Some seats are occupied"
-          });
-        }
-      }
-
-      room.seats = Array(count)
-        .fill(null)
-        .map((_, index) => room.seats[index] || null);
-    }
-
-    reply(callback, {
-      ok: true,
-      message: "Settings updated"
-    });
-
-    updateRoom(room);
-  });
+      saveDB();
+     }
 
   /* =======================================
      YOUTUBE SHARING
