@@ -1425,6 +1425,7 @@ function updateRoom(room) {
   io.to(room.id).emit("room-update", {
     id: room.id,
     name: room.name,
+    dp: room.dp || "",
     owner: room.ownerName,
     ownerName: room.ownerName,
     ownerId: room.ownerId,
@@ -1441,6 +1442,7 @@ function updateRoom(room) {
     seats: room.seats.length,
     locked: room.settings.locked,
     allowYoutube: room.settings.allowYoutube
+    dp: room.dp || ""
   });
 
   io.to(room.id).emit("gift-ranking", getRanking(room));
