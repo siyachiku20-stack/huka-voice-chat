@@ -395,7 +395,11 @@ const art=document.createElement('img');
 art.className='room-thumb';
 art.src=r.dp || '';
 art.alt='Room DP';
-
+    
+art.onerror=()=>{art.removeAttribute('src');};
+if(!r.dp) art.style.background='linear-gradient(135deg,#263c8b,#a23d9a)';
+art.style.display='block';
+    
 if (!r.dp) {
   art.src='';
   art.style.background='linear-gradient(135deg,#263c8b,#a23d9a)';
