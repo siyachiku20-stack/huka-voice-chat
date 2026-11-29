@@ -919,7 +919,10 @@ function showEmojiEvent(data) {
     el.dataset.userId === String(data.userId)
   );
 
-  if (!avatar) return;
+  if (!avatar) {
+  setTimeout(() => showEmojiEvent(data), 300);
+  return;
+  }
 
   avatar.style.position = "relative";
   avatar.style.overflow = "visible";
