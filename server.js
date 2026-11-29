@@ -1399,11 +1399,12 @@ function getRoomList() {
   return [...rooms.values()].map(room => ({
     id: room.id,
     name: room.name,
+    dp: room.dp || "",
     owner: room.ownerName,
     ownerId: room.ownerId,
     members: room.members.size,
-    seats: room.seatCount,
-    locked: room.locked
+    seats: room.seats?.length || room.seatCount,
+    locked: room.settings?.locked || room.locked
   }));
 }
 
