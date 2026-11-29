@@ -440,10 +440,16 @@ if (!r.dp) {
     const card=document.createElement('article');
     card.className='room-card';
 
-    const art=document.createElement('div');
-    art.className='room-art';
-    art.textContent=['🎤','🎧','🎵','💜','🌟','🎮'][i%6];
+const art=document.createElement('img');
+art.className='room-art';
+art.src=r.dp || '';
+art.alt='Room DP';
 
+if (!r.dp) {
+  art.src='';
+  art.style.background='linear-gradient(135deg,#273d8e,#a84aab)';
+}
+    
     const name=document.createElement('div');
     name.className='room-name';
     name.textContent=r.name||'Huka Room';
