@@ -3506,38 +3506,6 @@ socket.on("send-cp-gift", (data, callback) => {
     });
   });
 
-    // ROOM DP UPDATE
-    if (data.dp !== undefined) {
-      if (!isOwner(room, user)) {
-        return reply(callback, {
-          ok: false,
-          message: "Only room owner can change Room DP"
-        });
-      }
-
-      const roomDp = String(data.dp || "");
-
-      if (
-        roomDp &&
-        (
-          roomDp.length > 2800000 ||
-          !/^data:image\/(png|jpeg|webp|gif);base64,/.test(roomDp)
-        )
-      ) {
-        return reply(callback, {
-          ok: false,
-          message: "Invalid image or image is too large"
-        });
-      }
-
-      room.dp = roomDp;
-
-      db.roomDPs ||= {};
-      db.roomDPs[String(room.id)] = roomDp;
-
-      saveDB();
-     }
-
   /* =======================================
      YOUTUBE SHARING
   ======================================= */
