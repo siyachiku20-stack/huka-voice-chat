@@ -327,50 +327,6 @@ button {
   font-size: 10px;
 }
 
-/* ROOM CONTENT */
-
-.room-content {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 8px 12px;
-}
-
-.members-panel,
-.ranking-panel {
-  min-width: 0;
-  padding: 11px;
-  border-radius: 13px;
-
-  background: rgba(5, 22, 57, 0.78);
-  border: 1px solid rgba(77, 171, 255, 0.35);
-}
-
-.members-panel h3,
-.ranking-panel h3 {
-  font-size: 12px;
-  margin: 0 0 10px;
-  color: #82dfff;
-}
-
-#membersList,
-#giftRanking {
-  max-height: 120px;
-  overflow-y: auto;
-  font-size: 11px;
-}
-
-.member-item,
-.ranking-item {
-  padding: 7px 2px;
-  border-bottom: 1px solid rgba(135, 184, 255, 0.15);
-  display: flex;
-  justify-content: space-between;
-  gap: 5px;
-}
-
 /* CHAT SECTION */
 
 .chat-section {
