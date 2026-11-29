@@ -216,6 +216,47 @@ function joinRoom() {
 }
 
 /* ==========================================
+   ROOM DP PREVIEW
+========================================== */
+
+let selectedRoomDp = "";
+
+const roomDpInput = $("roomDpInput");
+const roomDpPreview = $("roomDpPreview");
+
+if (roomDpInput && roomDpPreview) {
+
+  roomDpInput.addEventListener("change", event => {
+
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast("Sirf image select karo.");
+      roomDpInput.value = "";
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast("Image 2MB se chhoti honi chahiye.");
+      roomDpInput.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      selectedRoomDp = reader.result;
+      roomDpPreview.src = selectedRoomDp;
+    };
+
+    reader.readAsDataURL(file);
+
+  });
+}
+
+/* ==========================================
    ROOM DETAILS
 ========================================== */
 
