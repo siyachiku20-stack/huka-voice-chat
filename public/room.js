@@ -909,9 +909,31 @@ $("emojiPanel").addEventListener("click", event => {
 });
 
 function showEmojiEvent(data) {
-  appendSystemMessage(
-    `${data.name}: ${data.emoji}`
+  if (!data || !data.userId || !data.emoji) return;
+
+  const avatars = document.querySelectorAll(
+    ".member-avatar-frame"
   );
+
+  const avatar = [...avatars].find(el =>
+    el.dataset.userId === String(data.userId)
+  );
+
+  if (!avatar) return;
+
+  avatar.style.position = "relative";
+  avatar.style.overflow = "visible";
+
+  const reaction = document.createElement("span");
+
+  reaction.className = "live-reaction-emoji";
+  reaction.textContent = data.emoji;
+
+  avatar.appendChild(reaction);
+
+  setTimeout(() => {
+    reaction.remove();
+  }, 2000);
 }
 
 /* ==========================================
