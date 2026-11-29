@@ -391,9 +391,15 @@ function renderRooms(){
     const card=document.createElement('article');
     card.className='feature-room';
 
-    const art=document.createElement('div');
-    art.className='room-thumb';
-    art.textContent=i===0?'🎤':'💞';
+const art=document.createElement('img');
+art.className='room-thumb';
+art.src=r.dp || '';
+art.alt='Room DP';
+
+if (!r.dp) {
+  art.src='';
+  art.style.background='linear-gradient(135deg,#263c8b,#a23d9a)';
+      }
 
     const info=document.createElement('div');
     info.className='feature-info';
