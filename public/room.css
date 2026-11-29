@@ -2332,6 +2332,8 @@ button:active {
   top:-10px;
   transform:translateX(-50%);
   font-size:32px;
+  white-space:nowrap;
+  text-shadow:0 2px 8px #000;
   z-index:9999;
   pointer-events:none;
   animation:liveEmojiFloat 2s ease-out forwards;
