@@ -530,7 +530,8 @@ function renderMembers() {
     const avatarFrame = document.createElement("div");
 
     avatarFrame.className = "member-avatar-frame";
-
+    avatarFrame.dataset.userId = String(member.id);
+     
     const frameData = member.frameData || {};
 
     avatarFrame.style.width = "42px";
