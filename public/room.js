@@ -1909,6 +1909,18 @@ socket.on("seats-update", seats => {
 
 socket.on("room-settings-update", settings => {
   updateRoomSettings(settings);
+
+  if (settings.dp !== undefined) {
+    currentSettings.dp = settings.dp || "";
+
+    if ($("roomDpPreview")) {
+      $("roomDpPreview").src = settings.dp || "";
+    }
+
+    if (currentRoom) {
+      currentRoom.dp = settings.dp || "";
+    }
+  }
 });
 
 socket.on("room-message", message => {
