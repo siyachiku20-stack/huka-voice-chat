@@ -1441,7 +1441,7 @@ function updateRoom(room) {
     description: room.settings.description,
     seats: room.seats.length,
     locked: room.settings.locked,
-    allowYoutube: room.settings.allowYoutube
+    allowYoutube: room.settings.allowYoutube,
     dp: room.dp || ""
   });
 
