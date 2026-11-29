@@ -3505,7 +3505,134 @@ socket.on("send-cp-gift", (data, callback) => {
       micOn
     });
   });
+   
+  /* =======================================
+     ROOM SETTINGS
+  ======================================= */
 
+  socket.on("update-room-settings", (data, callback) => {
+    const room = getRoom(socket);
+    const user = getUser(socket);
+
+    if (!room || !user || !isMember(room, socket)) {
+      return reply(callback, {
+        ok: false,
+        message: "Join a room first"
+      });
+    }
+
+    if (!isAdmin(room, user)) {
+      return reply(callback, {
+        ok: false,
+        message: "Only Owner/Admin can update settings"
+      });
+    }
+
+    if (data?.name !== undefined) {
+      room.name = clean(data.name, 35) || room.name;
+    }
+
+    if (data?.description !== undefined) {
+      room.settings.description = clean(data.description, 150);
+    }
+
+    if (data?.locked !== undefined) {
+      if (!isOwner(room, user)) {
+        return reply(callback, {
+          ok: false,
+          message: "Only owner can lock the room"
+        });
+      }
+
+      room.settings.locked = Boolean(data.locked);
+    }
+
+    if (data?.allowYoutube !== undefined) {
+      room.settings.allowYoutube = Boolean(data.allowYoutube);
+    }
+
+    if (data?.youtubeAllowed !== undefined) {
+      room.settings.allowYoutube = Boolean(data.youtubeAllowed);
+    }
+
+    if (data?.seats !== undefined) {
+      if (!isOwner(room, user)) {
+        return reply(callback, {
+          ok: false,
+          message: "Only owner can change seat count"
+        });
+      }
+
+      const count = Number(data.seats);
+
+      if (!ALLOWED_SEATS.includes(count)) {
+        return reply(callback, {
+          ok: false,
+          message: "Choose 9, 11, 15 or 20 seats"
+        });
+      }
+
+      if (count < room.seats.length) {
+        const removedSeats = room.seats.slice(count);
+
+        if (removedSeats.some(Boolean)) {
+          return reply(callback, {
+            ok: false,
+            message: "Some seats are occupied"
+          });
+        }
+      }
+
+      room.seats = Array(count)
+        .fill(null)
+        .map((_, index) => room.seats[index] || null);
+    }
+
+    // ROOM DP UPDATE
+    if (data?.dp !== undefined) {
+      if (!isOwner(room, user)) {
+        return reply(callback, {
+          ok: false,
+          message: "Only room owner can change Room DP"
+        });
+      }
+
+      const dp = String(data.dp || "");
+
+      if (dp.length > 3 * 1024 * 1024) {
+        return reply(callback, {
+          ok: false,
+          message: "Room DP is too large"
+        });
+      }
+
+      if (dp && !dp.startsWith("data:image/")) {
+        return reply(callback, {
+          ok: false,
+          message: "Invalid Room DP image"
+        });
+      }
+
+      room.dp = dp;
+    }
+
+    updateRoom(room);
+
+    io.to(room.id).emit("room-settings-update", {
+      name: room.name,
+      description: room.settings.description || "",
+      locked: Boolean(room.settings.locked),
+      allowYoutube: room.settings.allowYoutube !== false,
+      seats: room.seats.length,
+      dp: room.dp || ""
+    });
+
+    reply(callback, {
+      ok: true,
+      message: "Settings updated"
+    });
+  });
+   
   /* =======================================
      YOUTUBE SHARING
   ======================================= */
