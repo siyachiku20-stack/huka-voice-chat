@@ -273,7 +273,25 @@
         <h3>⚙️ Room Settings</h3>
         <button class="close-modal" data-close="settingsModal">✕</button>
       </div>
+      
+<!-- ROOM DP EDIT -->
+<div class="room-dp-editor">
+  <label>🖼️ Room Display Picture</label>
 
+  <img
+    id="roomDpPreview"
+    src=""
+    alt="Room DP"
+    style="width:85px;height:85px;border-radius:50%;object-fit:cover;display:block;margin:10px 0;"
+  >
+
+  <input
+    type="file"
+    id="roomDpInput"
+    accept="image/*"
+  >
+</div>
+      
       <label for="settingRoomName">Room Name</label>
       <input id="settingRoomName" maxlength="35">
 
