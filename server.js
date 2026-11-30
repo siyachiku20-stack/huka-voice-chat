@@ -257,33 +257,72 @@ const PRICE_LEVELS = [
   500, 1000, 2000, 5000, 10000
 ];
 
-/* ---------- GENERATE EXACTLY 500 GIFTS ---------- */
+/* =========================================
+   HUKA VOICE CHAT
+   EXACT 500 GIFTS GENERATOR
+========================================= */
+
+const GIFT_COUNTS = [
+  50, // Love
+  40, // Lucky
+  40, // VIP
+  35, // Royal
+  35, // Super
+  35, // Romantic
+  30, // Cute
+  30, // Birthday
+  30, // Festival
+  25, // Nature
+  25, // Fantasy
+  25, // Luxury
+  25, // Magic
+  20, // Legendary
+  20, // Customization
+  20, // SVIP
+  15  // CP
+];
 
 const GIFTS = [];
 
-for (let i = 0; i < GIFT_NAMES.length; i++) {
-  const item = GIFT_NAMES[i];
+for (let categoryIndex = 0;
+     categoryIndex < GIFT_CATEGORIES.length;
+     categoryIndex++) {
 
-  for (let j = 0; j < PRICE_LEVELS.length; j++) {
-    if (GIFTS.length >= 500) break;
+  const categoryTemplates = GIFT_NAMES.filter(
+    item => item[2] === categoryIndex
+  );
+
+  const totalGifts = GIFT_COUNTS[categoryIndex];
+
+  for (let i = 0; i < totalGifts; i++) {
+
+    const item = categoryTemplates[
+      i % categoryTemplates.length
+    ];
+
+    const giftNumber = i + 1;
 
     GIFTS.push({
-      id: `huka_gift_${i + 1}_${j + 1}`,
-      name: `${item[0]} ${j + 1}`,
+      id: `huka_gift_${categoryIndex + 1}_${giftNumber}`,
+
+      name: `${item[0]} ${giftNumber}`,
+
       icon: item[1],
-      category: GIFT_CATEGORIES[item[2]],
-      price: PRICE_LEVELS[j]
+
+      category: GIFT_CATEGORIES[categoryIndex],
+
+      price: PRICE_LEVELS[i % PRICE_LEVELS.length]
     });
   }
-
-  if (GIFTS.length >= 500) break;
 }
 
-/* ---------- GIFT SYSTEM CHECK ---------- */
+/* ---------- VERIFY GIFTS ---------- */
 
 if (GIFTS.length !== 500) {
-  throw new Error("Huka Gift System must contain exactly 500 gifts");
+  throw new Error("Gift count must be exactly 500");
 }
+
+console.log("HUKA TOTAL GIFTS:", GIFTS.length);
 
 /* ---------- EMOJIS ---------- */
 
