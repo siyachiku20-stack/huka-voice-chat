@@ -3236,19 +3236,31 @@ saveDB();
 
     completeTask(user.id, "send_gift");
 
-    const event = {
-      senderName: user.name,
-      username: user.name,
-      senderId: user.id,
-      receiverId: receiverId || null,
-      receiverName: receiver?.name || "Everyone",
-      giftName: gift.name,
-      giftIcon: gift.icon,
-      price: gift.price,
-      quantity,
-      time: Date.now()
-    };
+  const event = {
+  senderName: user.name,
+  username: user.name,
+  from: user.name,
+  fromId: user.id,
+  senderId: user.id,
 
+  receiverId: receiverId || null,
+  receiverName: receiver?.name || "Everyone",
+  to: receiver?.name || "Everyone",
+
+  giftId: gift.id,
+  giftName: gift.name,
+  gift: gift.name,
+  giftIcon: gift.icon,
+  category: gift.category,
+
+  price: gift.price,
+  cost: totalCost,
+  quantity,
+  combo: quantity,
+
+  time: Date.now()
+};
+     
     saveDB();
 
     socket.emit("profile-update", {
