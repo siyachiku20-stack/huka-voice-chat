@@ -347,7 +347,10 @@ function renderSeats() {
     // Avatar frame
     const avatar = document.createElement("div");
     avatar.className = "seat-avatar";
-
+    avatar.dataset.userId = seat && member ? String(member.id) : "";
+    avatar.style.position = "relative";
+    avatar.style.overflow = "visible";
+     
     if (seat) {
       const frameData =
         member?.frameData || seat.frameData || {};
