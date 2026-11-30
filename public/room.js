@@ -361,7 +361,7 @@ function renderSeats() {
 
       avatar.style.padding = "4px";
       avatar.style.boxSizing = "border-box";
-      avatar.style.overflow = "hidden";
+      avatar.style.overflow = "visible";
       avatar.style.borderRadius = "50%";
 
       const avatarInner = document.createElement("div");
