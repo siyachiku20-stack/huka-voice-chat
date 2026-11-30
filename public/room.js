@@ -915,23 +915,16 @@ function showEmojiEvent(data) {
   if (!data || !data.userId || !data.emoji) return;
 
   const avatars = document.querySelectorAll(
-    ".member-avatar-frame"
+    ".seat-avatar[data-user-id]"
   );
 
   const avatar = [...avatars].find(el =>
     el.dataset.userId === String(data.userId)
   );
 
-  if (!avatar) {
-  setTimeout(() => showEmojiEvent(data), 300);
-  return;
-  }
-
-  avatar.style.position = "relative";
-  avatar.style.overflow = "visible";
+  if (!avatar) return;
 
   const reaction = document.createElement("span");
-
   reaction.className = "live-reaction-emoji";
   reaction.textContent = data.emoji;
 
