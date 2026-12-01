@@ -132,7 +132,7 @@ button {
 .room-logo {
   width: 43px;
   height: 43px;
-  border-radius: 50%;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   font-size: 23px;
