@@ -2440,3 +2440,22 @@ button:active {
   color: white;
   border: 1px solid #7650a8;
 }
+
+/* HUKA HALF SCREEN GIFT PANEL */
+
+#giftModal {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+#giftModal .modal-box {
+  width: 100%;
+  max-width: 100%;
+  height: 50vh;
+  max-height: 50vh;
+  margin: 0;
+  border-radius: 22px 22px 0 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
