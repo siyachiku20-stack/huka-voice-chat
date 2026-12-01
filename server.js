@@ -3269,13 +3269,16 @@ updateLevel(profile);
      
     saveDB();
 
-    socket.emit("profile-update", {
-      id: user.id,
-      name: user.name,
-      coins: profile.coins,
-      diamonds: profile.diamonds
-    });
-
+socket.emit("profile-update", {
+  id: user.id,
+  name: user.name,
+  coins: profile.coins,
+  diamonds: profile.diamonds,
+  level: profile.level,
+  totalExperience: profile.totalExperience,
+  levelProgress: getLevelProgress(profile)
+});
+     
     io.to(room.id).emit("gift-event", event);
     io.to(room.id).emit("gift-ranking", getRanking(room));
 
