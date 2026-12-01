@@ -694,6 +694,21 @@ const ROOM_TASKS = [
 const online = new Map();
 const rooms = new Map();
 
+// Restore saved rooms from database
+for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
+  rooms.set(id, {
+    ...savedRoom,
+    admins: new Set(savedRoom.admins || []),
+    members: new Set(),
+    seats: savedRoom.seats || Array(9).fill(null),
+    micStates: new Map(),
+    messages: savedRoom.messages || [],
+    giftRanking: new Map(
+      savedRoom.giftRanking || []
+    )
+  });
+}
+
 /* =========================================
    HELPERS
 ========================================= */
