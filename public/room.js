@@ -1806,31 +1806,65 @@ $("settingsButton").addEventListener("click", () => {
   showModal("settingsModal");
 });
 
-$("saveSettingsButton").addEventListener("click", async () => {
+$("saveSettingsButton").type = "button";
+
+$("saveSettingsButton").addEventListener("click", async (event) => {
+  event.preventDefault();
+
+  const saveButton = $("saveSettingsButton");
+
+  if (saveButton.disabled) return;
+
   const data = {
-    name: $("settingRoomName").value.trim(),
-    description: $("settingDescription").value.trim(),
-    locked: $("settingLocked").checked,
-    allowYoutube: $("settingYoutube").checked,
+    name: $("settingRoomName")?.value.trim() || "",
+    description: $("settingDescription")?.value.trim() || "",
+    locked: $("settingLocked")?.checked || false,
+    allowYoutube: $("settingYoutube")?.checked ?? true,
     dp: selectedRoomDp || currentSettings.dp || currentRoom?.dp || "",
-    seats: Number($("settingSeats")?.value || currentSeats.length || 9)
+    seats: Number(
+      $("settingSeats")?.value || currentSeats.length || 9
+    )
   };
 
-  const result = await emitWithReply(
-    "update-room-settings",
-    data
-  );
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
 
-  if (!result.ok) {
-    toast(result.error || "Settings save nahi hui.");
-    return;
+  try {
+    const result = await Promise.race([
+      emitWithReply("update-room-settings", data),
+      new Promise(resolve =>
+        setTimeout(() => resolve({
+          ok: false,
+          message: "Server se response nahi mila. Dobara try karo."
+        }), 10000)
+      )
+    ]);
+
+    if (!result || !result.ok) {
+      toast(
+        result?.message ||
+        result?.error ||
+        "Settings save nahi hui."
+      );
+      return;
+    }
+
+    selectedRoomDp = "";
+
+    toast("Room Settings Saved!");
+
+    hideModal("settingsModal");
+
+  } catch (error) {
+    console.error("Settings Save Error:", error);
+    toast("Settings save karte waqt error aaya.");
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Save";
   }
-
-  toast("Room settings saved!");
-
-  hideModal("settingsModal");
 });
-
+   
 /* ==========================================
    ADMIN BUTTON
 ========================================== */
