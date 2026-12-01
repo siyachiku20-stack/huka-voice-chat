@@ -2538,3 +2538,16 @@ button:active {
     max-height: 48px !important;
     object-fit: cover;
 }
+
+/* ROOM DP SIZE */
+#roomHeaderDp {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px;
+    min-height: 38px;
+    max-width: 38px;
+    max-height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
