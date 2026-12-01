@@ -2172,16 +2172,15 @@ button:active {
 .live-gift-card {
   width: auto;
   max-width: 90%;
-  padding: 10px;
+  padding: 0;
   text-align: center;
-  border: none;
+  border: none !important;
   border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  background: transparent !important;
+  box-shadow: none !important;
   animation: hukaGiftPop 0.7s ease both;
 }
 
-/* ONLY GIFT ICON SHOW */
 .live-gift-sender,
 .live-gift-name,
 .live-gift-receiver {
@@ -2190,7 +2189,11 @@ button:active {
 
 .live-gift-icon {
   margin: 0;
+  padding: 0;
   font-size: 100px;
+  filter: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .live-gift-sender {
