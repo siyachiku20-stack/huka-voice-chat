@@ -1514,7 +1514,7 @@ function getMembers(room) {
       id: user.id,
       userId: user.id,
       name: user.name,
-      avatar: user.avatar || "",
+      avatar: profile.avatar || user.avatar || "",
       level: user.level || 1,
 
       frame: user.frame || "frame_free",
