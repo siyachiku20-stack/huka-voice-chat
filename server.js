@@ -1677,14 +1677,10 @@ function leaveRoom(socket) {
 
     socket.leave(roomId);
 
-    if (room.members.size === 0) {
-      rooms.delete(roomId);
-      updateRooms();
-    } else {
-      updateRoom(room);
-    }
-  }
-
+    updateRoom(room);
+    updateRooms();
+ }
+   
   socket.data.roomId = null;
 }
 
