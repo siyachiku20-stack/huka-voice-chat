@@ -56,6 +56,7 @@ let db = {
   nextUserId: 100001,
   nextRoomId: 100001,
   profiles: {},
+  rooms: {},
   inbox: {},
   blockedUsers: {},
   families: {},
