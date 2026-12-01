@@ -2755,63 +2755,85 @@ socket.on("unequip-bag-item", (data, callback) => {
      CREATE ROOM
   ======================================= */
 
-  socket.on("create-room", (data, callback) => {
-    const user = getUser(socket);
+  /* =======================================
+   CREATE ROOM
+======================================= */
 
-    if (!user) {
-      return reply(callback, {
-        ok: false,
-        message: "Register first"
-      });
-    }
+socket.on("create-room", (data, callback) => {
+  const user = getUser(socket);
 
-    if (socket.data.roomId) {
-      leaveRoom(socket);
-    }
-
-    const id = String(db.nextRoomId++);
-
-    const requestedSeats = Number(data?.seats);
-    const seatCount = ALLOWED_SEATS.includes(requestedSeats)
-      ? requestedSeats
-      : 9;
-
-    const room = {
-      id,
-      name: clean(data?.name, 35) || `${user.name}'s Room`,
-      ownerId: user.id,
-      ownerName: user.name,
-
-      admins: new Set(),
-      members: new Set(),
-
-      seats: Array(seatCount).fill(null),
-      micStates: new Map(),
-
-      messages: [],
-      giftRanking: new Map(),
-
-      settings: {
-        locked: false,
-        allowYoutube: true,
-        description: clean(data?.description, 150)
-      },
-
-      createdAt: Date.now()
-    };
-
-    rooms.set(id, room);
-
-    reply(callback, {
-      ok: true,
-             id,
-      seats: seatCount
+  if (!user) {
+    return reply(callback, {
+      ok: false,
+      message: "Register first"
     });
+  }
 
-    updateRooms();
+  if (socket.data.roomId) {
+    leaveRoom(socket);
+  }
+
+  const id = String(db.nextRoomId++);
+
+  const requestedSeats = Number(data?.seats);
+  const seatCount = ALLOWED_SEATS.includes(requestedSeats)
+    ? requestedSeats
+    : 9;
+
+  const room = {
+    id,
+    name: clean(data?.name, 35) || `${user.name}'s Room`,
+    ownerId: user.id,
+    ownerName: user.name,
+
+    admins: new Set(),
+    members: new Set(),
+
+    seats: Array(seatCount).fill(null),
+    micStates: new Map(),
+
+    messages: [],
+    giftRanking: new Map(),
+
+    settings: {
+      locked: false,
+      allowYoutube: true,
+      description: clean(data?.description, 150)
+    },
+
+    createdAt: Date.now()
+  };
+
+  rooms.set(id, room);
+
+  // SAVE ROOM IN DATABASE
+  db.rooms ||= {};
+
+  db.rooms[id] = {
+    id: room.id,
+    name: room.name,
+    ownerId: room.ownerId,
+    ownerName: room.ownerName,
+    admins: [],
+    seats: room.seats,
+    messages: [],
+    giftRanking: [],
+    settings: room.settings,
+    createdAt: room.createdAt
+  };
+
+  saveDB();
+
+  reply(callback, {
+    ok: true,
+    id,
+    seats: seatCount
   });
 
-  /* =======================================
+  updateRooms();
+});
+
+/* =======================================
      JOIN ROOM
   ======================================= */
 
