@@ -74,6 +74,7 @@ try {
       ...db,
       ...saved,
       profiles: saved.profiles || {},
+      rooms: saved.rooms || {}, 
       inbox: saved.inbox || {},
       blockedUsers: saved.blockedUsers || {},
       families: saved.families || {},
