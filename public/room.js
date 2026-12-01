@@ -314,6 +314,8 @@ function updateRoomSettings(settings) {
   if (currentRoom) {
     currentRoom.dp = roomDp || "";
   }
+   
+} // updateRoomSettings function yahan close hoga
 
 /* ==========================================
    SEAT RENDERING WITH PROFILE FRAMES
