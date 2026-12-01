@@ -2528,3 +2528,13 @@ button:active {
   border-radius: 12px;
   background: linear-gradient(135deg, #963cff, #ff4fa3);
 }
+
+/* ROOM DP SIZE FIX */
+.seat-card .seat-avatar,
+.seat-avatar {
+    width: 48px !important;
+    height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+    object-fit: cover;
+}
