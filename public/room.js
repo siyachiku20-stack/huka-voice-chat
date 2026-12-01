@@ -2050,6 +2050,10 @@ socket.on("room-settings-update", settings => {
       $("roomDpPreview").src = settings.dp || "";
     }
 
+    if ($("roomHeaderDp")) {
+      $("roomHeaderDp").src = settings.dp || "";
+    }
+     
     if (currentRoom) {
       currentRoom.dp = settings.dp || "";
     }
