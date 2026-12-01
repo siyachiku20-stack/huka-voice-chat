@@ -2181,6 +2181,18 @@ button:active {
   animation: hukaGiftPop 0.7s ease both;
 }
 
+/* ONLY GIFT ICON SHOW */
+.live-gift-sender,
+.live-gift-name,
+.live-gift-receiver {
+  display: none !important;
+}
+
+.live-gift-icon {
+  margin: 0;
+  font-size: 100px;
+}
+
 .live-gift-sender {
   color: #ffe7a0;
   font-size: 16px;
