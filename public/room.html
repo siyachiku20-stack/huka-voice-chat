@@ -218,18 +218,26 @@
         <option value="">Select Member</option>
       </select>
 
-      <div class="gift-grid" id="giftList">
+<!-- GIFT CATEGORY TABS -->
+<div id="giftCategoryTabs" class="gift-category-tabs"></div>
 
-        <button data-gift="Rose">🌹<br>Rose<br>10 Coins</button>
-        <button data-gift="Heart">💗<br>Heart<br>50 Coins</button>
-        <button data-gift="Crown">👑<br>Crown<br>100 Coins</button>
-        <button data-gift="Diamond">💎<br>Diamond<br>500 Coins</button>
-        <button data-gift="Rocket">🚀<br>Rocket<br>1000 Coins</button>
-        <button data-gift="Castle">🏰<br>Castle<br>5000 Coins</button>
-        <button data-gift="Galaxy">🌌<br>Galaxy<br>10000 Coins</button>
+<!-- GIFT COUNT -->
+<div id="giftCategoryCount" class="gift-category-count">
+  500 Gifts
+</div>
 
-      </div>
+<!-- GIFT LIST -->
+<div class="gift-grid" id="giftList"></div>
 
+<!-- GIFT QUANTITY -->
+<label for="giftQuantity">Gift Quantity</label>
+<select id="giftQuantity">
+  <option value="1">x1</option>
+  <option value="2">x2</option>
+  <option value="5">x5</option>
+  <option value="10">x10</option>
+</select>
+      
       <button id="sendGiftButton" class="primary-button">
         Send Gift
       </button>
