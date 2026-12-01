@@ -295,25 +295,25 @@ function updateRoomSettings(settings) {
       settings.allowYoutube !== false;
   }
 
-  // ROOM DP PREVIEW UPDATE
-  if (settings.dp !== undefined) {
-    currentSettings.dp = settings.dp || "";
+  // ROOM DP: HEADER + SETTINGS PREVIEW
+  const roomDp =
+    settings.dp !== undefined
+      ? settings.dp
+      : currentRoom?.dp || "";
 
-    if ($("roomDpPreview")) {
-      $("roomDpPreview").src =
-        settings.dp || "";
-    }
-     
-    if ($("roomHeaderDp")) {
-      $("roomHeaderDp").src =
-        settings.dp || "";
-    }
-     
-    if (currentRoom) {
-      currentRoom.dp = settings.dp || "";
-    }
+  currentSettings.dp = roomDp || "";
+
+  if ($("roomDpPreview")) {
+    $("roomDpPreview").src = roomDp || "";
   }
-}
+
+  if ($("roomHeaderDp")) {
+    $("roomHeaderDp").src = roomDp || "";
+  }
+
+  if (currentRoom) {
+    currentRoom.dp = roomDp || "";
+  }
 
 /* ==========================================
    SEAT RENDERING WITH PROFILE FRAMES
