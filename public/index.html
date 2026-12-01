@@ -91,6 +91,96 @@ body{margin:0;background:#f3f5fb;color:var(--ink);font-family:Arial,sans-serif;p
 .modal-card .secondary{background:#edf1f7;color:#4a5870}
 #toast{position:fixed;z-index:80;bottom:88px;left:50%;transform:translateX(-50%);background:#263b69;color:#fff;border-radius:22px;padding:11px 16px;font-size:12px;display:none;max-width:90%}
 @media(min-width:600px){.app{padding-left:20px;padding-right:20px}.banner-wrap{height:220px}.banner h2{font-size:34px}.rooms{grid-template-columns:repeat(3,minmax(0,1fr))}.bottom{max-width:720px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0}}
+
+/* HUKA HOME - SCREENSHOT DESIGN */
+
+body{
+  background:linear-gradient(180deg,#f5e75b 0%,#70e0a7 45%,#16c6d5 100%);
+}
+
+.app{
+  max-width:620px;
+  margin:12px auto;
+  padding:0 12px 20px;
+  background:#fff;
+  border-radius:28px 28px 0 0;
+  box-shadow:0 0 18px #00000015;
+}
+
+.huka-home-header{
+  height:82px;
+  padding:0 8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.huka-home-header .home-btn{
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:none;
+  color:#222;
+}
+
+.huka-home-tabs{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:25px;
+  flex:1;
+}
+
+.huka-home-tabs .me-link{
+  font-size:18px;
+  color:#777;
+}
+
+.huka-home-tabs h1{
+  font-size:21px;
+  color:#171717;
+  position:relative;
+}
+
+.huka-home-tabs h1:after{
+  content:"";
+  position:absolute;
+  width:13px;
+  height:4px;
+  background:#222;
+  border-radius:5px;
+  bottom:-9px;
+  left:50%;
+  transform:translateX(-50%);
+}
+
+.banner-wrap{
+  height:142px;
+  margin:0 0 14px;
+  border-radius:15px;
+  box-shadow:none;
+}
+
+.banner.support-banner{
+  background:url('/huka-room-support-banner.webp') center/cover no-repeat;
+}
+
+.banner.support-banner .banner-copy,
+.banner.support-banner .banner-art{
+  display:none;
+}
+
+.huka-feature-tiles .tile{
+  min-height:105px;
+  border-radius:14px;
+}
+
+@media(max-width:420px){
+  .app{margin:8px auto}
+  .huka-home-tabs{gap:16px}
+  .banner-wrap{height:125px}
+}
 </style>
 </head>
 <body>
