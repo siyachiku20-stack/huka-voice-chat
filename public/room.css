@@ -2459,3 +2459,64 @@ button:active {
   overflow-y: auto;
   box-sizing: border-box;
 }
+
+/* HUKA GIFT GRID - FOUR GIFTS */
+
+#giftModal .gift-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 24vh;
+  padding: 8px 2px;
+}
+
+#giftModal .gift-item {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent;
+  padding: 5px 2px;
+  min-width: 0;
+}
+
+#giftModal .gift-item.selected {
+  background: rgba(255, 90, 190, 0.16);
+  border: none !important;
+  outline: none !important;
+}
+
+.gift-quantity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px;
+}
+
+.gift-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 5px;
+  margin-top: auto;
+  border-top: 1px solid rgba(255,255,255,0.12);
+  box-sizing: border-box;
+  background: #21143e;
+}
+
+.gift-coins {
+  color: #ffd66b;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.gift-bottom-bar #sendGiftButton {
+  flex: 1;
+  max-width: 55%;
+  margin: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #963cff, #ff4fa3);
+}
