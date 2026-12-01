@@ -145,18 +145,52 @@ body{margin:0;background:#f3f5fb;color:var(--ink);font-family:Arial,sans-serif;p
   </div>
 </section>
 
+<!-- HUKA RANKING ROOM FRIEND -->
+<section class="feature-tiles huka-feature-tiles">
+
+  <button class="tile ranking"
+    onclick="showInfo('Ranking','Huka Top Ranking')">
+    <span>👑 Ranking</span>
+    <strong>🏆</strong>
+    <small>Top Users</small>
+  </button>
+
+  <button class="tile room"
+    onclick="document.getElementById('roomsHeading').scrollIntoView({behavior:'smooth'})">
+    <span>🎙 Room</span>
+    <strong>🎧</strong>
+    <small>Voice Rooms</small>
+  </button>
+
+  <button class="tile friend"
+    onclick="showInfo('Friend','Find and connect with friends on Huka.')">
+    <span>👥 Friend</span>
+    <strong>💜</strong>
+    <small>Meet Friends</small>
+  </button>
+
+</section>
+
+<!-- HUKA REWARDS -->
 <section class="reward-strip">
+
   <article class="reward-card new">
     <b>🎁 New User Welcome Reward</b>
     <strong>10,000,000 Coins</strong>
     <small>One-time reward for every new account</small>
   </article>
+
   <article class="reward-card daily">
     <b>☀️ Daily Check-in</b>
     <strong>1,000,000 Coins</strong>
     <small>Claim once every day</small>
-    <button class="banner-cta" style="margin-top:7px" onclick="claimDaily()">Claim Daily Reward</button>
+    <button class="banner-cta"
+      style="margin-top:7px"
+      onclick="claimDaily()">
+      Claim Daily Reward
+    </button>
   </article>
+
 </section>
 
 <section class="feature-tiles">
