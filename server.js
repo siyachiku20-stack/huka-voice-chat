@@ -1714,7 +1714,6 @@ function leaveRoom(socket) {
     socket.leave(roomId);
 
     updateRoom(room);
-    updateRooms();
  }
    
   socket.data.roomId = null;
