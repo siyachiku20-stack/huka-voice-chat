@@ -936,8 +936,12 @@ function showEmojiEvent(data) {
 }
 
 /* ==========================================
-   GIFT SYSTEM
+   HUKA GIFT SYSTEM
+   500 GIFTS + 17 CATEGORIES
 ========================================== */
+
+let selectedGiftCategory = "All";
+let giftCategories = [];
 
 function loadGifts() {
   socket.emit("get-gifts", {}, response => {
@@ -951,35 +955,109 @@ function loadGifts() {
       ? response.gifts
       : [];
 
+    giftCategories = Array.isArray(response.categories)
+      ? response.categories
+      : [];
+
+    selectedGift = "";
+
+    renderGiftCategories();
     renderGiftList();
   });
 }
 
+/* ---------- CATEGORY TABS ---------- */
+
+function renderGiftCategories() {
+
+  const box = $("giftCategoryTabs");
+
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  const categories = ["All", ...giftCategories];
+
+  categories.forEach(category => {
+
+    const button = document.createElement("button");
+
+    button.className =
+      selectedGiftCategory === category
+        ? "gift-category-tab active"
+        : "gift-category-tab";
+
+    button.textContent =
+      category === "All" ? "🎁 All" : category;
+
+    button.addEventListener("click", () => {
+
+      selectedGiftCategory = category;
+
+      renderGiftCategories();
+      renderGiftList();
+    });
+
+    box.appendChild(button);
+  });
+}
+
+/* ---------- GIFT LIST ---------- */
+
 function renderGiftList() {
+
   const box = $("giftList");
 
   if (!box) return;
 
   box.innerHTML = "";
 
-  giftPrices.forEach(gift => {
+  const filteredGifts =
+    selectedGiftCategory === "All"
+      ? giftPrices
+      : giftPrices.filter(gift =>
+          gift.category === selectedGiftCategory
+        );
+
+  const count = $("giftCategoryCount");
+
+  if (count) {
+    count.textContent = filteredGifts.length + " Gifts";
+  }
+
+  filteredGifts.forEach(gift => {
 
     const button = document.createElement("button");
 
+    button.className = "gift-item";
+
     button.dataset.gift = gift.id;
 
-    button.innerHTML = `
-      ${gift.icon || "🎁"}<br>
-      ${escapeHTML(gift.name)}<br>
-      ${Number(gift.price)} Coins
-    `;
+    if (selectedGift === gift.id) {
+      button.classList.add("selected");
+    }
+
+    const icon = document.createElement("div");
+    icon.className = "gift-item-icon";
+    icon.textContent = gift.icon || "🎁";
+
+    const name = document.createElement("div");
+    name.className = "gift-item-name";
+    name.textContent = gift.name;
+
+    const price = document.createElement("div");
+    price.className = "gift-item-price";
+    price.textContent = Number(gift.price) + " Coins";
+
+    button.append(icon, name, price);
 
     button.addEventListener("click", () => {
 
       selectedGift = gift.id;
 
-      box.querySelectorAll("button")
-        .forEach(item => item.classList.remove("selected"));
+      box.querySelectorAll("button").forEach(item => {
+        item.classList.remove("selected");
+      });
 
       button.classList.add("selected");
     });
@@ -988,18 +1066,28 @@ function renderGiftList() {
   });
 }
 
+/* ---------- OPEN GIFT PANEL ---------- */
+
 $("giftButton").addEventListener("click", () => {
 
   selectedGift = "";
+  selectedGiftCategory = "All";
 
-  $("giftCoins").textContent = currentCoins;
+  if ($("giftCoins")) {
+    $("giftCoins").textContent = currentCoins;
+  }
 
   showModal("giftModal");
 
   if (!giftPrices.length) {
     loadGifts();
+  } else {
+    renderGiftCategories();
+    renderGiftList();
   }
 });
+
+/* ---------- SEND GIFT ---------- */
 
 $("sendGiftButton").addEventListener("click", async () => {
 
@@ -1008,19 +1096,32 @@ $("sendGiftButton").addEventListener("click", async () => {
     return;
   }
 
-  const receiver = $("giftReceiver").value || "";
+  const receiver = $("giftReceiver").value || "Everyone";
+
+  const quantity = Number(
+    $("giftQuantity")?.value || 1
+  );
 
   const result = await emitWithReply("send-gift", {
+
     gift: selectedGift,
-    to: receiver
+    giftId: selectedGift,
+
+    to: receiver,
+    receiverId: receiver,
+
+    quantity: Math.max(1, Math.min(10, quantity))
+
   });
 
   if (!result || !result.ok) {
+
     toast(
       result?.message ||
       result?.error ||
       "Gift send nahi hua."
     );
+
     return;
   }
 
@@ -1028,14 +1129,19 @@ $("sendGiftButton").addEventListener("click", async () => {
 
   updateCoins();
 
-  $("giftCoins").textContent = currentCoins;
+  if ($("giftCoins")) {
+    $("giftCoins").textContent = currentCoins;
+  }
 
   toast("Gift sent successfully!");
 
   hideModal("giftModal");
 });
 
+/* ---------- GIFT RANKING ---------- */
+
 function updateGiftRanking(ranking) {
+
   const box = $("giftRanking");
 
   if (!box) return;
@@ -1043,6 +1149,7 @@ function updateGiftRanking(ranking) {
   box.innerHTML = "";
 
   (ranking || []).forEach((item, index) => {
+
     const row = document.createElement("div");
 
     row.className = "ranking-item";
@@ -1054,8 +1161,13 @@ function updateGiftRanking(ranking) {
   });
 }
 
+/* ---------- GIFT NOTIFICATION ---------- */
+
 function showGiftNotification(event) {
+
   const box = $("giftNotification");
+
+  if (!box || !event) return;
 
   const member = currentMembers.find(
     item => String(item.id) === String(event.fromId)
@@ -1070,7 +1182,9 @@ function showGiftNotification(event) {
     expiry > Date.now();
 
   $("giftNotificationText").textContent =
-    `🎁 ${event.from} sent ${event.gift} to ${event.to} × ${event.cost}`;
+    `🎁 ${event.from || event.senderName || "User"} sent ` +
+    `${event.gift || event.giftName || "Gift"} to ` +
+    `${event.to || event.receiverName || "Everyone"} × ${event.quantity || 1}`;
 
   box.classList.remove("hidden");
 
