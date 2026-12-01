@@ -700,7 +700,7 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
     ...savedRoom,
     admins: new Set(savedRoom.admins || []),
     members: new Set(),
-    seats: savedRoom.seats || Array(9).fill(null),
+    seats: Array(savedRoom.seats?.length || 9).fill(null),
     micStates: new Map(),
     messages: savedRoom.messages || [],
     giftRanking: new Map(
