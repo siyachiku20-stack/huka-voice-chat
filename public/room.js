@@ -381,7 +381,10 @@ function renderSeats() {
       avatarInner.style.display = "grid";
       avatarInner.style.placeItems = "center";
 
-      const avatarUrl = member?.avatar || "";
+      const avatarUrl =
+        member?.profileAvatar ||
+        member?.avatar ||
+        "";
 
       if (avatarUrl) {
         const img = document.createElement("img");
