@@ -3181,6 +3181,12 @@ saveDB();
     }
 
     profile.coins -= totalCost;
+// GIFT XP REWARD
+profile.totalExperience =
+  (Number(profile.totalExperience) || 0) + totalCost;
+
+updateLevel(profile);
+     
     // CP XP is earned only when gifting to your CP Partner.
     if (
       receiver &&
