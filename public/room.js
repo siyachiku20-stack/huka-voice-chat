@@ -940,9 +940,6 @@ function showEmojiEvent(data) {
    500 GIFTS + 17 CATEGORIES
 ========================================== */
 
-let selectedGiftCategory = "All";
-let giftCategories = [];
-
 function loadGifts() {
   socket.emit("get-gifts", {}, response => {
 
