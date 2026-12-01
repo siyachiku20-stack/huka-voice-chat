@@ -3726,7 +3726,11 @@ socket.on("send-cp-gift", (data, callback) => {
         message: "Join a room first"
       });
     }
-
+     
+    if (!room.settings) {
+       room.settings = {};
+    }
+     
     if (!isAdmin(room, user)) {
       return reply(callback, {
         ok: false,
