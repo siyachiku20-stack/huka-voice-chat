@@ -95,16 +95,28 @@ body{margin:0;background:#f3f5fb;color:var(--ink);font-family:Arial,sans-serif;p
 <body>
 <main class="app">
 
-<header class="top">
-  <div class="top-left">
-    <a class="me-link" href="profile.html">Me</a>
+<header class="top huka-home-header">
+
+  <button class="icon-btn home-btn"
+    onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    🏠
+  </button>
+
+  <div class="huka-home-tabs">
+    <a href="profile.html" class="me-link">Mine</a>
     <h1>Popular</h1>
   </div>
+
   <div class="top-actions">
-    <button class="icon-btn" onclick="openHomeLanguage()">🌐</button>
-    <button class="icon-btn" onclick="searchRooms()" aria-label="Search">⌕</button>
-    <button class="icon-btn home-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Home">⌂</button>
+    <button class="icon-btn"
+      onclick="searchRooms()"
+      aria-label="Search">🔍</button>
+
+    <button class="icon-btn"
+      onclick="openHomeLanguage()"
+      aria-label="Language">🌐</button>
   </div>
+
 </header>
 
 <section class="banner-wrap" aria-label="Huka announcements">
