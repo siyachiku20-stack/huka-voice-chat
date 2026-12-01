@@ -211,12 +211,11 @@
         <button class="close-modal" data-close="giftModal">✕</button>
       </div>
 
-      <p>🪙 Coins: <b id="giftCoins">0</b></p>
-
-      <label for="giftReceiver">Select Receiver</label>
-      <select id="giftReceiver">
-        <option value="">Select Member</option>
-      </select>
+<!-- SELECT RECEIVER -->
+<label for="giftReceiver">Select Receiver</label>
+<select id="giftReceiver">
+  <option value="">Select Member</option>
+</select>
 
 <!-- GIFT CATEGORY TABS -->
 <div id="giftCategoryTabs" class="gift-category-tabs"></div>
@@ -229,21 +228,30 @@
 <!-- GIFT LIST -->
 <div class="gift-grid" id="giftList"></div>
 
-<!-- GIFT QUANTITY -->
-<label for="giftQuantity">Gift Quantity</label>
-<select id="giftQuantity">
-  <option value="1">x1</option>
-  <option value="2">x2</option>
-  <option value="5">x5</option>
-  <option value="10">x10</option>
-</select>
-      
-      <button id="sendGiftButton" class="primary-button">
-        Send Gift
-      </button>
+<!-- QUANTITY -->
+<div class="gift-quantity-row">
+  <label for="giftQuantity">Quantity</label>
+  <select id="giftQuantity">
+    <option value="1">x1</option>
+    <option value="2">x2</option>
+    <option value="5">x5</option>
+    <option value="10">x10</option>
+  </select>
+</div>
 
-    </div>
+<!-- BOTTOM COINS + SEND -->
+<div class="gift-bottom-bar">
+
+  <div class="gift-coins">
+    🪙 <b id="giftCoins">0</b> Coins
   </div>
+
+  <button id="sendGiftButton" class="primary-button">
+    🎁 Send Gift
+  </button>
+
+</div>
+      
 
   <!-- INBOX MODAL -->
   <div class="modal hidden" id="inboxModal">
