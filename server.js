@@ -1561,6 +1561,25 @@ function updateRooms() {
 function updateRoom(room) {
   if (!room) return;
 
+  // SAVE ROOM DATA
+  db.rooms ||= {};
+
+  db.rooms[room.id] = {
+    id: room.id,
+    name: room.name,
+    dp: room.dp || "",
+    ownerId: room.ownerId,
+    ownerName: room.ownerName,
+    admins: [...room.admins],
+    seats: room.seats,
+    messages: room.messages || [],
+    giftRanking: [...room.giftRanking],
+    settings: room.settings,
+    createdAt: room.createdAt
+  };
+
+  saveDB();
+
   const members = getMembers(room);
 
   io.to(room.id).emit("members-update", {
