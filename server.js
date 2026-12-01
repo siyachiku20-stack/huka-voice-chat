@@ -2773,10 +2773,6 @@ socket.on("unequip-bag-item", (data, callback) => {
      CREATE ROOM
   ======================================= */
 
-  /* =======================================
-   CREATE ROOM
-======================================= */
-
 socket.on("create-room", (data, callback) => {
   const user = getUser(socket);
 
