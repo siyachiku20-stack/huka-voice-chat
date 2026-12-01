@@ -2170,21 +2170,14 @@ button:active {
 }
 
 .live-gift-card {
-  width: min(85%, 330px);
-  padding: 25px 18px;
+  width: auto;
+  max-width: 90%;
+  padding: 10px;
   text-align: center;
-  border: 2px solid #ffd76a;
-  border-radius: 25px;
-  background: linear-gradient(
-    145deg,
-    #30075e,
-    #8c176e,
-    #25094d
-  );
-  box-shadow:
-    0 0 20px #ff4fc8,
-    0 0 45px #a64dff,
-    inset 0 0 20px rgba(255, 215, 106, 0.25);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   animation: hukaGiftPop 0.7s ease both;
 }
 
