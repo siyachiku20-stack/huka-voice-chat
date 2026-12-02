@@ -117,42 +117,66 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 
 function mobileLogin() {
-    alert("Mobile OTP Login abhi setup hona baaki hai.");
+  alert("Mobile OTP Login abhi setup hona baaki hai.");
 }
 
 async function googleLogin() {
-    try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        await auth.signInWithRedirect(provider);
-    } catch (error) {
-        alert("Google Login Error: " + error.message);
-    }
+  try {
+    await auth.setPersistence(
+      firebase.auth.Auth.Persistence.LOCAL
+    );
+
+    const provider = new firebase.auth.GoogleAuthProvider();
+
+    await auth.signInWithRedirect(provider);
+
+  } catch (error) {
+    alert("Google Login Error: " + error.message);
+  }
 }
 
-auth.getRedirectResult().then(async result => {
-    if (!result.user) return;
+async function verifyGoogleUser(user) {
+  if (!user) {
+    alert("Google session nahi mili. Dobara Google Login try karein.");
+    return;
+  }
 
-    const idToken = await result.user.getIdToken();
+  try {
+    const idToken = await user.getIdToken();
 
     const response = await fetch("/api/auth/google", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ idToken })
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ idToken })
     });
 
     const data = await response.json();
 
     if (!data.ok) {
-        alert(data.message || "Google verification failed");
-        return;
+      alert("Server Error: " + data.message);
+      return;
     }
 
-    alert("Google verified! Huka account linking abhi baaki hai.");
-}).catch(error => {
-    alert("Google Login Error: " + error.message);
-});
+    alert("Google Verified Successfully!");
+
+  } catch (error) {
+    alert("Login Error: " + error.message);
+  }
+}
+
+auth.getRedirectResult()
+  .then(async result => {
+    const user = result.user || auth.currentUser;
+
+    if (user) {
+      await verifyGoogleUser(user);
+    }
+  })
+  .catch(error => {
+    alert("Google Redirect Error: " + error.message);
+  });
 </script>
 
 </body>
