@@ -441,7 +441,15 @@ function register(){
   });
 }
 
-socket.on('connect',register);
+socket.on('connect',()=>{
+    if(localStorage.getItem('hukaLoggedOut') === 'true'){
+        window.location.href = 'login.html';
+        return;
+    }
+
+    register();
+});
+  
 socket.on('disconnect',()=>status('Connection lost. Reconnecting...'));
 socket.on('connect_error',()=>status('Could not connect. Please refresh.'));
 socket.on('room-list',rooms=>{
