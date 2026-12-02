@@ -117,34 +117,41 @@ firebase.initializeApp(firebaseConfig);
 
 const auth = firebase.auth();
 
-auth.onAuthStateChanged(user => {
-    if (user) {
-        alert("Firebase User Found: " + user.email);
-    } else {
-        console.log("Firebase User Not Found");
-    }
-});
-
 function mobileLogin() {
     alert("Mobile OTP Login abhi setup hona baaki hai.");
 }
 
 
+// GOOGLE POPUP LOGIN
+
 async function googleLogin() {
+
     try {
-        await auth.setPersistence(
-            firebase.auth.Auth.Persistence.LOCAL
-        );
 
         const provider = new firebase.auth.GoogleAuthProvider();
 
-        await auth.signInWithRedirect(provider);
+        provider.setCustomParameters({
+            prompt: "select_account"
+        });
+
+        const result = await auth.signInWithPopup(provider);
+
+        await verifyGoogleUser(result.user);
 
     } catch (error) {
-        alert("Google Login Error: " + error.code + " - " + error.message);
+
+        alert(
+            "Google Login Error: " +
+            error.code +
+            " - " +
+            error.message
+        );
+
     }
 }
 
+
+// GOOGLE TOKEN VERIFICATION
 
 async function verifyGoogleUser(user) {
 
@@ -154,71 +161,44 @@ async function verifyGoogleUser(user) {
     }
 
     try {
+
         const idToken = await user.getIdToken();
 
         const response = await fetch("/api/auth/google", {
+
             method: "POST",
+
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ idToken })
+
+            body: JSON.stringify({
+                idToken: idToken
+            })
+
         });
 
         const data = await response.json();
 
         if (!data.ok) {
+
             alert("Server Error: " + data.message);
+
             return;
         }
 
         alert("Google Verified Successfully!");
 
+        console.log("Google UID:", data.uid);
+        console.log("Google Email:", data.email);
+
     } catch (error) {
+
         alert("Login Error: " + error.message);
+
     }
+
 }
-
-
-auth.getRedirectResult()
-
-    .then(async result => {
-
-        let user = result.user;
-
-        if (!user) {
-
-            user = await new Promise(resolve => {
-
-                const unsubscribe = auth.onAuthStateChanged(currentUser => {
-                    unsubscribe();
-                    resolve(currentUser);
-                });
-
-            });
-
-        }
-
-        if (!user) {
-            alert("Google session nahi mili!");
-            return;
-        }
-
-        alert("Google session mil gayi!");
-
-        await verifyGoogleUser(user);
-
-    })
-
-    .catch(error => {
-
-        alert(
-            "Google Error: " +
-            error.code +
-            " - " +
-            error.message
-        );
-
-    });
 
 </script>
 
