@@ -72,7 +72,19 @@ header button{border:0;border-radius:11px;background:#352043;color:white;padding
 <span>🔍</span>
 <input id="searchInput" type="search" placeholder="Search messages, friends..." oninput="render()">
 </div>
+ 
+<div class="inbox-switch">
+  <button class="active" data-tab="huka"
+    onclick="switchTab('huka',this)">
+    💜 Huka
+  </button>
 
+  <button data-tab="activity"
+    onclick="switchTab('activity',this)">
+    🔔 Activity
+  </button>
+</div>
+ 
 <div class="tabs" id="tabs">
 <button class="active" data-tab="messages" onclick="switchTab('messages',this)">💬 Chats</button>
 <button data-tab="friends" onclick="switchTab('friends',this)">👥 Friends</button>
