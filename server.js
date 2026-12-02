@@ -10,6 +10,8 @@ const http = require("http");
 const path = require("path");
 const fs = require("fs");
 const { Server } = require("socket.io");
+const admin = require("firebase-admin");
+let firebaseReady = false;
 
 const app = express();
 const server = http.createServer(app);
