@@ -24,6 +24,29 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const DB_FILE = path.join(__dirname, "huka-data.json");
 
+// FIREBASE ADMIN INITIALIZATION
+try {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    const serviceAccount = JSON.parse(
+      process.env.FIREBASE_SERVICE_ACCOUNT
+    );
+
+    if (!admin.apps.length) {
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount)
+      });
+    }
+
+    firebaseReady = true;
+    console.log("Firebase Admin Connected");
+  } else {
+    console.log("Firebase Service Account Missing");
+  }
+} catch (error) {
+  firebaseReady = false;
+  console.error("Firebase Admin Error:", error.message);
+}
+
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(PUBLIC_DIR));
 
