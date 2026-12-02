@@ -159,7 +159,7 @@ function save(){
 }
 function switchTab(tab,button){
  currentTab=tab;
- document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ document.querySelectorAll('.tabs button, .inbox-switch button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  render();
 }
 function showToast(message){
