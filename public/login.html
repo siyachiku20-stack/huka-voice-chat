@@ -102,81 +102,117 @@ body {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
 <script>
+
 const firebaseConfig = {
-  apiKey: "AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w",
-  authDomain: "huka-voice-chat.firebaseapp.com",
-  projectId: "huka-voice-chat",
-  storageBucket: "huka-voice-chat.firebasestorage.app",
-  messagingSenderId: "99109803783",
-  appId: "1:99109803783:web:d31f5232066e107399d7a2",
-  measurementId: "G-PCHP3ZMLXB"
+    apiKey: "AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w",
+    authDomain: "huka-voice-chat.firebaseapp.com",
+    projectId: "huka-voice-chat",
+    storageBucket: "huka-voice-chat.firebasestorage.app",
+    messagingSenderId: "99109803783",
+    appId: "1:99109803783:web:d31f5232066e107399d7a2",
+    measurementId: "G-PCHP3ZMLXB"
 };
 
 firebase.initializeApp(firebaseConfig);
 
 const auth = firebase.auth();
 
+
 function mobileLogin() {
-  alert("Mobile OTP Login abhi setup hona baaki hai.");
+    alert("Mobile OTP Login abhi setup hona baaki hai.");
 }
+
 
 async function googleLogin() {
-  try {
-    await auth.setPersistence(
-      firebase.auth.Auth.Persistence.LOCAL
-    );
+    try {
+        await auth.setPersistence(
+            firebase.auth.Auth.Persistence.LOCAL
+        );
 
-    const provider = new firebase.auth.GoogleAuthProvider();
+        const provider = new firebase.auth.GoogleAuthProvider();
 
-    await auth.signInWithRedirect(provider);
+        await auth.signInWithRedirect(provider);
 
-  } catch (error) {
-    alert("Google Login Error: " + error.message);
-  }
+    } catch (error) {
+        alert("Google Login Error: " + error.code + " - " + error.message);
+    }
 }
+
 
 async function verifyGoogleUser(user) {
-  if (!user) {
-    alert("Google session nahi mili. Dobara Google Login try karein.");
-    return;
-  }
 
-  try {
-    const idToken = await user.getIdToken();
-
-    const response = await fetch("/api/auth/google", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ idToken })
-    });
-
-    const data = await response.json();
-
-    if (!data.ok) {
-      alert("Server Error: " + data.message);
-      return;
+    if (!user) {
+        alert("Google session nahi mili!");
+        return;
     }
 
-    alert("Google Verified Successfully!");
+    try {
+        const idToken = await user.getIdToken();
 
-  } catch (error) {
-    alert("Login Error: " + error.message);
-  }
+        const response = await fetch("/api/auth/google", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ idToken })
+        });
+
+        const data = await response.json();
+
+        if (!data.ok) {
+            alert("Server Error: " + data.message);
+            return;
+        }
+
+        alert("Google Verified Successfully!");
+
+    } catch (error) {
+        alert("Login Error: " + error.message);
+    }
 }
 
-auth.getRedirectResult()
-  .then(async result => {
-    const user = result.user || auth.currentUser;
 
-    if (user) {
-      await verifyGoogleUser(user);
-    }
-  })
-  .catch(error => {
-    alert("Google Redirect Error: " + error.message);
-  });
+auth.getRedirectResult()
+
+    .then(async result => {
+
+        let user = result.user;
+
+        if (!user) {
+
+            user = await new Promise(resolve => {
+
+                const unsubscribe = auth.onAuthStateChanged(currentUser => {
+                    unsubscribe();
+                    resolve(currentUser);
+                });
+
+            });
+
+        }
+
+        if (!user) {
+            alert("Google session nahi mili!");
+            return;
+        }
+
+        alert("Google session mil gayi!");
+
+        await verifyGoogleUser(user);
+
+    })
+
+    .catch(error => {
+
+        alert(
+            "Google Error: " +
+            error.code +
+            " - " +
+            error.message
+        );
+
+    });
+
 </script>
 
 </body>
