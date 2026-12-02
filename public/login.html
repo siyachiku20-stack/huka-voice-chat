@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huka Login</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg,#160d24,#351447,#641c65);
+    color: white;
+    font-family: Arial,sans-serif;
+}
+
+.login-box {
+    width: 90%;
+    max-width: 380px;
+    padding: 30px 22px;
+    text-align: center;
+    border-radius: 25px;
+    background: #241331;
+    border: 1px solid #8e3d91;
+    box-shadow: 0 0 25px #b832a655;
+}
+
+.logo {
+    font-size: 38px;
+    font-weight: bold;
+    color: #ff69c7;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #d9b8df;
+    margin-bottom: 35px;
+}
+
+.login-btn {
+    width: 100%;
+    padding: 16px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.mobile {
+    background: linear-gradient(90deg,#a52bd1,#f04eae);
+    color: white;
+}
+
+.google {
+    background: white;
+    color: #333;
+}
+
+.back {
+    display: block;
+    margin-top: 25px;
+    color: #ff8bd7;
+    text-decoration: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-box">
+
+    <div class="logo">💜 HUKA</div>
+
+    <h2>Welcome Back!</h2>
+
+    <div class="subtitle">
+        Login to your Huka Voice Chat account
+    </div>
+
+    <button class="login-btn mobile" onclick="mobileLogin()">
+        📱 Mobile Number Login
+    </button>
+
+    <button class="login-btn google" onclick="googleLogin()">
+        🔵 Continue with Google
+    </button>
+
+    <a href="index.html" class="back">‹ Back to Home</a>
+
+</div>
+
+<script>
+function mobileLogin() {
+    alert("Mobile OTP Login abhi setup hona baaki hai.");
+}
+
+function googleLogin() {
+    alert("Google Login abhi setup hona baaki hai.");
+}
+</script>
+
+</body>
+</html>
