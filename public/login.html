@@ -98,14 +98,61 @@ body {
 
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
 <script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w",
+  authDomain: "huka-voice-chat.firebaseapp.com",
+  projectId: "huka-voice-chat",
+  storageBucket: "huka-voice-chat.firebasestorage.app",
+  messagingSenderId: "99109803783",
+  appId: "1:99109803783:web:d31f5232066e107399d7a2",
+  measurementId: "G-PCHP3ZMLXB"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+
 function mobileLogin() {
     alert("Mobile OTP Login abhi setup hona baaki hai.");
 }
 
-function googleLogin() {
-    alert("Google Login abhi setup hona baaki hai.");
+async function googleLogin() {
+    try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithRedirect(provider);
+    } catch (error) {
+        alert("Google Login Error: " + error.message);
+    }
 }
+
+auth.getRedirectResult().then(async result => {
+    if (!result.user) return;
+
+    const idToken = await result.user.getIdToken();
+
+    const response = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ idToken })
+    });
+
+    const data = await response.json();
+
+    if (!data.ok) {
+        alert(data.message || "Google verification failed");
+        return;
+    }
+
+    alert("Google verified! Huka account linking abhi baaki hai.");
+}).catch(error => {
+    alert("Google Login Error: " + error.message);
+});
 </script>
 
 </body>
