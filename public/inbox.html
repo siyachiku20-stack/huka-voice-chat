@@ -154,6 +154,8 @@ function save(){
  localStorage.setItem('huka_inbox_friends',JSON.stringify(friends));
  localStorage.setItem('huka_inbox_requests',JSON.stringify(requests));
  localStorage.setItem('huka_inbox_notifications',JSON.stringify(notifications));
+ localStorage.setItem('huka_system_notifications',JSON.stringify(hukaNotifications));
+ localStorage.setItem('huka_activity_notifications',JSON.stringify(activityNotifications));
 }
 function switchTab(tab,button){
  currentTab=tab;
