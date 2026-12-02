@@ -73,6 +73,44 @@ app.get("/api/config", (req, res) => {
   });
 });
 
+// GOOGLE LOGIN TOKEN VERIFY
+app.post("/api/auth/google", async (req, res) => {
+  try {
+    if (!firebaseReady) {
+      return res.status(503).json({
+        ok: false,
+        message: "Google Login service unavailable"
+      });
+    }
+
+    const idToken = req.body?.idToken;
+
+    if (!idToken) {
+      return res.status(400).json({
+        ok: false,
+        message: "Google token missing"
+      });
+    }
+
+    const decoded = await admin.auth().verifyIdToken(idToken);
+
+    res.json({
+      ok: true,
+      uid: decoded.uid,
+      email: decoded.email || "",
+      name: decoded.name || ""
+    });
+
+  } catch (error) {
+    console.error("Google Login Error:", error.message);
+
+    res.status(401).json({
+      ok: false,
+      message: "Google verification failed"
+    });
+  }
+});
+
 /* =========================================
    DATABASE
 ========================================= */
