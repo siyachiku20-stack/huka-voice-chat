@@ -6035,6 +6035,11 @@ socket.on("profile-update", (data) => {
 /* ---------- SOCKET CONNECTION ---------- */
 
 socket.on("connect", () => {
+    if (localStorage.getItem("hukaLoggedOut") === "true") {
+        window.location.href = "login.html";
+        return;
+    }
+
     console.log("Huka Profile Connected:", socket.id);
     registerAndLoadProfile();
 });
@@ -6055,7 +6060,7 @@ document.querySelectorAll(".modal").forEach((modal) => {
 
 /* ---------- START ---------- */
 
-if (socket.connected) {
+if (socket.connected && localStorage.getItem("hukaLoggedOut") !== "true") {
     registerAndLoadProfile();
 }
 
