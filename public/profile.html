@@ -5994,14 +5994,25 @@ function logout() {
 
     if (!confirmed) return;
 
-    localStorage.removeItem("hukaUserId");
-    localStorage.removeItem("hukaName");
+    // Account ID aur profile data safe rakho
+    const userId = localStorage.getItem("hukaUserId");
+    const profileId = localStorage.getItem("hukaProfileId");
+    const userName = localStorage.getItem("hukaName");
 
-    socket.disconnect();
+    // Sirf login session disconnect karo
+    if (typeof socket !== "undefined" && socket.connected) {
+        socket.disconnect();
+    }
 
+    // Account identity safe rakho
+    if (userId) localStorage.setItem("hukaUserId", userId);
+    if (profileId) localStorage.setItem("hukaProfileId", profileId);
+    if (userName) localStorage.setItem("hukaName", userName);
+
+    // Login page par bhejo
     window.location.href = "/";
-}
-
+ }
+  
 /* ---------- LIVE PROFILE UPDATE ---------- */
 
 socket.on("profile-update", (data) => {
