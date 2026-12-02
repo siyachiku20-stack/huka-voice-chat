@@ -754,6 +754,9 @@ const ROOM_TASKS = [
   }
 ];
 
+// GOOGLE ACCOUNT LINKS
+db.googleAccounts ||= {};
+
 const online = new Map();
 const rooms = new Map();
 
