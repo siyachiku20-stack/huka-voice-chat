@@ -146,6 +146,8 @@ let chats=load('huka_inbox_chats',defaultChats);
 let friends=load('huka_inbox_friends',defaultFriends);
 let requests=load('huka_inbox_requests',defaultRequests);
 let notifications=load('huka_inbox_notifications',defaultNotifications);
+let hukaNotifications=load('huka_system_notifications',[]);
+let activityNotifications=load('huka_activity_notifications',[]); 
 let currentTab='messages';
 function save(){
  localStorage.setItem('huka_inbox_chats',JSON.stringify(chats));
