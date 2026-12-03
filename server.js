@@ -164,187 +164,110 @@ function saveDB() {
   }
 }
 
-/* =========================================
-   HUKA VOICE CHAT - GIFT SYSTEM
-   500 GIFTS + 17 CATEGORIES
-========================================= */
-
 const ALLOWED_SEATS = [9, 11, 15, 20];
 
-/* ---------- 17 GIFT CATEGORIES ---------- */
+/* =========================================
+   HUKA VOICE CHAT
+   500 GIFTS + 5 CATEGORIES
+========================================= */
 
 const GIFT_CATEGORIES = [
-  "❤️ Love Gifts",
-  "🍀 Lucky Gifts",
-  "👑 VIP Gifts",
-  "💎 Royal Gifts",
-  "🚀 Super Gifts",
-  "🌹 Romantic Gifts",
-  "🧸 Cute Gifts",
-  "🎂 Birthday Gifts",
-  "🎉 Festival Gifts",
-  "🦋 Nature Gifts",
-  "🐉 Fantasy Gifts",
-  "🚗 Luxury Gifts",
-  "✨ Magic Gifts",
-  "🌌 Legendary Gifts",
-  "🎨 Customization Gifts",
-  "💜 SVIP Gifts",
-  "💑 CP Gifts"
+  "💗 Cute & Love Gifts",
+  "🐉 Animals & Fantasy Gifts",
+  "👑 Royal & Luxury Gifts",
+  "🏎️ Cars, Bikes & Travel Gifts",
+  "✨ 3D Animated Special Gifts"
 ];
-
-/* ---------- GIFT NAME LIST ---------- */
-
-const GIFT_NAMES = [
-  // LOVE
-  ["Rose","🌹",0],["Heart","❤️",0],["Love","💕",0],
-  ["Kiss","😘",0],["Teddy","🧸",0],["Ring","💍",0],
-  ["Love Letter","💌",0],["Pink Heart","🩷",0],
-  ["Couple","💑",0],["Forever","💖",0],
-
-  // LUCKY
-  ["Clover","🍀",1],["Lucky Star","⭐",1],
-  ["Rainbow","🌈",1],["Gold Coin","🪙",1],
-  ["Treasure","💰",1],["Magic Lamp","🪔",1],
-  ["Lucky Bell","🔔",1],["Lucky Box","🎁",1],
-  ["Lucky Horse","🐎",1],["Lucky Diamond","💎",1],
-
-  // VIP
-  ["VIP Star","🌟",2],["VIP Crown","👑",2],
-  ["VIP Car","🏎️",2],["VIP Jet","🛩️",2],
-  ["VIP Yacht","🛥️",2],["VIP Watch","⌚",2],
-  ["VIP Bag","👜",2],["VIP House","🏡",2],
-  ["VIP Trophy","🏆",2],["VIP Gift","🎁",2],
-
-  // ROYAL
-  ["Royal Crown","👑",3],["Royal Castle","🏰",3],
-  ["Royal Throne","🪑",3],["Royal Palace","🏯",3],
-  ["Royal King","🤴",3],["Royal Queen","👸",3],
-  ["Royal Sword","⚔️",3],["Royal Ring","💍",3],
-  ["Royal Car","🚘",3],["Royal Treasure","💰",3],
-
-  // SUPER
-  ["Rocket","🚀",4],["Super Nova","🌠",4],
-  ["Meteor","☄️",4],["Galaxy","🌌",4],
-  ["Super Dragon","🐉",4],["Fire Phoenix","🔥",4],
-  ["Space Ship","🛸",4],["Planet","🪐",4],
-  ["Super Star","🌟",4],["Comet","☄️",4],
-
-  // ROMANTIC
-  ["Red Rose","🌹",5],["Love Bouquet","💐",5],
-  ["Love Swan","🦢",5],["Love Birds","🕊️",5],
-  ["Love Moon","🌙",5],["Love Butterfly","🦋",5],
-  ["Love Music","🎶",5],["Love Chocolate","🍫",5],
-  ["Love Cake","🎂",5],["Love Balloon","🎈",5],
-
-  // CUTE
-  ["Cute Cat","🐱",6],["Cute Puppy","🐶",6],
-  ["Teddy Bear","🧸",6],["Bunny","🐰",6],
-  ["Panda","🐼",6],["Kitten","🐈",6],
-  ["Duckling","🐥",6],["Dolphin","🐬",6],
-  ["Koala","🐨",6],["Unicorn","🦄",6],
-
-  // BIRTHDAY
-  ["Birthday Cake","🎂",7],["Birthday Gift","🎁",7],
-  ["Birthday Balloon","🎈",7],["Birthday Star","⭐",7],
-  ["Birthday Crown","👑",7],["Birthday Party","🥳",7],
-  ["Birthday Flower","🌸",7],["Birthday Music","🎵",7],
-  ["Birthday Fireworks","🎆",7],["Birthday Teddy","🧸",7],
-
-  // FESTIVAL
-  ["Festival Lamp","🏮",8],["Fireworks","🎆",8],
-  ["Party Popper","🎉",8],["Christmas Tree","🎄",8],
-  ["Pumpkin","🎃",8],["Festival Drum","🥁",8],
-  ["Festival Dance","💃",8],["Festival Flower","🌺",8],
-  ["Celebration","🥳",8],["Festival Gift","🎁",8],
-
-  // NATURE
-  ["Butterfly","🦋",9],["Blue Bird","🐦",9],
-  ["Green Leaf","🍃",9],["Sunflower","🌻",9],
-  ["Rainbow Nature","🌈",9],["Ocean Wave","🌊",9],
-  ["Mountain","⛰️",9],["Waterfall","🏞️",9],
-  ["Nature Tree","🌳",9],["Flower Garden","💐",9],
-
-  // FANTASY
-  ["Dragon","🐉",10],["Fantasy Unicorn","🦄",10],
-  ["Mermaid","🧜‍♀️",10],["Phoenix","🔥",10],
-  ["Magic Castle","🏰",10],["Fairy","🧚",10],
-  ["Wizard","🧙",10],["Crystal Ball","🔮",10],
-  ["Pegasus","🐎",10],["Mystic Portal","🌀",10],
-
-  // LUXURY
-  ["Sports Car","🏎️",11],["Luxury SUV","🚙",11],
-  ["Private Jet","🛩️",11],["Luxury Yacht","🛥️",11],
-  ["Helicopter","🚁",11],["Luxury House","🏡",11],
-  ["Diamond Watch","⌚",11],["Gold Bag","👜",11],
-  ["Super Bike","🏍️",11],["Golden Limousine","🚘",11],
-
-  // MAGIC
-  ["Magic Wand","🪄",12],["Magic Hat","🎩",12],
-  ["Magic Potion","🧪",12],["Magic Book","📖",12],
-  ["Magic Mirror","🪞",12],["Magic Star","🌟",12],
-  ["Magic Moon","🌙",12],["Magic Key","🗝️",12],
-  ["Magic Flower","🌷",12],["Magic Box","🎁",12],
-
-  // LEGENDARY
-  ["Legendary Dragon","🐉",13],["Galaxy Crown","👑",13],
-  ["Golden Phoenix","🔥",13],["Cosmic Rocket","🚀",13],
-  ["Legendary Sword","⚔️",13],["Diamond Planet","🪐",13],
-  ["Star Kingdom","🌌",13],["Mythical Horse","🐎",13],
-  ["Eternal Flame","♨️",13],["Universe Heart","💖",13],
-
-  // CUSTOMIZATION
-  ["Avatar Frame","🖼️",14],["Name Frame","🔠",14],
-  ["VIP Entry","🚪",14],["Golden Entry","✨",14],
-  ["Chat Bubble","💬",14],["Profile Effect","🌟",14],
-  ["Room Theme","🎨",14],["Name Effect","🌈",14],
-  ["Avatar Effect","💫",14],["Special Badge","🏅",14],
-
-  // SVIP
-  ["SVIP Crown","👑",15],["SVIP Rocket","🚀",15],
-  ["SVIP Dragon","🐉",15],["SVIP Castle","🏰",15],
-  ["SVIP Diamond","💎",15],["SVIP Galaxy","🌌",15],
-  ["SVIP Car","🏎️",15],["SVIP Throne","🪑",15],
-  ["SVIP Phoenix","🔥",15],["SVIP Treasure","💰",15],
-
-  // CP
-  ["CP Heart","💑",16],["CP Ring","💍",16],
-  ["CP Rose","🌹",16],["CP Teddy","🧸",16],
-  ["CP Couple","💏",16],["CP Castle","🏰",16],
-  ["CP Swan","🦢",16],["CP Love Boat","⛵",16],
-  ["CP Forever","💖",16],["CP Universe","🌌",16]
-];
-
-/* ---------- PRICE LEVELS ---------- */
 
 const PRICE_LEVELS = [
   10, 20, 50, 100, 200,
   500, 1000, 2000, 5000, 10000
 ];
 
-/* =========================================
-   HUKA VOICE CHAT
-   EXACT 500 GIFTS GENERATOR
-========================================= */
+const GIFT_VARIANTS = [
+  "Mini",
+  "Cute",
+  "Lovely",
+  "Shining",
+  "Golden",
+  "Premium",
+  "Royal",
+  "Diamond",
+  "Legendary",
+  "Ultimate"
+];
 
-const GIFT_COUNTS = [
-  50, // Love
-  40, // Lucky
-  40, // VIP
-  35, // Royal
-  35, // Super
-  35, // Romantic
-  30, // Cute
-  30, // Birthday
-  30, // Festival
-  25, // Nature
-  25, // Fantasy
-  25, // Luxury
-  25, // Magic
-  20, // Legendary
-  20, // Customization
-  20, // SVIP
-  15  // CP
+const GIFT_TEMPLATES = [
+
+  // 1. CUTE & LOVE
+  [
+    ["Rose","🌹"],
+    ["Heart","❤️"],
+    ["Teddy Bear","🧸"],
+    ["Love Ring","💍"],
+    ["Love Letter","💌"],
+    ["Pink Butterfly","🦋"],
+    ["Love Cake","🎂"],
+    ["Couple","💑"],
+    ["Love Swan","🦢"],
+    ["Forever Heart","💖"]
+  ],
+
+  // 2. ANIMALS & FANTASY
+  [
+    ["Dragon","🐉"],
+    ["Unicorn","🦄"],
+    ["Phoenix","🔥"],
+    ["Panda","🐼"],
+    ["Cute Puppy","🐶"],
+    ["Magic Horse","🐎"],
+    ["Mermaid","🧜‍♀️"],
+    ["Dolphin","🐬"],
+    ["Fairy","🧚"],
+    ["Pegasus","🪽"]
+  ],
+
+  // 3. ROYAL & LUXURY
+  [
+    ["Royal Crown","👑"],
+    ["Diamond","💎"],
+    ["Golden Palace","🏰"],
+    ["Luxury Watch","⌚"],
+    ["Royal Throne","🪑"],
+    ["Golden Trophy","🏆"],
+    ["Luxury Mansion","🏡"],
+    ["Royal Necklace","📿"],
+    ["Golden Treasure","💰"],
+    ["Diamond Ring","💍"]
+  ],
+
+  // 4. CARS, BIKES & TRAVEL
+  [
+    ["Sports Car","🏎️"],
+    ["Super Bike","🏍️"],
+    ["Private Jet","✈️"],
+    ["Luxury Yacht","🛥️"],
+    ["Helicopter","🚁"],
+    ["Golden Limousine","🚘"],
+    ["Space Rocket","🚀"],
+    ["Luxury Train","🚄"],
+    ["Adventure Jeep","🚙"],
+    ["HUKA Airplane","🛩️"]
+  ],
+
+  // 5. 3D ANIMATED SPECIAL
+  [
+    ["HUKA Dragon","🐉"],
+    ["HUKA Galaxy","🌌"],
+    ["HUKA Phoenix","🔥"],
+    ["HUKA Supernova","🌠"],
+    ["HUKA Castle","🏰"],
+    ["HUKA Rocket","🚀"],
+    ["HUKA Diamond","💎"],
+    ["HUKA Unicorn","🦄"],
+    ["HUKA Crown","👑"],
+    ["HUKA Universe","🪐"]
+  ]
 ];
 
 const GIFTS = [];
@@ -353,41 +276,71 @@ for (let categoryIndex = 0;
      categoryIndex < GIFT_CATEGORIES.length;
      categoryIndex++) {
 
-  const categoryTemplates = GIFT_NAMES.filter(
-    item => item[2] === categoryIndex
-  );
+  const templates = GIFT_TEMPLATES[categoryIndex];
 
-  const totalGifts = GIFT_COUNTS[categoryIndex];
+  for (let variantIndex = 0;
+       variantIndex < GIFT_VARIANTS.length;
+       variantIndex++) {
 
-  for (let i = 0; i < totalGifts; i++) {
+    for (let itemIndex = 0;
+         itemIndex < templates.length;
+         itemIndex++) {
 
-    const item = categoryTemplates[
-      i % categoryTemplates.length
-    ];
+      const item = templates[itemIndex];
 
-    const giftNumber = i + 1;
+      const giftNumber =
+        (variantIndex * 10) + itemIndex + 1;
 
-    GIFTS.push({
-      id: `huka_gift_${categoryIndex + 1}_${giftNumber}`,
+      const id =
+        `huka_gift_${categoryIndex + 1}_${giftNumber}`;
 
-      name: `${item[0]} ${giftNumber}`,
+      GIFTS.push({
 
-      icon: item[1],
+        id: id,
 
-      category: GIFT_CATEGORIES[categoryIndex],
+        name:
+          `${GIFT_VARIANTS[variantIndex]} ${item[0]}`,
 
-      price: PRICE_LEVELS[i % PRICE_LEVELS.length]
-    });
+        icon: item[1],
+
+        category: GIFT_CATEGORIES[categoryIndex],
+
+        price: PRICE_LEVELS[variantIndex],
+
+        image: `/assets/gifts/${id}.webp`,
+
+        animation: categoryIndex === 4
+          ? "3d-special"
+          : "gift-fly"
+
+      });
+    }
   }
 }
 
 /* ---------- VERIFY GIFTS ---------- */
 
 if (GIFTS.length !== 500) {
-  throw new Error("Gift count must be exactly 500");
+  throw new Error(
+    `Gift count must be exactly 500. Found: ${GIFTS.length}`
+  );
+}
+
+for (const category of GIFT_CATEGORIES) {
+
+  const count = GIFTS.filter(
+    gift => gift.category === category
+  ).length;
+
+  if (count !== 100) {
+    throw new Error(
+      `${category} must contain exactly 100 gifts`
+    );
+  }
 }
 
 console.log("HUKA TOTAL GIFTS:", GIFTS.length);
+console.log("HUKA GIFT CATEGORIES:", GIFT_CATEGORIES.length);
 
 /* ---------- EMOJIS ---------- */
 
