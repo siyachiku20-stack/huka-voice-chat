@@ -3395,6 +3395,8 @@ updateLevel(profile);
   giftName: gift.name,
   gift: gift.name,
   giftIcon: gift.icon,
+  giftImage: gift.image,
+  animation: gift.animation,
   category: gift.category,
 
   price: gift.price,
