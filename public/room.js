@@ -1211,6 +1211,7 @@ function showGiftNotification(event) {
 let liveGiftTimer = null;
 
 function showLiveGiftAnimation(event) {
+
   const container = document.getElementById("liveGiftAnimation");
 
   if (!container || !event) return;
@@ -1220,21 +1221,12 @@ function showLiveGiftAnimation(event) {
   const name = document.getElementById("liveGiftName");
   const receiver = document.getElementById("liveGiftReceiver");
 
-  const giftIcons = {
-    Rose: "🌹",
-    Heart: "💗",
-    Crown: "👑",
-    Diamond: "💎",
-    Rocket: "🚀",
-    Castle: "🏰",
-    Galaxy: "🌌"
-  };
-
-  const giftName = event.giftName || event.gift || "Special Gift";
- 
   const card = container.querySelector(".live-gift-card");
 
+  const giftName = event.giftName || event.gift || "Special Gift";
+
   if (card) {
+
     card.classList.remove(
       "rose-effect",
       "heart-effect",
@@ -1242,31 +1234,63 @@ function showLiveGiftAnimation(event) {
       "diamond-effect",
       "rocket-effect",
       "castle-effect",
-      "galaxy-effect"
+      "galaxy-effect",
+      "huka-gift-fly",
+      "huka-gift-3d"
     );
 
-    const effectName = {
-      Rose: "rose-effect",
-      Heart: "heart-effect",
-      Crown: "crown-effect",
-      Diamond: "diamond-effect",
-      Rocket: "rocket-effect",
-      Castle: "castle-effect",
-      Galaxy: "galaxy-effect"
+    void card.offsetWidth;
+
+    card.classList.add(
+      event.animation === "3d-special"
+        ? "huka-gift-3d"
+        : "huka-gift-fly"
+    );
+  }
+
+  if (sender) {
+    sender.textContent =
+      (event.senderName || event.from || "Someone") + " sent a gift";
+  }
+
+  if (name) {
+    name.textContent = giftName;
+  }
+
+  if (receiver) {
+    receiver.textContent =
+      "To: " + (event.receiverName || event.to || "User");
+  }
+
+  if (icon) {
+
+    icon.replaceChildren();
+
+    const giftImage = document.createElement("img");
+
+    giftImage.src =
+      event.giftImage ||
+      (event.giftId
+        ? `/assets/gifts/${event.giftId}.webp`
+        : "");
+
+    giftImage.alt = giftName;
+
+    giftImage.style.width = "180px";
+    giftImage.style.height = "180px";
+    giftImage.style.objectFit = "contain";
+
+    giftImage.onerror = () => {
+      giftImage.remove();
+      icon.textContent = event.giftIcon || "🎁";
     };
 
-    card.classList.add(effectName[giftName] || "galaxy-effect");
+    if (giftImage.src) {
+      icon.appendChild(giftImage);
+    } else {
+      icon.textContent = event.giftIcon || "🎁";
+    }
   }
-   
-  sender.textContent =
-    (event.senderName || event.from || "Someone") + " sent a gift";
-
-  icon.textContent = event.giftIcon || giftIcons[giftName] || "🎁";
-
-  name.textContent = giftName;
-
-  receiver.textContent =
-    "To: " + (event.receiverName || event.to || "User");
 
   container.classList.remove("hidden");
 
