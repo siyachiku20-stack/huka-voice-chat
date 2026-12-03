@@ -1913,6 +1913,76 @@ io.on("connection", socket => {
 
     io.emit("online-count", online.size);
   });
+
+// LINK GOOGLE ACCOUNT TO CURRENT HUKA PROFILE
+socket.on("link-google-account", async (data, callback) => {
+  try {
+    if (!firebaseReady) {
+      return reply(callback, {
+        ok: false,
+        message: "Google service unavailable"
+      });
+    }
+
+    const userId = String(socket.data.userId || "");
+    const profile = db.profiles[userId];
+
+    if (!profile) {
+      return reply(callback, {
+        ok: false,
+        message: "Huka profile not found"
+      });
+    }
+
+    const idToken = data?.idToken;
+
+    if (!idToken) {
+      return reply(callback, {
+        ok: false,
+        message: "Google token missing"
+      });
+    }
+
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const googleUid = String(decoded.uid);
+
+    const alreadyLinked = Object.entries(db.profiles).find(
+      ([id, p]) => String(p.googleUid || "") === googleUid && id !== userId
+    );
+
+    if (alreadyLinked) {
+      return reply(callback, {
+        ok: false,
+        message: "This Google account is already linked"
+      });
+    }
+
+    if (profile.googleUid && profile.googleUid !== googleUid) {
+      return reply(callback, {
+        ok: false,
+        message: "Another Google account is already linked"
+      });
+    }
+
+    profile.googleUid = googleUid;
+    profile.googleEmail = decoded.email || "";
+
+    saveDB();
+
+    return reply(callback, {
+      ok: true,
+      message: "Google account linked successfully"
+    });
+
+  } catch (error) {
+    console.error("Google Link Error:", error.message);
+
+    return reply(callback, {
+      ok: false,
+      message: "Google linking failed"
+    });
+  }
+});
    
 // =====================================
 // GET LEVEL PROGRESS
