@@ -2551,3 +2551,59 @@ button:active {
     object-fit: cover;
     flex-shrink: 0;
 }
+
+/* ==================================
+   HUKA GIFT FLY ANIMATION
+================================== */
+
+.huka-gift-fly {
+  animation: hukaGiftFly 5s ease-in-out both;
+}
+
+.huka-gift-3d {
+  animation: hukaGift3D 5s ease-in-out both;
+}
+
+@keyframes hukaGiftFly {
+  0% {
+    opacity: 0;
+    transform: translateX(-120vw) scale(.3) rotate(-20deg);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translateX(0) scale(1.15) rotate(5deg);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(120vw) scale(.3) rotate(20deg);
+  }
+}
+
+@keyframes hukaGift3D {
+  0% {
+    opacity: 0;
+    transform: perspective(800px) translateZ(-500px) rotateY(180deg) scale(.2);
+  }
+
+  25% {
+    opacity: 1;
+    transform: perspective(800px) translateZ(100px) rotateY(0) scale(1.2);
+  }
+
+  70% {
+    opacity: 1;
+    transform: perspective(800px) translateZ(0) rotateY(360deg) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: perspective(800px) translateZ(-500px) rotateY(540deg) scale(.2);
+  }
+}
