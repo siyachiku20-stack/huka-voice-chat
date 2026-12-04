@@ -2607,3 +2607,117 @@ button:active {
     transform: perspective(800px) translateZ(-500px) rotateY(540deg) scale(.2);
   }
 }
+
+/* =================================
+   HUKA PREMIUM FULL SCREEN GIFT
+================================= */
+
+#liveGiftAnimation:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 999999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: radial-gradient(
+    circle,
+    rgba(100, 35, 130, .55),
+    rgba(10, 5, 25, .88)
+  ) !important;
+  overflow: hidden !important;
+}
+
+#liveGiftAnimation .live-gift-card {
+  position: relative !important;
+  width: 90% !important;
+  max-width: 380px !important;
+  padding: 25px 15px !important;
+  text-align: center !important;
+  background: linear-gradient(
+    145deg,
+    #351052,
+    #821b78,
+    #32104f
+  ) !important;
+  border: 2px solid #ff75d2 !important;
+  border-radius: 25px !important;
+  box-shadow: 0 0 35px #ff35c8,
+              0 0 80px #8c35ff !important;
+}
+
+#liveGiftAnimation .live-gift-sender,
+#liveGiftAnimation .live-gift-name,
+#liveGiftAnimation .live-gift-receiver {
+  display: block !important;
+  color: white !important;
+  text-align: center !important;
+  font-weight: bold !important;
+  margin: 12px 0 !important;
+}
+
+#liveGiftAnimation .live-gift-name {
+  color: #ffb5ed !important;
+  font-size: 25px !important;
+}
+
+#liveGiftAnimation .live-gift-icon {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  min-height: 190px !important;
+}
+
+#liveGiftAnimation .live-gift-icon img {
+  width: 190px !important;
+  height: 190px !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 0 20px #ff72df) !important;
+}
+
+#liveGiftAnimation .live-gift-card.huka-gift-fly {
+  animation: hukaPremiumGift 5s ease-in-out both !important;
+}
+
+#liveGiftAnimation .live-gift-card.huka-gift-3d {
+  animation: hukaPremium3D 5s ease-in-out both !important;
+}
+
+@keyframes hukaPremiumGift {
+  0% {
+    opacity: 0;
+    transform: scale(.2) translateY(100px);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(.5) translateY(-100px);
+  }
+}
+
+@keyframes hukaPremium3D {
+  0% {
+    opacity: 0;
+    transform: perspective(800px) rotateY(180deg) scale(.2);
+  }
+  25% {
+    opacity: 1;
+    transform: perspective(800px) rotateY(0) scale(1.15);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(800px) rotateY(360deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(800px) rotateY(540deg) scale(.3);
+  }
+}
