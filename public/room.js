@@ -432,7 +432,16 @@ function renderSeats() {
     }
      
     const name = document.createElement("b");
+     
+if (seat && member) {
+  avatar.style.cursor = "pointer";
 
+  avatar.addEventListener("click", event => {
+    event.stopPropagation();
+    openMemberProfile(member);
+  });
+}
+     
 name.className = "member-name";
 
 name.textContent = seat
