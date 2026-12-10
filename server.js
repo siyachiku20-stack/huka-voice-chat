@@ -3378,6 +3378,15 @@ updateLevel(profile);
 
     room.giftRanking.set(rankingId, ranking);
 
+// ROOM TROPHY SCORE
+room.trophyScore =
+  (Number(room.trophyScore) || 0) + totalCost;
+
+// Update Trophy Score for everyone in the room
+io.to(room.id).emit("room-trophy-update", {
+  score: room.trophyScore
+});
+     
     completeTask(user.id, "send_gift");
 
   const event = {
