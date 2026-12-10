@@ -1080,6 +1080,8 @@ $("giftButton").addEventListener("click", () => {
     $("giftCoins").textContent = currentCoins;
   }
 
+  closeMemberProfile();
+   
   showModal("giftModal");
 
   if (!giftPrices.length) {
