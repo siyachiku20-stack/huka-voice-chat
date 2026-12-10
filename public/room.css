@@ -2854,3 +2854,13 @@ button:active {
 .huka-trophy-arrow {
     font-size: 18px;
 }
+
+// UPDATE ROOM TROPHY SCORE
+socket.on("room-trophy-update", data => {
+  const scoreElement = document.getElementById("roomTrophyScore");
+
+  if (!scoreElement) return;
+
+  scoreElement.textContent =
+    Number(data?.score || 0).toLocaleString("en-IN");
+});
