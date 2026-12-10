@@ -2800,3 +2800,32 @@ button:active {
 .modal-content {
     border: 1px solid #b77b63 !important;
 }
+
+/* TROPHY BOX */
+.huka-trophy-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: fit-content;
+    margin: 12px 0 18px 20px;
+    padding: 9px 16px;
+    background: #171719;
+    border: 2px solid #a97862;
+    border-radius: 28px;
+    color: #e8c9a4;
+    font-size: 14px;
+}
+
+.huka-trophy-icon {
+    font-size: 25px;
+}
+
+.huka-trophy-score {
+    background: #302b29;
+    padding: 6px 10px;
+    border-radius: 15px;
+}
+
+.huka-trophy-arrow {
+    font-size: 25px;
+}
