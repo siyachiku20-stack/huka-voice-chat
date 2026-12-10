@@ -2829,3 +2829,28 @@ button:active {
 .huka-trophy-arrow {
     font-size: 25px;
 }
+
+.huka-trophy-box {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    margin: 10px 0 12px 15px;
+    padding: 6px 11px;
+    background: #171719;
+    border: 2px solid #a97862;
+    border-radius: 25px;
+    color: #e8c9a4;
+}
+
+.huka-trophy-icon {
+    font-size: 17px !important;
+}
+
+.huka-trophy-score {
+    font-size: 12px;
+}
+
+.huka-trophy-arrow {
+    font-size: 18px;
+}
