@@ -3364,14 +3364,14 @@ updateLevel(profile);
 
     user.coins = profile.coins;
 
-    const rankingId = receiverId || "Everyone";
+const rankingId = user.id;
 
-    const ranking = room.giftRanking.get(rankingId) || {
-      userId: rankingId,
-      name: receiver?.name || "Everyone",
-      gifts: 0,
-      coins: 0
-    };
+const ranking = room.giftRanking.get(rankingId) || {
+  userId: user.id,
+  name: user.name,
+  gifts: 0,
+  coins: 0
+};
 
     ranking.gifts += quantity;
     ranking.coins += totalCost;
