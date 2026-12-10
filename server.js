@@ -2898,7 +2898,8 @@ socket.on("create-room", (data, callback) => {
 
     messages: [],
     giftRanking: new Map(),
-
+    trophyScore: 0,
+     
     settings: {
       locked: false,
       allowYoutube: true,
