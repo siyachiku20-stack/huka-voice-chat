@@ -2923,6 +2923,7 @@ socket.on("create-room", (data, callback) => {
     seats: room.seats,
     messages: [],
     giftRanking: [],
+    trophyScore: room.trophyScore,
     settings: room.settings,
     createdAt: room.createdAt
   };
