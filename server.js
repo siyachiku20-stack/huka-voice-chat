@@ -724,8 +724,8 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
     messages: savedRoom.messages || [],
     giftRanking: new Map(
       savedRoom.giftRanking || []
-      trophyScore: Number(savedRoom.trophyScore) || 0
-    )
+    ),
+    trophyScore: Number(savedRoom.trophyScore) || 0 
   });
 }
 
