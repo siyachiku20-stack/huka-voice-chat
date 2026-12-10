@@ -2567,6 +2567,8 @@ async function toggleMemberFollow() {
 ========================================== */
 
 async function openMemberProfile(member) {
+  hideModal("giftModal");
+   
   if (!member) return;
 
   const overlay = $("memberProfileOverlay");
