@@ -2167,6 +2167,15 @@ socket.on("gift-ranking", ranking => {
   updateGiftRanking(ranking);
 });
 
+// ROOM TROPHY SCORE UPDATE
+socket.on("room-trophy-update", data => {
+  const el = document.getElementById("roomTrophyScore");
+
+  if (!el) return;
+
+  el.textContent = Number(data?.score || 0).toLocaleString("en-IN");
+});
+
 socket.on("profile-update", profile => {
   currentCoins = Number(profile.coins || 0);
 
