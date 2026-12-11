@@ -3390,6 +3390,15 @@ io.to(room.id).emit("room-trophy-update", {
   score: room.trophyScore
 });
      
+// SAVE UPDATED TROPHY SCORE
+db.rooms ||= {};
+
+if (db.rooms[room.id]) {
+  db.rooms[room.id].trophyScore = room.trophyScore;
+}
+
+saveDB();
+     
     completeTask(user.id, "send_gift");
 
   const event = {
