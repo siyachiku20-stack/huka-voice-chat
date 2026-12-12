@@ -2864,3 +2864,29 @@ socket.on("room-trophy-update", data => {
   scoreElement.textContent =
     Number(data?.score || 0).toLocaleString("en-IN");
 });
+
+/* OWNER SIDE BOXES */
+.owner-side-boxes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: absolute;
+    right: 10px;
+    top: 180px;
+    z-index: 20;
+}
+
+.owner-side-box {
+    width: 95px;
+    min-height: 65px;
+    background: linear-gradient(145deg, #24170f, #70451f);
+    border: 1px solid #d6a04b;
+    border-radius: 10px;
+    color: #ffd98a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 12px;
+    font-weight: bold;
+}
