@@ -1837,6 +1837,24 @@ if (micStart && micProfile) {
 
 delete socket.data.bountyMicStartedAt;
    
+// BOUNTY HUNTER: SAVE SEAT TIME ON ROOM LEAVE
+const seatStart = socket.data.bountySeatStartedAt;
+const seatProfile = getProfile(socket);
+
+if (seatStart && seatProfile) {
+  const seatMinutes = Math.floor(
+    (Date.now() - seatStart) / 60000
+  );
+
+  if (seatMinutes > 0) {
+    addBountyProgress(seatProfile, "seatMinutes", seatMinutes);
+    saveDB();
+  }
+}
+
+delete socket.data.bountySeatStartedAt;
+delete socket.data.bountySeatRoomId;
+   
   // STOP CP PARTNER VOICE SESSION
   stopCPVoiceSession(roomId, user?.id);
    
