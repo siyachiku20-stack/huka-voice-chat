@@ -707,6 +707,60 @@ const ROOM_TASKS = [
   }
 ];
 
+/* =========================================
+   BOUNTY HUNTER - 30 DAILY TASKS
+========================================= */
+
+const BOUNTY_HUNTER_TASKS = [
+  ["room_10", "Stay in a room for 10 minutes", "roomMinutes", 10, 100000],
+  ["room_20", "Stay in a room for 20 minutes", "roomMinutes", 20, 150000],
+  ["room_30", "Stay in a room for 30 minutes", "roomMinutes", 30, 200000],
+
+  ["seat_10", "Sit on a voice seat for 10 minutes", "seatMinutes", 10, 125000],
+  ["seat_20", "Sit on a voice seat for 20 minutes", "seatMinutes", 20, 175000],
+  ["seat_30", "Sit on a voice seat for 30 minutes", "seatMinutes", 30, 250000],
+
+  ["msg_10", "Send 10 room messages", "messages", 10, 110000],
+  ["msg_25", "Send 25 room messages", "messages", 25, 160000],
+  ["msg_50", "Send 50 room messages", "messages", 50, 220000],
+
+  ["welcome_3", "Welcome 3 members", "welcomes", 3, 130000],
+  ["welcome_5", "Welcome 5 members", "welcomes", 5, 190000],
+  ["welcome_10", "Welcome 10 members", "welcomes", 10, 300000],
+
+  ["mic_15", "Keep your mic active for 15 minutes", "micMinutes", 15, 150000],
+  ["mic_30", "Keep your mic active for 30 minutes", "micMinutes", 30, 250000],
+  ["mic_60", "Keep your mic active for 60 minutes", "micMinutes", 60, 400000],
+
+  ["gift_1", "Receive 1 gift", "giftsReceived", 1, 120000],
+  ["gift_3", "Receive 3 gifts", "giftsReceived", 3, 200000],
+  ["gift_5", "Receive 5 gifts", "giftsReceived", 5, 350000],
+
+  ["members_5", "Meet 5 different members", "uniqueMembers", 5, 140000],
+  ["members_10", "Meet 10 different members", "uniqueMembers", 10, 230000],
+
+  ["event_join", "Join a room event", "eventsJoined", 1, 180000],
+  ["event_complete", "Complete a room event", "eventsCompleted", 1, 300000],
+
+  ["rooms_2", "Visit 2 different rooms", "roomsVisited", 2, 130000],
+  ["rooms_5", "Visit 5 different rooms", "roomsVisited", 5, 210000],
+
+  ["active_15", "Stay active for 15 minutes", "activeMinutes", 15, 160000],
+  ["active_30", "Stay active for 30 minutes", "activeMinutes", 30, 260000],
+
+  ["voice_3", "Complete 3 voice conversations", "voiceConversations", 3, 220000],
+  ["voice_5", "Complete 5 voice conversations", "voiceConversations", 5, 320000],
+
+  ["daily_challenge", "Complete daily room challenge", "dailyChallenges", 1, 500000],
+  ["special_challenge", "Complete daily special challenge", "specialChallenges", 1, 1000000]
+].map(([id, name, metric, target, reward]) => ({
+  id,
+  name,
+  metric,
+  target,
+  reward
+}));
+
 // GOOGLE ACCOUNT LINKS
 db.googleAccounts ||= {};
 
