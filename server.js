@@ -1804,6 +1804,22 @@ function leaveRoom(socket) {
   const room = rooms.get(roomId);
   const user = getUser(socket);
    
+  // BOUNTY HUNTER: ROOM TIME TRACKING
+  const bountyStart = socket.data.bountyJoinedAt;
+  const bountyProfile = getProfile(socket);
+
+  if (bountyStart && bountyProfile) {
+    const minutes = Math.floor((Date.now() - bountyStart) / 60000);
+
+    if (minutes > 0) {
+      addBountyProgress(bountyProfile, "roomMinutes", minutes);
+      saveDB();
+    }
+  }
+
+  delete socket.data.bountyJoinedAt;
+  delete socket.data.bountyRoomId;
+   
   // STOP CP PARTNER VOICE SESSION
   stopCPVoiceSession(roomId, user?.id);
    
