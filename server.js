@@ -3067,7 +3067,11 @@ socket.on("create-room", (data, callback) => {
     socket.data.roomId = roomId;
 
     room.members.add(socket.id);
-  
+     
+// BOUNTY HUNTER: ROOM SESSION START
+socket.data.bountyRoomId = roomId;
+socket.data.bountyJoinedAt = Date.now();
+     
     // START CP PARTNER VOICE SESSION
     startCPVoiceSession(room, user);
      
