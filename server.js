@@ -839,6 +839,42 @@ function getProfile(socket) {
 }
 
 /* =========================================
+   BOUNTY HUNTER - DAILY PROGRESS HELPER
+========================================= */
+
+function ensureBountyHunterState(profile) {
+  profile.bountyHunter ||= {
+    date: getIndiaDate(),
+    progress: {},
+    claims: [],
+    history: []
+  };
+
+  const state = profile.bountyHunter;
+
+  if (state.date !== getIndiaDate()) {
+    state.date = getIndiaDate();
+    state.progress = {};
+    state.claims = [];
+  }
+
+  state.progress ||= {};
+  state.claims ||= [];
+  state.history ||= [];
+
+  return state;
+}
+
+function addBountyProgress(profile, metric, amount = 1) {
+  const state = ensureBountyHunterState(profile);
+
+  state.progress[metric] =
+    (Number(state.progress[metric]) || 0) + amount;
+
+  return state.progress[metric];
+}
+
+/* =========================================
    HUKA FAMILY SYSTEM - HELPER FUNCTIONS
 ========================================= */
 
