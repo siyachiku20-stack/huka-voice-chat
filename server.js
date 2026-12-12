@@ -1820,6 +1820,23 @@ function leaveRoom(socket) {
   delete socket.data.bountyJoinedAt;
   delete socket.data.bountyRoomId;
    
+// BOUNTY HUNTER: SAVE MIC TIME ON ROOM LEAVE
+const micStart = socket.data.bountyMicStartedAt;
+const micProfile = getProfile(socket);
+
+if (micStart && micProfile) {
+  const micMinutes = Math.floor(
+    (Date.now() - micStart) / 60000
+  );
+
+  if (micMinutes > 0) {
+    addBountyProgress(micProfile, "micMinutes", micMinutes);
+    saveDB();
+  }
+}
+
+delete socket.data.bountyMicStartedAt;
+   
   // STOP CP PARTNER VOICE SESSION
   stopCPVoiceSession(roomId, user?.id);
    
