@@ -3488,7 +3488,10 @@ updateLevel(profile);
 
       receiver.totalGifts =
         (Number(receiver.totalGifts) || 0) + quantity;
-
+       
+// BOUNTY HUNTER: GIFT RECEIVED
+addBountyProgress(receiver, "giftsReceived", quantity);
+       
       receiver.walletHistory ||= [];
       receiver.walletHistory.unshift({
         id: `gift_${Date.now()}`,
