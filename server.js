@@ -3224,7 +3224,22 @@ socket.data.bountySeatRoomId = socket.data.roomId;
     updateRoom(room);
     saveDB();
   });
+   
+// BOUNTY HUNTER: SEAT TIME SAVE
+const seatStart = socket.data.bountySeatStartedAt;
+const seatProfile = getProfile(socket);
 
+if (seatStart && seatProfile) {
+  const minutes = Math.floor((Date.now() - seatStart) / 60000);
+  if (minutes > 0) {
+    addBountyProgress(seatProfile, "seatMinutes", minutes);
+    saveDB();
+  }
+}
+
+delete socket.data.bountySeatStartedAt;
+delete socket.data.bountySeatRoomId;
+   
   socket.on("leave-seat", (data, callback) => {
     const room = getRoom(socket);
 
