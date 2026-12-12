@@ -3108,7 +3108,26 @@ if (!bountyState.visitedRooms.includes(roomId)) {
   addBountyProgress(joinedProfile, "roomsVisited", 1);
   saveDB();
 }
+     
+// BOUNTY HUNTER: UNIQUE MEMBERS MET
+const bountyMembers = getMembers(room);
+const bountyState2 = ensureBountyHunterState(joinedProfile);
 
+bountyState2.metMembers ||= [];
+
+for (const member of bountyMembers) {
+  const memberId = String(member.id || member.userId || "");
+
+  if (
+    memberId &&
+    memberId !== String(user.id) &&
+    !bountyState2.metMembers.includes(memberId)
+  ) {
+    bountyState2.metMembers.push(memberId);
+    addBountyProgress(joinedProfile, "uniqueMembers", 1);
+  }
+}
+     
     // Give 10 XP for joining a room.
     // Maximum 100 XP per day.
     addExperience(joinedProfile, 10);
