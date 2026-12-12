@@ -3287,7 +3287,14 @@ delete socket.data.bountySeatRoomId;
     };
 
     room.messages.push(message);
+     
+// BOUNTY HUNTER: MESSAGE PROGRESS
+const bountyProfile = getProfile(socket);
 
+if (bountyProfile) {
+  addBountyProgress(bountyProfile, "messages", 1);
+}
+     
     if (room.messages.length > 100) {
       room.messages.shift();
     }
