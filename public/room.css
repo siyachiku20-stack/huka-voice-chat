@@ -2865,9 +2865,25 @@ socket.on("room-trophy-update", data => {
     Number(data?.score || 0).toLocaleString("en-IN");
 });
 
+/* BOUNTY HUNTER ICON */
+.owner-side-boxes {
+    position: fixed;
+    right: 18px;
+    top: 200px;
+    z-index: 9999;
+}
+
+.owner-side-box {
+    width: 42px;
+    height: 48px;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
 .owner-side-box img {
-    width: 100%;
-    height: 100%;
+    width: 38px;
+    height: 45px;
     object-fit: contain;
     display: block;
 }
