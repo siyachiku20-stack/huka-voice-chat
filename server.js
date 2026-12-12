@@ -3098,6 +3098,17 @@ socket.data.bountyJoinedAt = Date.now();
     joinedProfile.roomJoins =
       (Number(joinedProfile.roomJoins) || 0) + 1;
 
+ // BOUNTY HUNTER: UNIQUE ROOMS VISITED
+const bountyState = ensureBountyHunterState(joinedProfile);
+
+bountyState.visitedRooms ||= [];
+
+if (!bountyState.visitedRooms.includes(roomId)) {
+  bountyState.visitedRooms.push(roomId);
+  addBountyProgress(joinedProfile, "roomsVisited", 1);
+  saveDB();
+}
+
     // Give 10 XP for joining a room.
     // Maximum 100 XP per day.
     addExperience(joinedProfile, 10);
