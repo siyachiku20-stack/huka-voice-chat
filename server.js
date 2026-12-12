@@ -3801,7 +3801,27 @@ socket.on("send-cp-gift", (data, callback) => {
       : !Boolean(data?.muted);
 
     room.micStates.set(socket.id, micOn);
+       
+// BOUNTY HUNTER: MIC TIME TRACKING
+const micProfile = getProfile(socket);
 
+if (micOn && !socket.data.bountyMicStartedAt) {
+  socket.data.bountyMicStartedAt = Date.now();
+}
+
+if (!micOn && socket.data.bountyMicStartedAt) {
+  const micMinutes = Math.floor(
+    (Date.now() - socket.data.bountyMicStartedAt) / 60000
+  );
+
+  if (micProfile && micMinutes > 0) {
+    addBountyProgress(micProfile, "micMinutes", micMinutes);
+    saveDB();
+  }
+
+  delete socket.data.bountyMicStartedAt;
+}
+       
     io.to(room.id).emit("mic-update", {
       socketId: socket.id,
       userId: user.id,
