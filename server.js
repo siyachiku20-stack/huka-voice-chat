@@ -3212,7 +3212,11 @@ saveDB();
       id: user.id,
       name: user.name
     };
-
+     
+// BOUNTY HUNTER: SEAT SESSION START
+socket.data.bountySeatStartedAt = Date.now();
+socket.data.bountySeatRoomId = room.id;
+     
     completeTask(user.id, "take_seat");
 
     reply(callback, { ok: true });
