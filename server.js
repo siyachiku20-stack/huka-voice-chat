@@ -3215,7 +3215,7 @@ saveDB();
      
 // BOUNTY HUNTER: SEAT SESSION START
 socket.data.bountySeatStartedAt = Date.now();
-socket.data.bountySeatRoomId = socket.data.room.id;
+socket.data.bountySeatRoomId = socket.data.roomId;
      
     completeTask(user.id, "take_seat");
 
