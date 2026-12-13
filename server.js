@@ -963,26 +963,24 @@ function updateBountyFiveSeatTimer(room) {
   const now = Date.now();
   const today = getIndiaDate();
 
-  const seatedCount = room.seats.filter(Boolean).length;
+  room.seats ||= [];
 
-  // New day: reset leftover time
   if (room.bountyFiveSeatDate !== today) {
     room.bountyFiveSeatDate = today;
     room.bountyFiveSeatRemainderMs = 0;
     delete room.bountyFiveSeatStartedAt;
   }
 
-  const startedAt = room.bountyFiveSeatStartedAt;
+  const seatedCount = room.seats.filter(Boolean).length;
+  const startedAt = Number(room.bountyFiveSeatStartedAt) || 0;
 
-  // Five or more users seated
   if (seatedCount >= 5) {
     if (!startedAt) {
       room.bountyFiveSeatStartedAt = now;
       return;
     }
 
-    const elapsed = now - startedAt;
-
+    const elapsed = Math.max(0, now - startedAt);
     const totalMs =
       (Number(room.bountyFiveSeatRemainderMs) || 0) + elapsed;
 
@@ -998,19 +996,17 @@ function updateBountyFiveSeatTimer(room) {
           minutes
         );
 
+        room.bountyFiveSeatRemainderMs = totalMs % 60000;
+        room.bountyFiveSeatStartedAt = now;
         saveDB();
       }
-
-      room.bountyFiveSeatRemainderMs = totalMs % 60000;
-      room.bountyFiveSeatStartedAt = now;
     }
 
     return;
   }
 
-  // Fewer than five users: save elapsed time
   if (startedAt) {
-    const elapsed = now - startedAt;
+    const elapsed = Math.max(0, now - startedAt);
 
     room.bountyFiveSeatRemainderMs =
       (Number(room.bountyFiveSeatRemainderMs) || 0) + elapsed;
@@ -1029,10 +1025,9 @@ function updateBountyFiveSeatTimer(room) {
           minutes
         );
 
+        room.bountyFiveSeatRemainderMs %= 60000;
         saveDB();
       }
-
-      room.bountyFiveSeatRemainderMs %= 60000;
     }
 
     delete room.bountyFiveSeatStartedAt;
