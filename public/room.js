@@ -668,6 +668,28 @@ status.textContent =
 
 row.appendChild(status);
      
+// BOUNTY HUNTER: WELCOME BUTTON
+const welcomeBtn = document.createElement("button");
+
+welcomeBtn.textContent = "👋 Welcome";
+welcomeBtn.className = "welcome-member-btn";
+
+welcomeBtn.addEventListener("click", async (event) => {
+  event.stopPropagation();
+
+  const result = await emitWithReply("welcome-member", {
+    targetId: String(member.id)
+  });
+
+  toast(
+    result.ok
+      ? "Member welcomed! 👋"
+      : result.message || "Unable to welcome member."
+  );
+});
+
+row.appendChild(welcomeBtn);
+     
 // MEMBER PROFILE OPEN ON TAP
 row.style.cursor = "pointer";
 
