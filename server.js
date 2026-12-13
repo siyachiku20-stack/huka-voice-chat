@@ -1850,6 +1850,8 @@ function updateRoom(room) {
     ownerName: room.ownerName,
     admins: [...room.admins],
     seats: room.seats,
+    bountyFiveSeatDate: room.bountyFiveSeatDate || getIndiaDate(),
+    bountyFiveSeatRemainderMs: Number(room.bountyFiveSeatRemainderMs) || 0,
     messages: room.messages || [],
     giftRanking: [...room.giftRanking],
     settings: room.settings,
