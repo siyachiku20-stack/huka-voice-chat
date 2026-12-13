@@ -3200,6 +3200,11 @@ socket.on("create-room", (data, callback) => {
 socket.data.bountyRoomId = roomId;
 socket.data.bountyJoinedAt = Date.now();
      
+// BOUNTY HUNTER: OWNER ROOM SESSION
+if (String(room.ownerId) === String(user.id)) {
+  room.bountyOwnerStartedAt ||= Date.now();
+}    
+     
     // START CP PARTNER VOICE SESSION
     startCPVoiceSession(room, user);
      
