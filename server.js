@@ -1989,7 +1989,9 @@ delete socket.data.bountySeatRoomId;
     room.micStates.delete(socket.id);
 
     removeFromSeat(room, socket.id);
-
+     
+    updateBountyFiveSeatTimer(room);
+     
     socket.to(roomId).emit("system-message", {
       message: `${user?.name || "User"} left the room.`
     });
