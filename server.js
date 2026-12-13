@@ -3717,6 +3717,8 @@ socket.on("claim-bounty-special-task", (data, callback) => {
       id: user.id,
       name: user.name
     };
+
+   updateBountyFiveSeatTimer(room);
      
 // BOUNTY HUNTER: SEAT SESSION START
 socket.data.bountySeatStartedAt = Date.now();
