@@ -890,6 +890,8 @@ function ensureBountyHunterState(profile) {
     progress: {},
     claims: [],
     history: [],
+    specialProgress: {},
+    specialClaims: [],
     welcomedMembers: [],
     visitedRooms: [],
     metMembers: []
