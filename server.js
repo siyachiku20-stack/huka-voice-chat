@@ -3334,6 +3334,44 @@ socket.on("welcome-member", (data, callback) => {
   });
 });
      
+/* =========================================
+   BOUNTY HUNTER: LOAD DAILY TASKS
+========================================= */
+
+socket.on("get-bounty-hunter", (data, callback) => {
+  const user = getUser(socket);
+  const profile = getProfile(socket);
+
+  if (!user || !profile) {
+    return reply(callback, {
+      ok: false,
+      message: "Profile not found."
+    });
+  }
+
+  const state = ensureBountyHunterState(profile);
+
+  const tasks = BOUNTY_HUNTER_TASKS.map(task => {
+    const progress = Number(state.progress[task.metric]) || 0;
+
+    return {
+      ...task,
+      progress: Math.min(progress, task.target),
+      completed: progress >= task.target,
+      claimed: state.claims.includes(task.id)
+    };
+  });
+
+  saveDB();
+
+  return reply(callback, {
+    ok: true,
+    date: state.date,
+    tasks,
+    history: state.history || []
+  });
+});  
+     
     leaveRoom(socket);
     reply(callback, { ok: true });
   });
