@@ -995,7 +995,7 @@ function updateBountyFiveSeatTimer(room) {
         minutes
       );
       saveDB();
-      room.bountyFiveSeatStartedAt = now;
+      room.bountyFiveSeatStartedAt = startedAt + (minutes * 60000);
     }
   }
 }
