@@ -889,7 +889,10 @@ function ensureBountyHunterState(profile) {
     date: getIndiaDate(),
     progress: {},
     claims: [],
-    history: []
+    history: [],
+    welcomedMembers: [],
+    visitedRooms: [],
+    metMembers: []
   };
 
   const state = profile.bountyHunter;
@@ -898,11 +901,17 @@ function ensureBountyHunterState(profile) {
     state.date = getIndiaDate();
     state.progress = {};
     state.claims = [];
+    state.welcomedMembers = [];
+    state.visitedRooms = [];
+    state.metMembers = [];
   }
 
   state.progress ||= {};
   state.claims ||= [];
   state.history ||= [];
+  state.welcomedMembers ||= [];
+  state.visitedRooms ||= [];
+  state.metMembers ||= [];
 
   return state;
 }
