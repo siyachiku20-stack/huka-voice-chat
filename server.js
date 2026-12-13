@@ -931,6 +931,26 @@ function addBountyProgress(profile, metric, amount = 1) {
   return state.progress[metric];
 }
 
+/* BOUNTY HUNTER SPECIAL PROGRESS */
+
+function addBountySpecialProgress(profile, taskId, amount = 1) {
+  const state = ensureBountyHunterState(profile);
+
+  const task = BOUNTY_HUNTER_SPECIAL_TASKS.find(
+    item => item.id === taskId
+  );
+
+  if (!task) return 0;
+
+  state.specialProgress[taskId] =
+    Math.min(
+      task.target,
+      (Number(state.specialProgress[taskId]) || 0) + amount
+    );
+
+  return state.specialProgress[taskId];
+}
+
 /* =========================================
    HUKA FAMILY SYSTEM - HELPER FUNCTIONS
 ========================================= */
