@@ -6234,6 +6234,26 @@ socket.on("get-cp-ranking", (data, callback) => {
 
 });
 
+/* BOUNTY HUNTER: 5 SEAT TIMER UPDATE */
+
+setInterval(() => {
+  for (const room of rooms.values()) {
+    updateBountyFiveSeatTimer(room);
+
+    db.rooms ||= {};
+
+    if (db.rooms[room.id]) {
+      db.rooms[room.id].bountyFiveSeatDate =
+        room.bountyFiveSeatDate;
+
+      db.rooms[room.id].bountyFiveSeatRemainderMs =
+        room.bountyFiveSeatRemainderMs;
+    }
+  }
+
+  saveDB();
+}, 60000);
+
 /* =========================================
    START SERVER
 ========================================= */
