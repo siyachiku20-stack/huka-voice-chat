@@ -3454,7 +3454,11 @@ socket.on("get-bounty-hunter", (data, callback) => {
 
   // OWNER SPECIAL TASKS
   const room = getRoom(socket);
-
+   
+  if (room) {
+    updateBountyFiveSeatTimer(room);
+  }
+   
   const isOwner =
     room &&
     String(room.ownerId) === String(user.id);
