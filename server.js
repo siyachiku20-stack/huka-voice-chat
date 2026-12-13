@@ -3759,6 +3759,8 @@ delete socket.data.bountySeatRoomId;
      
     removeFromSeat(room, socket.id);
 
+    updateBountyFiveSeatTimer(room);
+     
     reply(callback, { ok: true });
 
     updateRoom(room);
