@@ -2887,3 +2887,121 @@ socket.on("room-trophy-update", data => {
     object-fit: contain;
     display: block;
 }
+
+/* =====================================
+   BOUNTY HUNTER FULL SCREEN DESIGN
+===================================== */
+
+.bounty-hunter-page {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: linear-gradient(160deg, #160d24, #28113c, #421447);
+  color: #fff;
+  overflow-y: auto;
+  padding: 15px;
+}
+
+.bounty-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 20px;
+}
+
+.bounty-header h2 {
+  color: #ff75c8;
+  font-size: 21px;
+}
+
+.bounty-header button {
+  background: #54245f;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 30px;
+  width: 42px;
+  height: 42px;
+}
+
+.bounty-summary {
+  background: linear-gradient(135deg, #772b91, #d13d91);
+  padding: 20px;
+  border-radius: 18px;
+  margin-bottom: 18px;
+}
+
+.bounty-summary h3 {
+  margin: 0 0 8px;
+}
+
+.bounty-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.bounty-tabs button {
+  flex: 1;
+  padding: 12px 5px;
+  border: none;
+  border-radius: 12px;
+  background: #352044;
+  color: white;
+}
+
+.bounty-tabs button.active {
+  background: linear-gradient(135deg, #a83cbd, #ed55a9);
+}
+
+.bounty-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bounty-task-card {
+  background: #2b193b;
+  border: 1px solid #754078;
+  border-radius: 15px;
+  padding: 15px;
+}
+
+.bounty-task-card h3 {
+  color: #ff83ce;
+  margin: 0 0 8px;
+}
+
+.bounty-task-card p {
+  color: #ddd;
+  font-size: 13px;
+}
+
+.bounty-progress {
+  height: 8px;
+  background: #493452;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.bounty-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #a83cbd, #ff65bd);
+}
+
+.bounty-claim-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #a83cbd, #ed55a9);
+  color: white;
+  font-weight: bold;
+}
+
+.bounty-claim-btn:disabled {
+  background: #55465d;
+  color: #bbb;
+}
