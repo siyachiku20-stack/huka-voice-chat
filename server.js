@@ -3334,7 +3334,30 @@ delete socket.data.bountySeatRoomId;
       data?.message || data?.text,
       500
     );
+     
+// BOUNTY HUNTER: WELCOME MEMBERS
+const welcomeMatch = messageText.match(/^\/welcome\s+(\d+)$/i);
 
+if (welcomeMatch) {
+  const targetId = welcomeMatch[1];
+  const targetIsInRoom = getMembers(room || { members: new Set() })
+    .some(member => String(member.id) === targetId);
+
+  if (
+    room &&
+    user &&
+    targetIsInRoom &&
+    targetId !== String(user.id)
+  ) {
+    const profile = getProfile(socket);
+
+    if (profile) {
+      addBountyProgress(profile, "welcomes", 1);
+      saveDB();
+    }
+  }
+}
+     
     if (!room || !user || !isMember(room, socket) || !messageText) {
       return reply(callback, {
         ok: false,
