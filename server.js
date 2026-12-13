@@ -957,46 +957,81 @@ function updateBountyFiveSeatTimer(room) {
   if (!room) return;
 
   const now = Date.now();
+  const today = getIndiaDate();
+
   const seatedCount = room.seats.filter(Boolean).length;
+
+  // New day: reset leftover time
+  if (room.bountyFiveSeatDate !== today) {
+    room.bountyFiveSeatDate = today;
+    room.bountyFiveSeatRemainderMs = 0;
+    delete room.bountyFiveSeatStartedAt;
+  }
+
   const startedAt = room.bountyFiveSeatStartedAt;
 
+  // Five or more users seated
   if (seatedCount >= 5) {
     if (!startedAt) {
       room.bountyFiveSeatStartedAt = now;
       return;
     }
-  } else if (startedAt) {
-    const minutes = Math.floor((now - startedAt) / 60000);
 
-    const ownerProfile = db.profiles[String(room.ownerId)];
+    const elapsed = now - startedAt;
 
-    if (ownerProfile && minutes > 0) {
-      addBountySpecialProgress(
-        ownerProfile,
-        "owner_members_5h",
-        minutes
-      );
-      saveDB();
+    const totalMs =
+      (Number(room.bountyFiveSeatRemainderMs) || 0) + elapsed;
+
+    const minutes = Math.floor(totalMs / 60000);
+
+    if (minutes > 0) {
+      const ownerProfile = db.profiles[String(room.ownerId)];
+
+      if (ownerProfile) {
+        addBountySpecialProgress(
+          ownerProfile,
+          "owner_members_5h",
+          minutes
+        );
+
+        saveDB();
+      }
+
+      room.bountyFiveSeatRemainderMs = totalMs % 60000;
+      room.bountyFiveSeatStartedAt = now;
     }
 
-    delete room.bountyFiveSeatStartedAt;
     return;
   }
 
-  if (startedAt && seatedCount >= 5) {
-    const minutes = Math.floor((now - startedAt) / 60000);
+  // Fewer than five users: save elapsed time
+  if (startedAt) {
+    const elapsed = now - startedAt;
 
-    const ownerProfile = db.profiles[String(room.ownerId)];
+    room.bountyFiveSeatRemainderMs =
+      (Number(room.bountyFiveSeatRemainderMs) || 0) + elapsed;
 
-    if (ownerProfile && minutes > 0) {
-      addBountySpecialProgress(
-        ownerProfile,
-        "owner_members_5h",
-        minutes
-      );
-      saveDB();
-      room.bountyFiveSeatStartedAt = startedAt + (minutes * 60000);
+    const minutes = Math.floor(
+      room.bountyFiveSeatRemainderMs / 60000
+    );
+
+    if (minutes > 0) {
+      const ownerProfile = db.profiles[String(room.ownerId)];
+
+      if (ownerProfile) {
+        addBountySpecialProgress(
+          ownerProfile,
+          "owner_members_5h",
+          minutes
+        );
+
+        saveDB();
+      }
+
+      room.bountyFiveSeatRemainderMs %= 60000;
     }
+
+    delete room.bountyFiveSeatStartedAt;
   }
 }
 
