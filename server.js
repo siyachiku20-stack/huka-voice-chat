@@ -3372,6 +3372,91 @@ socket.on("get-bounty-hunter", (data, callback) => {
   });
 });  
      
+/* =========================================
+   BOUNTY HUNTER: CLAIM DAILY REWARD
+========================================= */
+
+socket.on("claim-bounty-task", (data, callback) => {
+  const user = getUser(socket);
+  const profile = getProfile(socket);
+
+  if (!user || !profile) {
+    return reply(callback, {
+      ok: false,
+      message: "Profile not found."
+    });
+  }
+
+  const taskId = clean(data?.taskId, 50);
+  const task = BOUNTY_HUNTER_TASKS.find(
+    item => item.id === taskId
+  );
+
+  if (!task) {
+    return reply(callback, {
+      ok: false,
+      message: "Invalid task."
+    });
+  }
+
+  const state = ensureBountyHunterState(profile);
+
+  if (state.claims.includes(task.id)) {
+    return reply(callback, {
+      ok: false,
+      message: "Reward already claimed."
+    });
+  }
+
+  const progress = Number(state.progress[task.metric]) || 0;
+
+  if (progress < task.target) {
+    return reply(callback, {
+      ok: false,
+      message: "Task not completed yet."
+    });
+  }
+
+  const reward = Number(task.reward) || 0;
+
+  if (reward <= 0) {
+    return reply(callback, {
+      ok: false,
+      message: "Invalid reward."
+    });
+  }
+
+  profile.coins =
+    (Number(profile.coins) || 0) + reward;
+
+  state.claims.push(task.id);
+
+  state.history.unshift({
+    taskId: task.id,
+    name: task.name,
+    reward,
+    date: Date.now()
+  });
+
+  state.history = state.history.slice(0, 100);
+
+  addWalletHistory(
+    profile,
+    "reward",
+    reward,
+    `Bounty Hunter: ${task.name}`
+  );
+
+  saveDB();
+
+  return reply(callback, {
+    ok: true,
+    message: "Reward claimed!",
+    reward,
+    coins: profile.coins
+  });
+});
+     
     leaveRoom(socket);
     reply(callback, { ok: true });
   });
