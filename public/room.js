@@ -2888,3 +2888,110 @@ document.addEventListener("keydown", event => {
     closeMemberProfile();
   }
 });
+
+/* =====================================
+   BOUNTY HUNTER - PAGE CONTROLS
+===================================== */
+
+const bountyButton = $("bountyHunterButton");
+const bountyPage = $("bountyHunterPage");
+const bountyClose = $("closeBountyHunter");
+
+if (bountyButton) {
+  bountyButton.addEventListener("click", () => {
+    bountyPage.classList.remove("hidden");
+    loadBountyHunter();
+  });
+}
+
+if (bountyClose) {
+  bountyClose.addEventListener("click", () => {
+    bountyPage.classList.add("hidden");
+  });
+}
+
+/* LOAD DAILY TASKS */
+
+async function loadBountyHunter() {
+  const result = await emitWithReply("get-bounty-hunter", {});
+
+  if (!result || !result.ok) {
+    toast(result?.message || "Unable to load tasks.");
+    return;
+  }
+
+  renderBountyTasks(result.tasks || []);
+}
+
+/* RENDER TASK CARDS */
+
+function renderBountyTasks(tasks) {
+  const container = $("bountyDailyTasks");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  tasks.forEach(task => {
+    const progress = Math.min(
+      Number(task.progress) || 0,
+      Number(task.target) || 1
+    );
+
+    const percent = Math.min(
+      100,
+      (progress / task.target) * 100
+    );
+
+    const card = document.createElement("div");
+    card.className = "bounty-task-card";
+
+    const title = document.createElement("h3");
+    title.textContent = task.name;
+
+    const reward = document.createElement("p");
+    reward.textContent = `🪙 ${task.reward.toLocaleString("en-IN")} Coins`;
+
+    const progressText = document.createElement("p");
+    progressText.textContent = `Progress: ${progress}/${task.target}`;
+
+    const bar = document.createElement("div");
+    bar.className = "bounty-progress";
+
+    const fill = document.createElement("div");
+    fill.className = "bounty-progress-fill";
+    fill.style.width = percent + "%";
+
+    bar.appendChild(fill);
+
+    const claim = document.createElement("button");
+    claim.className = "bounty-claim-btn";
+
+    claim.textContent = task.claimed
+      ? "Claimed"
+      : task.completed
+        ? "Claim Reward"
+        : "In Progress";
+
+    claim.disabled = !task.completed || task.claimed;
+
+    claim.addEventListener("click", async () => {
+      const response = await emitWithReply(
+        "claim-bounty-task",
+        { taskId: task.id }
+      );
+
+      toast(
+        response?.ok
+          ? `🎉 ${response.reward.toLocaleString("en-IN")} Coins received!`
+          : response?.message || "Claim failed."
+      );
+
+      if (response?.ok) {
+        loadBountyHunter();
+      }
+    });
+
+    card.append(title, reward, progressText, bar, claim);
+    container.appendChild(card);
+  });
+}
