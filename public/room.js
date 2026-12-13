@@ -2995,3 +2995,23 @@ function renderBountyTasks(tasks) {
     container.appendChild(card);
   });
 }
+
+/* BOUNTY HUNTER TAB SWITCH */
+
+document.querySelectorAll("[data-bounty-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+
+    document.querySelectorAll("[data-bounty-tab]").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const tab = button.dataset.bountyTab;
+
+    $("bountyDailyTasks").classList.toggle("hidden", tab !== "daily");
+    $("bountySpecialTasks").classList.toggle("hidden", tab !== "special");
+    $("bountyHistory").classList.toggle("hidden", tab !== "history");
+
+  });
+});
