@@ -816,6 +816,7 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
      
     bountyFiveSeatDate: savedRoom.bountyFiveSeatDate || getIndiaDate(),
     bountyFiveSeatRemainderMs: Number(savedRoom.bountyFiveSeatRemainderMs) || 0,
+    bountyFiveSeatStartedAt: 0,
      
     admins: new Set(savedRoom.admins || []),
     members: new Set(),
