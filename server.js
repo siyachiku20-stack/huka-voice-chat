@@ -978,6 +978,7 @@ function updateBountyFiveSeatTimer(room) {
   if (seatedCount >= 5) {
     if (!startedAt) {
       room.bountyFiveSeatStartedAt = now;
+      updateRoom(room);
       return;
     }
 
