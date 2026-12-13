@@ -393,7 +393,36 @@
 
     </div>
   </div>
+  
+<!-- BOUNTY HUNTER FULL SCREEN PAGE -->
+<div id="bountyHunterPage" class="bounty-hunter-page hidden">
 
+  <div class="bounty-header">
+    <button id="closeBountyHunter">‹</button>
+    <h2>🏹 Bounty Hunter</h2>
+    <span></span>
+  </div>
+
+  <div class="bounty-summary">
+    <h3>Daily Rewards 💎</h3>
+    <p>Complete tasks and earn Coins!</p>
+    <div>Daily Reset: <b id="bountyResetTimer">--:--:--</b></div>
+  </div>
+
+  <div class="bounty-tabs">
+    <button class="active" data-bounty-tab="daily">Daily Tasks</button>
+    <button data-bounty-tab="special">Special Tasks</button>
+    <button data-bounty-tab="history">History</button>
+  </div>
+
+  <div id="bountyDailyTasks" class="bounty-task-list"></div>
+
+  <div id="bountySpecialTasks" class="bounty-task-list hidden"></div>
+
+  <div id="bountyHistory" class="bounty-task-list hidden"></div>
+
+</div>
+  
   <!-- STATUS -->
   <div class="toast" id="toast"></div>
 
