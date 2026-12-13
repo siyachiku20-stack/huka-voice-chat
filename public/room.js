@@ -2920,7 +2920,9 @@ async function loadBountyHunter() {
     return;
   }
 
-  renderBountyTasks(result.tasks || []);
+  renderBountyTasks(result.tasks || [], "bountyDailyTasks");
+
+  renderBountyTasks(result.specialTasks || [], "bountySpecialTasks");
 }
 
 /* RENDER TASK CARDS */
