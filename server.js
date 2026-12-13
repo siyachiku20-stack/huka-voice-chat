@@ -1797,6 +1797,9 @@ function updateRooms() {
 function updateRoom(room) {
   if (!room) return;
 
+  // BOUNTY HUNTER: UPDATE 5 SEAT TIMER
+  updateBountyFiveSeatTimer(room);
+
   // SAVE ROOM DATA
   db.rooms ||= {};
 
