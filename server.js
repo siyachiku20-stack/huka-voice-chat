@@ -3226,6 +3226,72 @@ saveDB();
   });
 
   socket.on("leave-room", (data, callback) => {
+
+/* =========================================
+   BOUNTY HUNTER: WELCOME MEMBER
+========================================= */
+
+socket.on("welcome-member", (data, callback) => {
+  const user = getUser(socket);
+  const room = getRoom(socket);
+
+  if (!user || !room || !isMember(room, socket)) {
+    return reply(callback, {
+      ok: false,
+      message: "Join a room first."
+    });
+  }
+
+  const targetId = clean(data?.targetId, 30);
+
+  if (!targetId || targetId === String(user.id)) {
+    return reply(callback, {
+      ok: false,
+      message: "Invalid member."
+    });
+  }
+
+  const target = getMembers(room).find(
+    member => String(member.id || member.userId) === targetId
+  );
+
+  if (!target) {
+    return reply(callback, {
+      ok: false,
+      message: "Member is not in this room."
+    });
+  }
+
+  const profile = getProfile(socket);
+
+  if (!profile) {
+    return reply(callback, {
+      ok: false,
+      message: "Profile not found."
+    });
+  }
+
+  const state = ensureBountyHunterState(profile);
+  state.welcomedMembers ||= [];
+
+  if (state.welcomedMembers.includes(targetId)) {
+    return reply(callback, {
+      ok: false,
+      message: "You already welcomed this member today."
+    });
+  }
+
+  state.welcomedMembers.push(targetId);
+  addBountyProgress(profile, "welcomes", 1);
+
+  saveDB();
+
+  return reply(callback, {
+    ok: true,
+    message: "Member welcomed!"
+  });
+});
+     
     leaveRoom(socket);
     reply(callback, { ok: true });
   });
