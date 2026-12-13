@@ -2925,8 +2925,8 @@ async function loadBountyHunter() {
 
 /* RENDER TASK CARDS */
 
-function renderBountyTasks(tasks) {
-  const container = $("bountyDailyTasks");
+function renderBountyTasks(tasks, containerId = "bountyDailyTasks") {
+  const container = $(containerId);
   if (!container) return;
 
   container.innerHTML = "";
