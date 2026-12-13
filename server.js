@@ -813,6 +813,10 @@ const rooms = new Map();
 for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
   rooms.set(id, {
     ...savedRoom,
+     
+    bountyFiveSeatDate: savedRoom.bountyFiveSeatDate || getIndiaDate(),
+    bountyFiveSeatRemainderMs: Number(savedRoom.bountyFiveSeatRemainderMs) || 0,
+     
     admins: new Set(savedRoom.admins || []),
     members: new Set(),
     seats: Array(savedRoom.seats?.length || 9).fill(null),
