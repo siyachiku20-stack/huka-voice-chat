@@ -3493,7 +3493,104 @@ socket.on("claim-bounty-task", (data, callback) => {
     coins: profile.coins
   });
 });
+   
+/* =========================================
+   BOUNTY HUNTER: CLAIM SPECIAL REWARD
+========================================= */
 
+socket.on("claim-bounty-special-task", (data, callback) => {
+  const user = getUser(socket);
+  const profile = getProfile(socket);
+  const room = getRoom(socket);
+
+  if (!user || !profile || !room) {
+    return reply(callback, {
+      ok: false,
+      message: "Join your room first."
+    });
+  }
+
+  // OWNER ONLY
+  if (String(room.ownerId) !== String(user.id)) {
+    return reply(callback, {
+      ok: false,
+      message: "Only room owner can claim this reward."
+    });
+  }
+
+  const taskId = clean(data?.taskId, 50);
+
+  const task = BOUNTY_HUNTER_SPECIAL_TASKS.find(
+    item => item.id === taskId
+  );
+
+  if (!task) {
+    return reply(callback, {
+      ok: false,
+      message: "Invalid special task."
+    });
+  }
+
+  const state = ensureBountyHunterState(profile);
+
+  if (state.specialClaims.includes(task.id)) {
+    return reply(callback, {
+      ok: false,
+      message: "Reward already claimed."
+    });
+  }
+
+  const progress =
+    Number(state.specialProgress[task.id]) || 0;
+
+  if (progress < task.target) {
+    return reply(callback, {
+      ok: false,
+      message: "Special task not completed yet."
+    });
+  }
+
+  const reward = Number(task.reward) || 0;
+
+  if (reward <= 0) {
+    return reply(callback, {
+      ok: false,
+      message: "Invalid reward."
+    });
+  }
+
+  profile.coins =
+    (Number(profile.coins) || 0) + reward;
+
+  state.specialClaims.push(task.id);
+
+  state.history.unshift({
+    taskId: task.id,
+    name: task.name,
+    reward,
+    date: Date.now(),
+    type: "special"
+  });
+
+  state.history = state.history.slice(0, 100);
+
+  addWalletHistory(
+    profile,
+    "reward",
+    reward,
+    `Bounty Hunter Special: ${task.name}`
+  );
+
+  saveDB();
+
+  return reply(callback, {
+    ok: true,
+    message: "Special reward claimed!",
+    reward,
+    coins: profile.coins
+  });
+});
+   
    socket.on("leave-room", (data, callback) => {
     leaveRoom(socket);
     reply(callback, { ok: true });
