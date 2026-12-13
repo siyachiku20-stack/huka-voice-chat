@@ -951,6 +951,55 @@ function addBountySpecialProgress(profile, taskId, amount = 1) {
   return state.specialProgress[taskId];
 }
 
+/* BOUNTY HUNTER: OWNER 5 SEAT TIMER */
+
+function updateBountyFiveSeatTimer(room) {
+  if (!room) return;
+
+  const now = Date.now();
+  const seatedCount = room.seats.filter(Boolean).length;
+  const startedAt = room.bountyFiveSeatStartedAt;
+
+  if (seatedCount >= 5) {
+    if (!startedAt) {
+      room.bountyFiveSeatStartedAt = now;
+      return;
+    }
+  } else if (startedAt) {
+    const minutes = Math.floor((now - startedAt) / 60000);
+
+    const ownerProfile = db.profiles[String(room.ownerId)];
+
+    if (ownerProfile && minutes > 0) {
+      addBountySpecialProgress(
+        ownerProfile,
+        "owner_members_5h",
+        minutes
+      );
+      saveDB();
+    }
+
+    delete room.bountyFiveSeatStartedAt;
+    return;
+  }
+
+  if (startedAt && seatedCount >= 5) {
+    const minutes = Math.floor((now - startedAt) / 60000);
+
+    const ownerProfile = db.profiles[String(room.ownerId)];
+
+    if (ownerProfile && minutes > 0) {
+      addBountySpecialProgress(
+        ownerProfile,
+        "owner_members_5h",
+        minutes
+      );
+      saveDB();
+      room.bountyFiveSeatStartedAt = now;
+    }
+  }
+}
+
 /* =========================================
    HUKA FAMILY SYSTEM - HELPER FUNCTIONS
 ========================================= */
