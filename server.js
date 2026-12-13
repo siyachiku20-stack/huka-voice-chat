@@ -3364,6 +3364,7 @@ socket.on("get-bounty-hunter", (data, callback) => {
 
   const state = ensureBountyHunterState(profile);
 
+  // DAILY TASKS
   const tasks = BOUNTY_HUNTER_TASKS.map(task => {
     const progress = Number(state.progress[task.metric]) || 0;
 
@@ -3375,15 +3376,38 @@ socket.on("get-bounty-hunter", (data, callback) => {
     };
   });
 
+  // OWNER SPECIAL TASKS
+  const room = getRoom(socket);
+
+  const isOwner =
+    room &&
+    String(room.ownerId) === String(user.id);
+
+  const specialTasks = isOwner
+    ? BOUNTY_HUNTER_SPECIAL_TASKS.map(task => {
+        const progress =
+          Number(state.specialProgress[task.id]) || 0;
+
+        return {
+          ...task,
+          progress: Math.min(progress, task.target),
+          completed: progress >= task.target,
+          claimed: state.specialClaims.includes(task.id)
+        };
+      })
+    : [];
+
   saveDB();
 
   return reply(callback, {
     ok: true,
     date: state.date,
     tasks,
+    specialTasks,
+    isOwner,
     history: state.history || []
   });
-});  
+});
      
 /* =========================================
    BOUNTY HUNTER: CLAIM DAILY REWARD
