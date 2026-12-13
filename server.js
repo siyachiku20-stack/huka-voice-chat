@@ -1897,31 +1897,6 @@ function leaveRoom(socket) {
   delete socket.data.bountyJoinedAt;
   delete socket.data.bountyRoomId;
    
-// BOUNTY HUNTER: OWNER ROOM TIME SAVE
-if (
-  room &&
-  user &&
-  String(room.ownerId) === String(user.id) &&
-  room.bountyOwnerStartedAt
-) {
-  const ownerProfile = getProfile(socket);
-
-  const ownerMinutes = Math.floor(
-    (Date.now() - room.bountyOwnerStartedAt) / 60000
-  );
-
-  if (ownerProfile && ownerMinutes > 0) {
-    addBountySpecialProgress(
-      ownerProfile,
-      "owner_room_10h",
-      ownerMinutes
-    );
-    saveDB();
-  }
-
-  delete room.bountyOwnerStartedAt;
-}
-   
 // BOUNTY HUNTER: SAVE MIC TIME ON ROOM LEAVE
 const micStart = socket.data.bountyMicStartedAt;
 const micProfile = getProfile(socket);
