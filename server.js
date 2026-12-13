@@ -3276,8 +3276,6 @@ if (
 saveDB();
   });
 
-  socket.on("leave-room", (data, callback) => {
-
 /* =========================================
    BOUNTY HUNTER: WELCOME MEMBER
 ========================================= */
@@ -3465,7 +3463,8 @@ socket.on("claim-bounty-task", (data, callback) => {
     coins: profile.coins
   });
 });
-     
+
+   socket.on("leave-room", (data, callback) => {
     leaveRoom(socket);
     reply(callback, { ok: true });
   });
