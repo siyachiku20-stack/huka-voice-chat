@@ -761,6 +761,48 @@ const BOUNTY_HUNTER_TASKS = [
   reward
 }));
 
+/* =========================================
+   BOUNTY HUNTER - OWNER SPECIAL TASKS
+========================================= */
+
+const BOUNTY_HUNTER_SPECIAL_TASKS = [
+  {
+    id: "owner_room_10h",
+    name: "Keep room active for 10 hours",
+    metric: "ownerRoomMinutes",
+    target: 600,
+    reward: 5000000
+  },
+  {
+    id: "owner_members_5h",
+    name: "Keep 5 users active for 5 hours",
+    metric: "ownerMembersMinutes",
+    target: 300,
+    reward: 7500000
+  },
+  {
+    id: "owner_new_users_10",
+    name: "Get 10 new users to join room",
+    metric: "ownerNewUsers",
+    target: 10,
+    reward: 10000000
+  },
+  {
+    id: "owner_voice_event_10",
+    name: "Host a voice event with 10 users",
+    metric: "ownerVoiceEvents",
+    target: 1,
+    reward: 15000000
+  },
+  {
+    id: "owner_all_first_4",
+    name: "Complete first 4 owner tasks",
+    metric: "ownerFirstFour",
+    target: 4,
+    reward: 50000000
+  }
+];
+
 // GOOGLE ACCOUNT LINKS
 db.googleAccounts ||= {};
 
