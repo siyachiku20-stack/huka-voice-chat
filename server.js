@@ -903,6 +903,8 @@ function ensureBountyHunterState(profile) {
     state.date = getIndiaDate();
     state.progress = {};
     state.claims = [];
+    state.specialProgress = {};
+    state.specialClaims = [];
     state.welcomedMembers = [];
     state.visitedRooms = [];
     state.metMembers = [];
@@ -914,6 +916,8 @@ function ensureBountyHunterState(profile) {
   state.welcomedMembers ||= [];
   state.visitedRooms ||= [];
   state.metMembers ||= [];
+  state.specialProgress ||= {};
+  state.specialClaims ||= [];
 
   return state;
 }
