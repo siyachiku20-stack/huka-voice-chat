@@ -4151,6 +4151,11 @@ const reachedLevel = rocketLevels.filter(limit => room.rocketPoints >= limit).le
 
 if (reachedLevel > (Number(room.rocketLaunchedLevel) || 0)) {
   room.rocketLaunchedLevel = reachedLevel;
+   
+  io.to(room.id).emit("rocket-launch", {
+    level: reachedLevel,
+    points: room.rocketPoints
+  });
 }
      
 // ROOM TROPHY SCORE
