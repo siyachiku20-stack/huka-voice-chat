@@ -430,120 +430,75 @@
 <!-- ROCKET EVENT POPUP -->
 <div id="rocketEventPopup" class="rocket-event-popup hidden">
 
-  <!-- HEADER -->
-  <div class="rocket-header">
-    <h2>🚀 ROCKET EVENT</h2>
-    <button id="closeRocketEvent">✕</button>
+  <img
+    src="/assets/rocket-event-design.png"
+    class="rocket-event-art"
+    alt="Rocket Event"
+  >
+
+  <!-- CLOSE -->
+  <button id="closeRocketEvent" class="rocket-close-hit"></button>
+
+  <!-- LEVEL BUTTONS -->
+  <div class="rocket-level-hitboxes">
+    <button class="active" data-rocket-level="1"></button>
+    <button data-rocket-level="2"></button>
+    <button data-rocket-level="3"></button>
+    <button data-rocket-level="4"></button>
+    <button data-rocket-level="5"></button>
   </div>
 
-  <!-- MAIN ROCKET AREA -->
-  <div class="rocket-main">
-
-    <!-- LEFT LEVELS -->
-    <div class="rocket-level-list">
-      <button class="active" data-rocket-level="1">Lv.1</button>
-      <button data-rocket-level="2">Lv.2</button>
-      <button data-rocket-level="3">Lv.3</button>
-      <button data-rocket-level="4">Lv.4</button>
-      <button data-rocket-level="5">Lv.5</button>
-    </div>
-
-    <!-- CENTER ROCKET -->
-    <div class="rocket-launch-area">
-      <img src="/assets/rocket-event-original-crop.png"
-           id="eventRocketImage" alt="Rocket">
-
-      <div id="rocketSelectedLevel">Lv.1</div>
-
-      <div class="rocket-launch-platform">
-        🚀 LAUNCH PLATFORM
-      </div>
-    </div>
-
-    <!-- RIGHT PROGRESS -->
-    <div class="rocket-side-progress">
-      <span>PROGRESS</span>
-      <div class="rocket-vertical-bar">
-        <div id="rocketProgressFill"></div>
-      </div>
-      <b id="rocketProgressText">0%</b>
-    </div>
-
-  </div>
+  <!-- PROGRESS -->
+  <div id="rocketProgressFill"></div>
+  <span id="rocketProgressText">0%</span>
+  <span id="rocketSelectedLevel">Lv.1</span>
 
   <!-- COUNTDOWN -->
-  <div class="rocket-countdown">
-    EVENT ENDS IN
-    <b id="rocketCountdown">00:00:00</b>
-  </div>
+  <span id="rocketCountdown">00:00:00</span>
 
   <!-- RANKING -->
-  <div class="rocket-crown-ranking">
-
-    <div class="rocket-rank silver">
-      👑 TOP 2
-      <b id="rocketTop2Score">0</b>
-    </div>
-
-    <div class="rocket-rank gold">
-      👑 TOP 1
-      <b id="rocketTop1Score">0</b>
-    </div>
-
-    <div class="rocket-rank bronze">
-      👑 TOP 3
-      <b id="rocketTop3Score">0</b>
-    </div>
-
-  </div>
+  <span id="rocketTop1Score">0</span>
+  <span id="rocketTop2Score">0</span>
+  <span id="rocketTop3Score">0</span>
 
   <!-- RECORD AND HELP -->
-  <div class="rocket-tools">
-    <button id="rocketRecordButton">📜 Record</button>
-    <button id="rocketRulesButton">❓ Help</button>
+  <button id="rocketRecordButton" class="rocket-record-hit"></button>
+  <button id="rocketRulesButton" class="rocket-help-hit"></button>
+
+  <!-- REWARD TABS -->
+  <div class="rocket-reward-hitboxes">
+    <button data-rocket-reward-tab="top1"></button>
+    <button data-rocket-reward-tab="top2"></button>
+    <button data-rocket-reward-tab="top3"></button>
+    <button data-rocket-reward-tab="user"></button>
   </div>
 
-  <!-- REWARDS -->
-  <div class="rocket-reward-heading">🏆 EVENT REWARDS</div>
+  <div id="rocketRewardContent" class="rocket-reward-content"></div>
 
-  <div class="rocket-reward-tabs">
-    <button data-rocket-reward-tab="top1">TOP 1</button>
-    <button data-rocket-reward-tab="top2">TOP 2</button>
-    <button data-rocket-reward-tab="top3">TOP 3</button>
-    <button data-rocket-reward-tab="user">USER</button>
+  <!-- RECORD POPUP -->
+  <div id="rocketRecordPopup" class="rocket-sub-popup hidden">
+    <div class="rocket-sub-header">
+      <h3>📜 Event Records</h3>
+      <button onclick="document.getElementById('rocketRecordPopup').classList.add('hidden')">✕</button>
+    </div>
+    <div class="rocket-sub-content">
+      <p>No records available yet.</p>
+    </div>
   </div>
 
-  <div id="rocketRewardContent" class="rocket-reward-content">
-    <div>🪙 Coins</div>
-    <div>🚀 Rocket Frame</div>
-    <div>🏅 Badge</div>
+  <!-- HELP POPUP -->
+  <div id="rocketHelpPopup" class="rocket-sub-popup hidden">
+    <div class="rocket-sub-header">
+      <h3>❓ Rocket Event Rules</h3>
+      <button onclick="document.getElementById('rocketHelpPopup').classList.add('hidden')">✕</button>
+    </div>
+    <div class="rocket-sub-content">
+      <p>🚀 Select your Rocket Level.</p>
+      <p>🏆 Collect points during the event.</p>
+      <p>👑 Top 3 players get ranking rewards.</p>
+    </div>
   </div>
-  
-<!-- ROCKET RECORD POPUP -->
-<div id="rocketRecordPopup" class="rocket-sub-popup hidden">
-  <div class="rocket-sub-header">
-    <h3>📜 Event Records</h3>
-    <button onclick="document.getElementById('rocketRecordPopup').classList.add('hidden')">✕</button>
-  </div>
-  <div class="rocket-sub-content">
-    <p>🚀 Previous Event Records</p>
-    <p>No records available yet.</p>
-  </div>
-</div>
 
-<!-- ROCKET HELP POPUP -->
-<div id="rocketHelpPopup" class="rocket-sub-popup hidden">
-  <div class="rocket-sub-header">
-    <h3>❓ Rocket Event Rules</h3>
-    <button onclick="document.getElementById('rocketHelpPopup').classList.add('hidden')">✕</button>
-  </div>
-  <div class="rocket-sub-content">
-    <p>🚀 Select your Rocket Level.</p>
-    <p>🏆 Collect points during the event.</p>
-    <p>👑 Top 3 players get ranking rewards.</p>
-    <p>🎁 Check the reward tabs for prizes.</p>
-  </div>
-</div>
 </div>
 <!-- END ROCKET EVENT POPUP -->
   
