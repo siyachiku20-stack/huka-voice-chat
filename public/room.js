@@ -2965,33 +2965,38 @@ function renderBountyTasks(tasks, containerId = "bountyDailyTasks") {
 
     bar.appendChild(fill);
 
-    const claim = document.createElement("button");
-    claim.className = "bounty-claim-btn";
+const claim = document.createElement("button");
+claim.className = "bounty-claim-btn";
 
-    claim.textContent = task.claimed
-      ? "Claimed"
-      : task.completed
-        ? "Claim Reward"
-        : "In Progress";
+claim.textContent = task.claimed
+  ? "Claimed"
+  : task.completed
+    ? "Claim Reward"
+    : "In Progress";
 
-    claim.disabled = !task.completed || task.claimed;
+claim.disabled = !task.completed || task.claimed;
 
-    claim.addEventListener("click", async () => {
-      const response = await emitWithReply(
-        "claim-bounty-task",
-        { taskId: task.id }
-      );
+claim.addEventListener("click", async () => {
 
-      toast(
-        response?.ok
-          ? `🎉 ${response.reward.toLocaleString("en-IN")} Coins received!`
-          : response?.message || "Claim failed."
-      );
+  const isSpecial = containerId === "bountySpecialTasks";
 
-      if (response?.ok) {
-        loadBountyHunter();
-      }
-    });
+  const response = await emitWithReply(
+    isSpecial
+      ? "claim-bounty-special-task"
+      : "claim-bounty-task",
+    { taskId: task.id }
+  );
+
+  toast(
+    response?.ok
+      ? `🎉 ${response.reward.toLocaleString("en-IN")} Coins received!`
+      : response?.message || "Claim failed."
+  );
+
+  if (response?.ok) {
+    loadBountyHunter();
+  }
+});
 
     card.append(title, reward, progressText, bar, claim);
     container.appendChild(card);
