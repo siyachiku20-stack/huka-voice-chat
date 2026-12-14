@@ -2281,6 +2281,10 @@ socket.on("rocket-ranking", ranking => {
   updateRocketRanking(ranking);
 });
 
+socket.on("rocket-progress-update", data => {
+  updateRocketProgress(data);
+});
+
 // ROOM TROPHY SCORE UPDATE
 socket.on("room-trophy-update", data => {
   const el = document.getElementById("roomTrophyScore");
