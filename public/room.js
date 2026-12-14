@@ -1133,6 +1133,46 @@ $("closeRocketEvent").addEventListener("click", () => {
   $("rocketEventPopup").classList.add("hidden");
 });
 
+// ROCKET LEVEL SELECTION
+document.querySelectorAll("[data-rocket-level]").forEach(button => {
+  button.addEventListener("click", () => {
+
+    document.querySelectorAll("[data-rocket-level]").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const level = button.dataset.rocketLevel;
+
+    $("rocketSelectedLevel").textContent = "Lv." + level;
+
+  });
+});
+
+// ROCKET REWARD TABS
+const rocketRewards = {
+  top1: "👑 Top 1 Rewards: Coins + Rocket Frame + Special Badge",
+  top2: "🥈 Top 2 Rewards: Coins + Rocket Frame",
+  top3: "🥉 Top 3 Rewards: Coins + Badge",
+  user: "🎁 User Rewards: Participation Coins"
+};
+
+document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+
+    document.querySelectorAll("[data-rocket-reward-tab]").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const tab = button.dataset.rocketRewardTab;
+
+    $("rocketRewardContent").textContent = rocketRewards[tab];
+  });
+});
+
 /* ---------- SEND GIFT ---------- */
 
 $("sendGiftButton").addEventListener("click", async () => {
