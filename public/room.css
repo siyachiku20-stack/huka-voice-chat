@@ -3154,9 +3154,9 @@ socket.on("room-trophy-update", data => {
 }
 
 .rocket-launch-platform {
-  width: 90%;
-  height: 35px;
-  margin-top: 15px;
+  width: 95%;
+  height: 42px;
+  margin-top: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3164,18 +3164,23 @@ socket.on("room-trophy-update", data => {
   background: radial-gradient(
     ellipse,
     #ffffff 0%,
-    #49d9ff 15%,
-    #2465d9 45%,
-    #171747 75%,
+    #a5f5ff 10%,
+    #39dfff 25%,
+    #2465ff 50%,
+    #30206f 72%,
     transparent 100%
   );
   color: #ffffff;
   font-size: 10px;
   font-weight: bold;
+  text-shadow: 0 0 8px #ffffff;
   box-shadow:
-    0 0 12px #49d9ff,
-    0 0 25px #286bff,
-    0 0 40px #783cff;
+    0 0 15px #49d9ff,
+    0 0 30px #286bff,
+    0 0 50px #783cff,
+    inset 0 0 15px #ffffff;
+  position: relative;
+  z-index: 1;
 }
 
 .rocket-side-progress {
