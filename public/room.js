@@ -1185,6 +1185,22 @@ document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
   });
 });
 
+// ROCKET EVENT COUNTDOWN
+let rocketEndTime = Date.now() + (24 * 60 * 60 * 1000);
+
+setInterval(() => {
+  const remaining = Math.max(0, rocketEndTime - Date.now());
+
+  const hours = Math.floor(remaining / 3600000);
+  const minutes = Math.floor((remaining % 3600000) / 60000);
+  const seconds = Math.floor((remaining % 60000) / 1000);
+
+  $("rocketCountdown").textContent =
+    String(hours).padStart(2, "0") + ":" +
+    String(minutes).padStart(2, "0") + ":" +
+    String(seconds).padStart(2, "0");
+}, 1000);
+
 // ROCKET RECORD AND HELP
 $("rocketRecordButton").addEventListener("click", () => {
   $("rocketRecordPopup").classList.remove("hidden");
