@@ -3152,33 +3152,44 @@ socket.on("room-trophy-update", data => {
   z-index: 5;
 }
 
-/* RANKING SCORES */
+/* ROCKET TOP 3 RANKING */
 
-#rocketTop1Score {
+.rocket-top-user {
   position: absolute;
-  left: 8%;
-  top: 64%;
-  width: 14%;
+  top: 61%;
+  width: 17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
   text-align: center;
-  z-index: 5;
+  z-index: 8;
 }
 
-#rocketTop2Score {
-  position: absolute;
-  left: 27%;
-  top: 64%;
-  width: 13%;
-  text-align: center;
-  z-index: 5;
+#rocketTop1 { left: 5%; }
+#rocketTop2 { left: 24%; }
+#rocketTop3 { left: 43%; }
+
+.rocket-top-user img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #ffd95b;
+  box-shadow: 0 0 10px #39dfff;
 }
 
-#rocketTop3Score {
-  position: absolute;
-  left: 47%;
-  top: 64%;
-  width: 13%;
-  text-align: center;
-  z-index: 5;
+.rocket-top-user span {
+  display: block;
+  font-size: 10px;
+  font-weight: bold;
+  text-shadow: 0 0 5px #000;
+}
+
+.rocket-top-user span[id$="Score"] {
+  color: #ffe45b;
+  font-size: 11px;
 }
 
 /* RECORD AND HELP */
