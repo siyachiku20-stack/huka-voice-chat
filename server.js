@@ -4206,6 +4206,7 @@ socket.emit("profile-update", {
      
     io.to(room.id).emit("gift-event", event);
     io.to(room.id).emit("gift-ranking", getRanking(room));
+    io.to(room.id).emit("rocket-ranking", getRocketRanking(room)); 
 
     reply(callback, {
       ok: true,
