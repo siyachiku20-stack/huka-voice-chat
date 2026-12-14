@@ -3329,11 +3329,22 @@ socket.on("room-trophy-update", data => {
 .rocket-reward-content {
   display: flex;
   justify-content: space-around;
-  gap: 5px;
-  padding: 10px 4px;
-  background: #14264b;
-  border-radius: 9px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 6px;
+  background: linear-gradient(135deg, #14264b, #263d70);
+  border: 1px solid #55caff;
+  border-radius: 12px;
   color: #ffe18a;
   font-size: 11px;
   text-align: center;
+  box-shadow: 0 0 12px #287bff55;
+}
+
+.rocket-reward-content div {
+  flex: 1;
+  padding: 10px 3px;
+  border-radius: 9px;
+  background: #101d40;
+  border: 1px solid #527dc0;
 }
