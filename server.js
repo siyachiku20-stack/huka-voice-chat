@@ -3209,6 +3209,10 @@ socket.on("create-room", (data, callback) => {
     giftRanking: new Map(),
     trophyScore: 0,
      
+    // ROCKET EVENT
+    rocketRanking: new Map(),
+    rocketPoints: 0, 
+     
     settings: {
       locked: false,
       allowYoutube: true,
