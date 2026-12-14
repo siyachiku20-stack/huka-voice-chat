@@ -3281,3 +3281,41 @@ socket.on("room-trophy-update", data => {
   color: #ffe18a;
   font-size: 14px;
 }
+
+/* ROCKET CLOSE BUTTON */
+.rocket-close-hit {
+  top: 0;
+  right: 0;
+  width: 12%;
+  height: 6%;
+  background: #172b55;
+  border: 1px solid #55caff;
+  border-radius: 50%;
+}
+
+.rocket-close-hit::before {
+  content: "✕";
+  color: white;
+  font-size: 20px;
+}
+
+/* ROCKET HELP BUTTON */
+.rocket-help-hit {
+  position: absolute;
+  top: 7%;
+  right: 2%;
+  width: 18%;
+  height: 5%;
+  opacity: 1;
+  background: #173b78;
+  border: 1px solid #55caff;
+  border-radius: 8px;
+  color: white;
+  z-index: 10;
+}
+
+.rocket-help-hit::before {
+  content: "❓ Help";
+  color: white;
+  font-size: 11px;
+}
