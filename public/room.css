@@ -3028,342 +3028,212 @@ socket.on("room-trophy-update", data => {
   display: block;
 }
 
-/* ===== ROCKET EVENT DESIGN ===== */
+/* ===== NEW ROCKET EVENT PNG DESIGN ===== */
 
 .rocket-event-popup {
   position: fixed;
-  left: 0;
+  left: 50%;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translate(-50%, -50%);
   width: 100%;
-  height: 80vh;
   height: 80dvh;
+  max-height: 850px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
   box-sizing: border-box;
-  padding: 12px;
-  overflow-y: auto;
+  background: #020817;
+  border: 1px solid #36cfff;
+  border-radius: 12px;
+  box-shadow: 0 0 25px #168cff;
   z-index: 999999;
-  color: white;
-  background: linear-gradient(160deg, #07152e, #101b45, #251044);
-  border: 1px solid #55baff;
-  border-radius: 16px;
-  box-shadow: 0 0 25px #398cff88;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .rocket-event-popup.hidden {
   display: none !important;
 }
 
-.rocket-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+/* FULL EVENT IMAGE */
 
-.rocket-header h2 {
-  margin: 0;
-  color: #75dfff;
-  font-size: 19px;
-}
-
-.rocket-header button {
-  width: 32px;
-  height: 32px;
-  border: 1px solid #75dfff;
-  border-radius: 50%;
-  background: #172b55;
-  color: white;
-}
-
-.rocket-main {
-  display: grid;
-  grid-template-columns: 55px 1fr 42px;
-  gap: 8px;
-  flex: 1;
-  min-height: 180px;
-  align-items: center;
-}
-
-.rocket-level-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.rocket-level-list button {
-  padding: 9px 2px;
-  border: 1px solid #56caff;
-  border-radius: 8px;
-  background: #172b55;
-  color: white;
-  font-size: 11px;
-  font-weight: bold;
-}
-
-.rocket-level-list button:focus,
-.rocket-level-list button:active {
-  background: #6a39b8;
-  border-color: #ffce57;
-}
-
-/* SELECTED ROCKET LEVEL */
-
-.rocket-level-list button.active {
-  background: linear-gradient(135deg, #167acb, #6239b8);
-  border: 2px solid #ffd65c;
-  color: #ffffff;
-  box-shadow: 0 0 15px #45caff;
-  transform: scale(1.08);
-}
-
-.rocket-launch-area {
+.rocket-event-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  border-radius: 14px;
-  background: radial-gradient(circle, #285b9b, #111b42 65%, #091329);
-  overflow: hidden;
-}
-
-#eventRocketImage {
-  width: 210px;
-  height: 240px;
-  object-fit: contain;
-  object-position: center;
-  background: transparent;
-  mix-blend-mode: screen;
-  filter:
-    drop-shadow(0 0 8px #ffffff)
-    drop-shadow(0 0 18px #39dfff)
-    drop-shadow(0 0 30px #287bff);
+  object-fit: fill;
   display: block;
-  position: relative;
-  z-index: 2;
-}
-
-#rocketSelectedLevel {
-  color: #ffdb65;
-  font-weight: bold;
-  margin-top: 4px;
-}
-
-.rocket-launch-platform {
-  width: 95%;
-  height: 42px;
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse,
-    #ffffff 0%,
-    #a5f5ff 10%,
-    #39dfff 25%,
-    #2465ff 50%,
-    #30206f 72%,
-    transparent 100%
-  );
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: bold;
-  text-shadow: 0 0 8px #ffffff;
-  box-shadow:
-    0 0 15px #49d9ff,
-    0 0 30px #286bff,
-    0 0 50px #783cff,
-    inset 0 0 15px #ffffff;
-  position: relative;
   z-index: 1;
 }
 
-.rocket-side-progress {
+/* CLOSE BUTTON */
+
+.rocket-close-hit {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12%;
+  height: 6%;
+  background: transparent;
+  border: none;
+  z-index: 10;
+}
+
+/* LEVEL BUTTONS */
+
+.rocket-level-hitboxes {
+  position: absolute;
+  left: 1%;
+  top: 1%;
+  width: 16%;
+  height: 50%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  font-size: 9px;
-  color: #8deaff;
+  justify-content: space-between;
+  z-index: 5;
 }
 
-.rocket-vertical-bar {
-  width: 15px;
-  height: 145px;
-  border: 1px solid #61dcff;
-  border-radius: 20px;
-  background: linear-gradient(#07152e, #182c65);
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  box-shadow: 0 0 12px #35bfff;
-}
-
-#rocketProgressFill {
+.rocket-level-hitboxes button {
   width: 100%;
-  height: 0%;
-  background: linear-gradient(to top, #246bff, #39eaff, #fff);
-  border-radius: 20px;
-  box-shadow: 0 0 12px #39eaff;
+  height: 19%;
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 
-#rocketProgressFill {
-  width: 100%;
-  height: 0%;
-  background: linear-gradient(#ffe45b, #ff65b9);
+.rocket-level-hitboxes button.active {
+  outline: 2px solid #ffe45b;
   border-radius: 15px;
 }
 
+/* PROGRESS */
+
+#rocketProgressFill {
+  position: absolute;
+  right: 8%;
+  bottom: 53%;
+  width: 3%;
+  height: 0%;
+  max-height: 38%;
+  background: linear-gradient(to top, #ffe45b, #39eaff);
+  border-radius: 20px;
+  box-shadow: 0 0 12px #39eaff;
+  z-index: 4;
+}
+
 #rocketProgressText {
-  font-size: 11px;
-  color: #ffdf69;
-}
-
-.rocket-countdown {
-  text-align: center;
-  color: #8deaff;
-  font-size: 12px;
-  padding: 7px;
-  background: #14264b;
-  border-radius: 8px;
-}
-
-.rocket-countdown b {
-  color: #ffdc62;
-  margin-left: 6px;
-}
-
-.rocket-crown-ranking {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 7px;
-}
-
-.rocket-rank {
-  flex: 1;
-  padding: 12px 3px;
-  text-align: center;
-  border-radius: 10px 10px 5px 5px;
-  font-size: 11px;
-  font-weight: bold;
-  border: 1px solid #ffffff55;
-  box-shadow: 0 0 12px #ffffff22;
-}
-
-.rocket-rank.gold {
-  background: linear-gradient(180deg, #ffd95c, #a66a12);
-  min-height: 65px;
-  border-color: #ffe68a;
-  box-shadow: 0 0 15px #ffc83d88;
-}
-
-.rocket-rank.silver {
-  background: linear-gradient(180deg, #dcecff, #536c91);
-  min-height: 50px;
-}
-
-.rocket-rank.bronze {
-  background: linear-gradient(180deg, #e9a16b, #85421e);
-  min-height: 43px;
-}
-
-.rocket-rank b {
-  display: block;
-  margin-top: 5px;
-  color: white;
-}
-
-.rocket-rank.gold {
-  background: linear-gradient(#a77a20, #62420d);
-  min-height: 48px;
-}
-
-.rocket-rank.silver {
-  background: linear-gradient(#8295a9, #35465e);
-  min-height: 40px;
-}
-
-.rocket-rank.bronze {
-  background: linear-gradient(#a9683d, #61331e);
-  min-height: 35px;
-}
-
-.rocket-tools,
-.rocket-reward-tabs {
-  display: flex;
-  gap: 7px;
-}
-
-.rocket-tools button,
-.rocket-reward-tabs button {
-  flex: 1;
-  padding: 9px 3px;
-  border: 1px solid #58bfff;
-  border-radius: 8px;
-  background: #172b55;
-  color: white;
-  font-size: 11px;
-}
-
-.rocket-reward-heading {
-  color: #ffdc62;
-  text-align: center;
-  font-weight: bold;
-  font-size: 13px;
-}
-
-.rocket-reward-tabs button {
-  flex: 1;
-  min-height: 58px;
-  padding: 10px 3px;
-  border: 1px solid #56caff;
-  border-radius: 10px;
-  background: linear-gradient(160deg, #294d86, #151d48);
+  position: absolute;
+  right: 5%;
+  top: 43%;
   color: #ffffff;
-  font-size: 11px;
   font-weight: bold;
-  box-shadow: 0 0 10px #287bff55;
+  font-size: 12px;
+  z-index: 5;
 }
 
-.rocket-reward-tabs button.active {
-  border: 2px solid #ffd65c;
-  background: linear-gradient(160deg, #7653bd, #263d70);
-  box-shadow: 0 0 12px #ffd65c88;
+#rocketSelectedLevel {
+  position: absolute;
+  left: 2%;
+  top: 47%;
+  font-size: 1px;
+  opacity: 0;
 }
+
+/* COUNTDOWN */
+
+#rocketCountdown {
+  position: absolute;
+  left: 33%;
+  top: 49%;
+  width: 34%;
+  text-align: center;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: bold;
+  z-index: 5;
+}
+
+/* RANKING SCORES */
+
+#rocketTop1Score {
+  position: absolute;
+  left: 8%;
+  top: 64%;
+  width: 14%;
+  text-align: center;
+  z-index: 5;
+}
+
+#rocketTop2Score {
+  position: absolute;
+  left: 27%;
+  top: 64%;
+  width: 13%;
+  text-align: center;
+  z-index: 5;
+}
+
+#rocketTop3Score {
+  position: absolute;
+  left: 47%;
+  top: 64%;
+  width: 13%;
+  text-align: center;
+  z-index: 5;
+}
+
+/* RECORD AND HELP */
+
+.rocket-record-hit {
+  position: absolute;
+  right: 1%;
+  top: 61%;
+  width: 21%;
+  height: 8%;
+  background: transparent;
+  border: none;
+  z-index: 6;
+}
+
+.rocket-help-hit {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 1%;
+  height: 1%;
+  opacity: 0;
+  z-index: 6;
+}
+
+/* REWARD TABS */
+
+.rocket-reward-hitboxes {
+  position: absolute;
+  left: 6%;
+  top: 70%;
+  width: 88%;
+  height: 7%;
+  display: flex;
+  gap: 4%;
+  z-index: 6;
+}
+
+.rocket-reward-hitboxes button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* REWARD CONTENT IS ALREADY IN PNG */
 
 .rocket-reward-content {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 6px;
-  background: linear-gradient(135deg, #14264b, #263d70);
-  border: 1px solid #55caff;
-  border-radius: 12px;
-  color: #ffe18a;
-  font-size: 11px;
-  text-align: center;
-  box-shadow: 0 0 12px #287bff55;
+  display: none !important;
 }
 
-.rocket-reward-content div {
-  flex: 1;
-  padding: 10px 3px;
-  border-radius: 9px;
-  background: #101d40;
-  border: 1px solid #527dc0;
-}
-
-/* ROCKET RECORD AND HELP POPUPS */
+/* RECORD AND HELP WINDOWS */
 
 .rocket-sub-popup {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -3377,7 +3247,7 @@ socket.on("room-trophy-update", data => {
   border-radius: 15px;
   box-shadow: 0 0 25px #398cff;
   color: white;
-  z-index: 1000001;
+  z-index: 20;
 }
 
 .rocket-sub-popup.hidden {
