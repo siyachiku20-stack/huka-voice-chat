@@ -3132,13 +3132,19 @@ socket.on("room-trophy-update", data => {
 }
 
 #eventRocketImage {
-  width: 150px;
-  height: 170px;
+  width: 210px;
+  height: 240px;
   object-fit: contain;
-  background: transparent !important;
+  object-position: center;
+  background: transparent;
   mix-blend-mode: screen;
-  filter: drop-shadow(0 0 18px #5ddcff);
+  filter:
+    drop-shadow(0 0 8px #ffffff)
+    drop-shadow(0 0 18px #39dfff)
+    drop-shadow(0 0 30px #287bff);
   display: block;
+  position: relative;
+  z-index: 2;
 }
 
 #rocketSelectedLevel {
