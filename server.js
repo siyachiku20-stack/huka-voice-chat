@@ -4146,6 +4146,12 @@ rocketUser.points += totalCost;
 
 room.rocketRanking.set(rankingId, rocketUser);
 room.rocketPoints = (Number(room.rocketPoints) || 0) + totalCost;
+const rocketLevels = [100000, 170000, 250000, 400000, 700000];
+const reachedLevel = rocketLevels.filter(limit => room.rocketPoints >= limit).length;
+
+if (reachedLevel > (Number(room.rocketLaunchedLevel) || 0)) {
+  room.rocketLaunchedLevel = reachedLevel;
+}
      
 // ROOM TROPHY SCORE
 room.trophyScore =
