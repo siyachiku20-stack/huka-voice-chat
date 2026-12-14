@@ -3308,7 +3308,22 @@ socket.on("room-trophy-update", data => {
 }
 
 .rocket-reward-tabs button {
-  background: #263d70;
+  flex: 1;
+  min-height: 58px;
+  padding: 10px 3px;
+  border: 1px solid #56caff;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #294d86, #151d48);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: bold;
+  box-shadow: 0 0 10px #287bff55;
+}
+
+.rocket-reward-tabs button.active {
+  border: 2px solid #ffd65c;
+  background: linear-gradient(160deg, #7653bd, #263d70);
+  box-shadow: 0 0 12px #ffd65c88;
 }
 
 .rocket-reward-content {
