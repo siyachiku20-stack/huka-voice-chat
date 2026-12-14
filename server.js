@@ -3231,6 +3231,7 @@ socket.on("create-room", (data, callback) => {
     // ROCKET EVENT
     rocketRanking: new Map(),
     rocketPoints: 0, 
+    rocketLaunchedLevel: 0,
      
     settings: {
       locked: false,
