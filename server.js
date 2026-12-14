@@ -1906,7 +1906,8 @@ function updateRoom(room) {
   });
 
   io.to(room.id).emit("gift-ranking", getRanking(room));
-
+  io.to(room.id).emit("rocket-ranking", getRocketRanking(room));
+   
   for (const socketId of room.members) {
     const memberSocket = io.sockets.sockets.get(socketId);
     const member = online.get(socketId);
