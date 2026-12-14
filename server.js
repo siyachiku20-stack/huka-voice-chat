@@ -4144,11 +4144,13 @@ io.to(room.id).emit("room-trophy-update", {
   score: room.trophyScore
 });
      
-// SAVE UPDATED TROPHY SCORE
+// SAVE UPDATED TROPHY + ROCKET SCORE
 db.rooms ||= {};
 
 if (db.rooms[room.id]) {
   db.rooms[room.id].trophyScore = room.trophyScore;
+  db.rooms[room.id].rocketRanking = [...room.rocketRanking];
+  db.rooms[room.id].rocketPoints = room.rocketPoints;
 }
 
 saveDB();
