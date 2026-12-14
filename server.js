@@ -832,7 +832,8 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
     rocketRanking: new Map(
       savedRoom.rocketRanking || []
     ),
-    rocketPoints: Number(savedRoom.rocketPoints) || 0  
+    rocketPoints: Number(savedRoom.rocketPoints) || 0,
+    rocketLaunchedLevel: Number(savedRoom.rocketLaunchedLevel) || 0 
   });
 }
 
