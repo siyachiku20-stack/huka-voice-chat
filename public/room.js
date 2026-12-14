@@ -1123,6 +1123,16 @@ $("giftButton").addEventListener("click", () => {
   }
 });
 
+// ROCKET EVENT POPUP OPEN
+$("rocketEventButton").addEventListener("click", () => {
+  $("rocketEventPopup").classList.remove("hidden");
+});
+
+// ROCKET EVENT POPUP CLOSE
+$("closeRocketEvent").addEventListener("click", () => {
+  $("rocketEventPopup").classList.add("hidden");
+});
+
 /* ---------- SEND GIFT ---------- */
 
 $("sendGiftButton").addEventListener("click", async () => {
