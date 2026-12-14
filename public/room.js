@@ -3146,3 +3146,20 @@ function updateRocketRanking(ranking) {
     }
   });
 }
+
+function updateRocketProgress(data) {
+  const points = Number(data?.points) || 0;
+  const level = Number(
+    document.getElementById("rocketSelectedLevel")?.textContent.replace("Lv.", "")
+  ) || 1;
+
+  const limits = [100000, 170000, 250000, 400000, 700000];
+  const target = limits[level - 1];
+  const percent = Math.min(100, (points / target) * 100);
+
+  const fill = document.getElementById("rocketProgressFill");
+  const text = document.getElementById("rocketProgressText");
+
+  if (fill) fill.style.height = percent + "%";
+  if (text) text.textContent = Math.floor(percent) + "%";
+}
