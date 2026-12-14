@@ -2923,7 +2923,9 @@ async function loadBountyHunter() {
   renderBountyTasks(result.tasks || [], "bountyDailyTasks");
 
   renderBountyTasks(result.specialTasks || [], "bountySpecialTasks");
-}
+   
+  renderBountyHistory(result.history || []);
+  }
 
 /* RENDER TASK CARDS */
 
