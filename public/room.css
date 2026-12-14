@@ -3348,3 +3348,55 @@ socket.on("room-trophy-update", data => {
   background: #101d40;
   border: 1px solid #527dc0;
 }
+
+/* ROCKET RECORD AND HELP POPUPS */
+
+.rocket-sub-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 400px;
+  min-height: 180px;
+  padding: 15px;
+  box-sizing: border-box;
+  background: linear-gradient(160deg, #101b45, #251044);
+  border: 1px solid #55caff;
+  border-radius: 15px;
+  box-shadow: 0 0 25px #398cff;
+  color: white;
+  z-index: 1000001;
+}
+
+.rocket-sub-popup.hidden {
+  display: none !important;
+}
+
+.rocket-sub-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #55caff;
+  padding-bottom: 10px;
+}
+
+.rocket-sub-header h3 {
+  color: #75dfff;
+  margin: 0;
+}
+
+.rocket-sub-header button {
+  background: #49245f;
+  color: white;
+  border: 1px solid #d477ff;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+}
+
+.rocket-sub-content {
+  padding: 12px 5px;
+  color: #ffe18a;
+  font-size: 14px;
+}
