@@ -826,7 +826,13 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
     giftRanking: new Map(
       savedRoom.giftRanking || []
     ),
-    trophyScore: Number(savedRoom.trophyScore) || 0 
+    trophyScore: Number(savedRoom.trophyScore) || 0,
+
+    // RESTORE ROCKET EVENT
+    rocketRanking: new Map(
+      savedRoom.rocketRanking || []
+    ),
+    rocketPoints: Number(savedRoom.rocketPoints) || 0  
   });
 }
 
