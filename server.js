@@ -4117,7 +4117,24 @@ const ranking = room.giftRanking.get(rankingId) || {
     ranking.coins += totalCost;
 
     room.giftRanking.set(rankingId, ranking);
+     
+// ROCKET EVENT POINTS
+room.rocketRanking ||= new Map();
 
+const rocketUser = room.rocketRanking.get(rankingId) || {
+  userId: user.id,
+  name: user.name,
+  avatar: profile.avatar || "",
+  points: 0
+};
+
+rocketUser.name = user.name;
+rocketUser.avatar = profile.avatar || rocketUser.avatar;
+rocketUser.points += totalCost;
+
+room.rocketRanking.set(rankingId, rocketUser);
+room.rocketPoints = (Number(room.rocketPoints) || 0) + totalCost;
+     
 // ROOM TROPHY SCORE
 room.trophyScore =
   (Number(room.trophyScore) || 0) + totalCost;
