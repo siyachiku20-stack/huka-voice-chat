@@ -2276,6 +2276,11 @@ socket.on("gift-ranking", ranking => {
   updateGiftRanking(ranking);
 });
 
+// ROCKET EVENT LIVE RANKING
+socket.on("rocket-ranking", ranking => {
+  updateRocketRanking(ranking);
+});
+
 // ROOM TROPHY SCORE UPDATE
 socket.on("room-trophy-update", data => {
   const el = document.getElementById("roomTrophyScore");
