@@ -1856,6 +1856,11 @@ function updateRoom(room) {
     bountyFiveSeatRemainderMs: Number(room.bountyFiveSeatRemainderMs) || 0,
     messages: room.messages || [],
     giftRanking: [...room.giftRanking],
+     
+     // ROCKET EVENT SAVE
+    rocketRanking: [...room.rocketRanking],
+    rocketPoints: Number(room.rocketPoints) || 0,
+     
     settings: room.settings,
     createdAt: room.createdAt
   };
