@@ -1173,6 +1173,15 @@ document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
   });
 });
 
+// ROCKET RECORD AND HELP
+$("rocketRecordButton").addEventListener("click", () => {
+  $("rocketRecordPopup").classList.remove("hidden");
+});
+
+$("rocketRulesButton").addEventListener("click", () => {
+  $("rocketHelpPopup").classList.remove("hidden");
+});
+
 /* ---------- SEND GIFT ---------- */
 
 $("sendGiftButton").addEventListener("click", async () => {
