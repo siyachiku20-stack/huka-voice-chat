@@ -1818,6 +1818,13 @@ function getRanking(room) {
     .slice(0, 20);
 }
 
+// ROCKET EVENT RANKING
+function getRocketRanking(room) {
+  return [...(room.rocketRanking || new Map()).values()]
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 20);
+}
+
 function getRoomList() {
   return [...rooms.values()].map(room => ({
     id: room.id,
