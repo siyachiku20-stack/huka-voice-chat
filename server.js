@@ -4218,7 +4218,11 @@ socket.emit("profile-update", {
     io.to(room.id).emit("gift-event", event);
     io.to(room.id).emit("gift-ranking", getRanking(room));
     io.to(room.id).emit("rocket-ranking", getRocketRanking(room)); 
-
+    io.to(room.id).emit("rocket-progress-update", {
+      points: room.rocketPoints,
+      launchedLevel: room.rocketLaunchedLevel
+    });
+     
     reply(callback, {
       ok: true,
       coins: profile.coins,
