@@ -3236,11 +3236,30 @@ socket.on("room-trophy-update", data => {
 
 .rocket-rank {
   flex: 1;
-  padding: 9px 2px;
+  padding: 12px 3px;
   text-align: center;
-  border-radius: 9px;
-  font-size: 10px;
+  border-radius: 10px 10px 5px 5px;
+  font-size: 11px;
   font-weight: bold;
+  border: 1px solid #ffffff55;
+  box-shadow: 0 0 12px #ffffff22;
+}
+
+.rocket-rank.gold {
+  background: linear-gradient(180deg, #ffd95c, #a66a12);
+  min-height: 65px;
+  border-color: #ffe68a;
+  box-shadow: 0 0 15px #ffc83d88;
+}
+
+.rocket-rank.silver {
+  background: linear-gradient(180deg, #dcecff, #536c91);
+  min-height: 50px;
+}
+
+.rocket-rank.bronze {
+  background: linear-gradient(180deg, #e9a16b, #85421e);
+  min-height: 43px;
 }
 
 .rocket-rank b {
