@@ -3125,9 +3125,10 @@ socket.on("room-trophy-update", data => {
   width: 150px;
   height: 170px;
   object-fit: contain;
-  background: transparent;
+  background: transparent !important;
   mix-blend-mode: screen;
   filter: drop-shadow(0 0 18px #5ddcff);
+  display: block;
 }
 
 #rocketSelectedLevel {
