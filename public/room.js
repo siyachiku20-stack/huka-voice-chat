@@ -1152,10 +1152,10 @@ document.querySelectorAll("[data-rocket-level]").forEach(button => {
 
 // ROCKET REWARD TABS
 const rocketRewards = {
-  top1: "👑 Top 1 Rewards: Coins + Rocket Frame + Special Badge",
-  top2: "🥈 Top 2 Rewards: Coins + Rocket Frame",
-  top3: "🥉 Top 3 Rewards: Coins + Badge",
-  user: "🎁 User Rewards: Participation Coins"
+  top1: ["🪙 Coins", "🚀 Rocket Frame", "🏅 Special Badge"],
+  top2: ["🪙 Coins", "🚀 Rocket Frame"],
+  top3: ["🪙 Coins", "🏅 Badge"],
+  user: ["🎁 Participation Coins"]
 };
 
 document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
@@ -1169,7 +1169,8 @@ document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
 
     const tab = button.dataset.rocketRewardTab;
 
-    $("rocketRewardContent").textContent = rocketRewards[tab];
+    $("rocketRewardContent").innerHTML =
+      rocketRewards[tab].map(item => `<div>${item}</div>`).join("");
   });
 });
 
