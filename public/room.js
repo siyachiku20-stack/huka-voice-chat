@@ -3116,3 +3116,19 @@ document.querySelectorAll("[data-bounty-tab]").forEach(button => {
 
   });
 });
+
+// UPDATE ROCKET EVENT TOP 3
+function updateRocketRanking(ranking) {
+  const top1 = ranking?.[0];
+  const top2 = ranking?.[1];
+  const top3 = ranking?.[2];
+
+  $("rocketTop1Score").textContent =
+    top1 ? Number(top1.points).toLocaleString("en-IN") : "0";
+
+  $("rocketTop2Score").textContent =
+    top2 ? Number(top2.points).toLocaleString("en-IN") : "0";
+
+  $("rocketTop3Score").textContent =
+    top3 ? Number(top3.points).toLocaleString("en-IN") : "0";
+}
