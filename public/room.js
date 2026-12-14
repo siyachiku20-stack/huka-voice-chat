@@ -1134,6 +1134,14 @@ $("closeRocketEvent").addEventListener("click", () => {
 });
 
 // ROCKET LEVEL SELECTION
+const rocketLevelProgress = {
+  1: 0,
+  2: 20,
+  3: 40,
+  4: 60,
+  5: 80
+};
+
 document.querySelectorAll("[data-rocket-level]").forEach(button => {
   button.addEventListener("click", () => {
 
@@ -1144,8 +1152,11 @@ document.querySelectorAll("[data-rocket-level]").forEach(button => {
     button.classList.add("active");
 
     const level = button.dataset.rocketLevel;
+    const progress = rocketLevelProgress[level];
 
     $("rocketSelectedLevel").textContent = "Lv." + level;
+    $("rocketProgressFill").style.height = progress + "%";
+    $("rocketProgressText").textContent = progress + "%";
 
   });
 });
