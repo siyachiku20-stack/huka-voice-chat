@@ -4169,6 +4169,7 @@ if (db.rooms[room.id]) {
   db.rooms[room.id].trophyScore = room.trophyScore;
   db.rooms[room.id].rocketRanking = [...room.rocketRanking];
   db.rooms[room.id].rocketPoints = room.rocketPoints;
+  db.rooms[room.id].rocketLaunchedLevel = room.rocketLaunchedLevel;
 }
 
 saveDB();
