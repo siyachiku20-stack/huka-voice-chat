@@ -3261,7 +3261,8 @@ socket.on("create-room", (data, callback) => {
     // ROCKET EVENT SAVE
     rocketRanking: [],
     rocketPoints: 0,
-
+    rocketLaunchedLevel: 0,
+     
     settings: room.settings,
     createdAt: room.createdAt
   };
