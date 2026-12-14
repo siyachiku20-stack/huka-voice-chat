@@ -1868,6 +1868,7 @@ function updateRoom(room) {
      // ROCKET EVENT SAVE
     rocketRanking: [...room.rocketRanking],
     rocketPoints: Number(room.rocketPoints) || 0,
+    rocketLaunchedLevel: Number(room.rocketLaunchedLevel) || 0,
      
     settings: room.settings,
     createdAt: room.createdAt
