@@ -2285,6 +2285,21 @@ socket.on("rocket-progress-update", data => {
   updateRocketProgress(data);
 });
 
+socket.on("rocket-launch", data => {
+  const level = Number(data?.level) || 1;
+
+  const rocket = document.querySelector(".rocket-event-art");
+  if (rocket) {
+    rocket.classList.add("rocket-launch-animation");
+
+    setTimeout(() => {
+      rocket.classList.remove("rocket-launch-animation");
+    }, 3000);
+  }
+
+  alert("🚀 Rocket Lv." + level + " Launch!");
+});
+
 // ROOM TROPHY SCORE UPDATE
 socket.on("room-trophy-update", data => {
   const el = document.getElementById("roomTrophyScore");
