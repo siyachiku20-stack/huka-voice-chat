@@ -3319,3 +3319,11 @@ socket.on("room-trophy-update", data => {
   color: white;
   font-size: 11px;
 }
+
+/* REWARD TAB ACTIVE EFFECT */
+
+.rocket-reward-hitboxes button.active {
+  outline: 2px solid #ffe45b;
+  border-radius: 12px;
+  box-shadow: 0 0 15px #39dfff;
+}
