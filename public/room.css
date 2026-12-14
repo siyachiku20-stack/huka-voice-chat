@@ -3108,6 +3108,16 @@ socket.on("room-trophy-update", data => {
   border-color: #ffce57;
 }
 
+/* SELECTED ROCKET LEVEL */
+
+.rocket-level-list button.active {
+  background: linear-gradient(135deg, #167acb, #6239b8);
+  border: 2px solid #ffd65c;
+  color: #ffffff;
+  box-shadow: 0 0 15px #45caff;
+  transform: scale(1.08);
+}
+
 .rocket-launch-area {
   height: 100%;
   min-height: 180px;
