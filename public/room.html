@@ -427,6 +427,64 @@
 
 </div>
   
+<!-- ROCKET EVENT POPUP -->
+<div id="rocketEventPopup" class="rocket-event-popup hidden">
+
+  <div class="rocket-event-header">
+    <h2>🚀 Rocket Event</h2>
+    <button id="closeRocketEvent">✕</button>
+  </div>
+
+  <div class="rocket-event-levels">
+    <button data-rocket-level="1">Lv.1</button>
+    <button data-rocket-level="2">Lv.2</button>
+    <button data-rocket-level="3">Lv.3</button>
+    <button data-rocket-level="4">Lv.4</button>
+    <button data-rocket-level="5">Lv.5</button>
+  </div>
+
+  <div class="rocket-event-center">
+    <div class="rocket-event-rocket">🚀</div>
+    <div id="rocketSelectedLevel">Lv.1</div>
+    <div class="rocket-event-platform">🚀 LAUNCH PLATFORM</div>
+  </div>
+
+  <div class="rocket-event-progress">
+    <div class="rocket-progress-bar">
+      <div id="rocketProgressFill"></div>
+    </div>
+    <span id="rocketProgressText">0%</span>
+  </div>
+
+  <div class="rocket-event-countdown">
+    Event Countdown: <b id="rocketCountdown">00:00:00</b>
+  </div>
+
+  <div class="rocket-event-ranking">
+    <div>🥈 TOP 2 <b id="rocketTop2Score">0</b></div>
+    <div>👑 TOP 1 <b id="rocketTop1Score">0</b></div>
+    <div>🥉 TOP 3 <b id="rocketTop3Score">0</b></div>
+  </div>
+
+  <div class="rocket-event-buttons">
+    <button id="rocketRecordButton">📜 Record</button>
+    <button id="rocketRulesButton">❓ Rules</button>
+  </div>
+
+  <div class="rocket-reward-tabs">
+    <button data-rocket-reward-tab="top1">Top 1</button>
+    <button data-rocket-reward-tab="top2">Top 2</button>
+    <button data-rocket-reward-tab="top3">Top 3</button>
+    <button data-rocket-reward-tab="user">User</button>
+  </div>
+
+  <div id="rocketRewardContent" class="rocket-reward-content">
+    Rewards will appear here
+  </div>
+
+</div>
+<!-- END ROCKET EVENT POPUP -->
+  
   <!-- STATUS -->
   <div class="toast" id="toast"></div>
 
