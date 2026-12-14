@@ -3237,10 +3237,15 @@ socket.on("create-room", (data, callback) => {
     messages: [],
     giftRanking: [],
     trophyScore: room.trophyScore,
+
+    // ROCKET EVENT SAVE
+    rocketRanking: [],
+    rocketPoints: 0,
+
     settings: room.settings,
     createdAt: room.createdAt
   };
-
+   
   saveDB();
 
   reply(callback, {
