@@ -43,6 +43,19 @@ let giftPrices = {};
 let roomMusicPlaylist = [];
 let roomMusicState = { status: "stopped", songId: "", currentTime: 0 };
 let roomMusicSource = "";
+let roomThemeIsOwner = false;
+const ROOM_PRESET_THEMES = [
+  "linear-gradient(145deg,#061b48,#31105b 55%,#090d2b)",
+  "linear-gradient(145deg,#061f2d,#087f8c 55%,#031321)",
+  "linear-gradient(145deg,#2b071e,#9d174d 55%,#180821)",
+  "linear-gradient(145deg,#211044,#7142b8 55%,#100b2c)",
+  "linear-gradient(145deg,#102b1d,#39834d 55%,#071b14)",
+  "linear-gradient(145deg,#301a08,#a65a19 55%,#1d0d06)",
+  "linear-gradient(145deg,#071b35,#2865a8 55%,#071126)",
+  "linear-gradient(145deg,#2b1538,#a34b91 55%,#180d29)",
+  "linear-gradient(145deg,#20202a,#626879 55%,#101116)",
+  "linear-gradient(145deg,#10252a,#4b8c91 55%,#081519)"
+];
 
 const peerConnections = new Map();
 const remoteAudioElements = new Map();
@@ -189,6 +202,9 @@ function joinRoom() {
     currentSeats = response.seats || [];
     currentMembers = response.members || [];
     currentSettings = response.settings || {};
+    roomThemeIsOwner = String(currentRoom.ownerId) === String(userId);
+    applyRoomTheme(currentSettings.theme || response.theme || "");
+    updateRoomThemeControls();
     roomMusicPlaylist = response.musicPlaylist || [];
     roomMusicState = response.musicState || { status: "stopped", songId: "", currentTime: 0 };
 
@@ -2030,6 +2046,8 @@ $("settingsButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
 
   updateRoomSettings(currentSettings);
+  updateRoomThemeControls();
+  $("roomThemePicker")?.classList.add("hidden");
 
   // Add seat count option if not already present.
   if (!$("settingSeats")) {
@@ -2060,6 +2078,93 @@ $("settingsButton").addEventListener("click", () => {
   }
 
   showModal("settingsModal");
+});
+
+function updateRoomThemeControls() {
+  const controls = $("roomThemeOwnerControls");
+  if (controls) controls.classList.toggle("hidden", !roomThemeIsOwner);
+}
+
+function applyRoomTheme(theme) {
+  const app = document.querySelector(".room-app");
+  if (!app) return;
+  if (typeof theme === "string" && theme.startsWith("data:image/")) {
+    app.style.backgroundImage = `linear-gradient(rgba(3,8,28,.28),rgba(3,8,28,.38)),url("${theme}")`;
+    app.style.backgroundSize = "cover";
+    app.style.backgroundPosition = "center";
+  } else if (theme === "" || theme === null || theme === undefined) {
+    app.style.removeProperty("background-image");
+    app.style.removeProperty("background-size");
+    app.style.removeProperty("background-position");
+  } else {
+    const index = Number(theme);
+    if (Number.isInteger(index) && index >= 0 && index < ROOM_PRESET_THEMES.length) {
+      app.style.backgroundImage = ROOM_PRESET_THEMES[index];
+      app.style.backgroundSize = "cover";
+      app.style.backgroundPosition = "center";
+    }
+  }
+}
+
+function renderRoomThemeChoices() {
+  const grid = $("roomThemeGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  ROOM_PRESET_THEMES.forEach((background, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "room-theme-choice";
+    button.style.background = background;
+    button.textContent = "Theme " + (index + 1);
+    button.addEventListener("click", async () => {
+      if (!roomThemeIsOwner) return toast("Only Room Owner can change theme.");
+      const result = await emitWithReply("update-room-theme", { theme: String(index) });
+      if (!result.ok) return toast(result.message || "Theme save nahi hua.");
+      toast("Room theme updated!");
+    });
+    grid.appendChild(button);
+  });
+}
+
+$("openRoomThemesButton")?.addEventListener("click", () => {
+  if (!roomThemeIsOwner) return toast("Only Room Owner can change theme.");
+  renderRoomThemeChoices();
+  $("roomThemePicker")?.classList.toggle("hidden");
+});
+
+$("addRoomThemeButton")?.addEventListener("click", () => {
+  if (!roomThemeIsOwner) return toast("Only Room Owner can change theme.");
+  $("roomThemeFile")?.click();
+});
+
+$("roomThemeFile")?.addEventListener("change", event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    toast("Please select an image.");
+    event.target.value = "";
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    toast("Theme image maximum 2 MB honi chahiye.");
+    event.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const result = await emitWithReply("update-room-theme", { theme: reader.result });
+    if (!result.ok) toast(result.message || "Theme upload nahi hui.");
+    else toast("Custom room theme applied!");
+    event.target.value = "";
+  };
+  reader.onerror = () => toast("Image read nahi ho payi.");
+  reader.readAsDataURL(file);
+});
+
+socket.on("room-theme-update", data => {
+  const theme = typeof data === "string" ? data : data?.theme;
+  applyRoomTheme(theme || "");
+  if (currentSettings) currentSettings.theme = theme || "";
 });
 
 $("saveSettingsButton").type = "button";
