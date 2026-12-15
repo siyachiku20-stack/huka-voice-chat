@@ -433,7 +433,8 @@ function renderSeats() {
       }
 
     } else {
-      avatar.textContent = "🎙️";
+      avatar.textContent = "🪑";
+      avatar.setAttribute("aria-label", `Empty seat ${i + 1}`);
     }
      
     const name = document.createElement("b");
@@ -449,11 +450,7 @@ if (seat && member) {
      
 name.className = "member-name";
 
-name.textContent = seat
-  ? seat.name
-  : i === 0
-    ? "Host Seat"
-    : `No.${i + 1}`;
+name.textContent = seat ? seat.name : String(i + 1);
 
 // SEAT SVIP STYLISH NAME
 const seatSvipLevel = Number(member?.svipLevel || 0);
@@ -471,10 +468,8 @@ if (seatActiveSVIP) {
     const status = document.createElement("small");
 
     status.textContent = seat
-      ? member?.micOn === false
-        ? "🔇 Muted"
-        : "🎙️ Online"
-      : "Tap to Join";
+      ? member?.micOn === false ? "🔇 Muted" : "🎙️ Online"
+      : "";
 
     card.appendChild(avatar);
     card.appendChild(name);
@@ -484,11 +479,8 @@ if (seatActiveSVIP) {
       handleSeatClick(i);
     });
 
-    if (i < 5) {
-      vipContainer.appendChild(card);
-    } else {
-      normalContainer.appendChild(card);
-    }
+    // Keep every seat in one 4-column grid, in its actual seat order.
+    vipContainer.appendChild(card);
   }
 }
 
@@ -523,7 +515,7 @@ async function handleSeatClick(index) {
 
   const result = await emitWithReply(
     "take-seat",
-    index
+    index + 1
   );
 
   if (result.ok) {
