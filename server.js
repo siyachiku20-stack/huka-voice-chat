@@ -9,6 +9,7 @@ const express = require("express");
 const http = require("http");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 const { Server } = require("socket.io");
 const admin = require("firebase-admin");
 let firebaseReady = false;
@@ -868,7 +869,9 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
     ),
     rocketPoints: Number(savedRoom.rocketPoints) || 0,
     rocketLaunchedLevel: Number(savedRoom.rocketLaunchedLevel) || 0,
-    rocketRewardedLevels: new Set(savedRoom.rocketRewardedLevels || [])
+    rocketRewardedLevels: new Set(savedRoom.rocketRewardedLevels || []),
+    musicPlaylist: Array.isArray(savedRoom.musicPlaylist) ? savedRoom.musicPlaylist : [],
+    musicState: savedRoom.musicState?.status === "playing" ? { ...savedRoom.musicState, status: "paused" } : (savedRoom.musicState || { status: "stopped", songId: "", currentTime: 0 })
   });
 }
 
@@ -1791,12 +1794,64 @@ function isOwner(room, user) {
 }
 
 function isAdmin(room, user) {
-  return Boolean(
-    room &&
-    user &&
-    (room.ownerId === user.id || room.admins.has(user.id))
-  );
+  return Boolean(room && user && (room.ownerId === user.id || room.admins.has(user.id)));
 }
+
+/* ROOM MUSIC UPLOAD - OWNER / ADMIN ONLY */
+const ROOM_MUSIC_DIR = path.join(PUBLIC_DIR, "uploads", "music");
+fs.mkdirSync(ROOM_MUSIC_DIR, { recursive: true });
+const ROOM_MUSIC_TYPES = {
+  "audio/mpeg": ".mp3", "audio/mp3": ".mp3",
+  "audio/mp4": ".m4a", "audio/x-m4a": ".m4a",
+  "audio/aac": ".aac", "audio/wav": ".wav", "audio/x-wav": ".wav",
+  "audio/ogg": ".ogg", "audio/webm": ".webm"
+};
+
+app.post("/api/room-music/upload",
+  express.raw({ type: () => true, limit: "15mb" }),
+  (req, res) => {
+    const socketId = String(req.headers["x-socket-id"] || "");
+    const roomId = clean(req.headers["x-room-id"], 20);
+    const clientSocket = io.sockets.sockets.get(socketId);
+    const user = clientSocket ? getUser(clientSocket) : null;
+    const room = rooms.get(roomId);
+    const mime = String(req.headers["x-audio-type"] || req.headers["content-type"] || "").split(";")[0].toLowerCase();
+    const extension = ROOM_MUSIC_TYPES[mime];
+
+    if (!clientSocket || !user || !room || clientSocket.data.roomId !== roomId ||
+        !isMember(room, clientSocket) || !isAdmin(room, user)) {
+      return res.status(403).json({ ok: false, message: "Only Room Owner/Admin can upload music." });
+    }
+    if (!extension || !Buffer.isBuffer(req.body) || !req.body.length) {
+      return res.status(400).json({ ok: false, message: "Unsupported or empty audio file." });
+    }
+    if (room.musicPlaylist?.length >= 10) {
+      return res.status(400).json({ ok: false, message: "Room playlist can contain up to 10 songs." });
+    }
+
+    let originalName = "Room Song";
+    try { originalName = clean(decodeURIComponent(String(req.headers["x-song-name"] || "")), 80) || originalName; } catch {}
+    const songId = "music_" + crypto.randomBytes(12).toString("hex");
+    const fileName = songId + extension;
+    try {
+      fs.writeFileSync(path.join(ROOM_MUSIC_DIR, fileName), req.body, { flag: "wx" });
+    } catch (error) {
+      console.error("Room music upload error:", error.message);
+      return res.status(500).json({ ok: false, message: "Song upload failed." });
+    }
+
+    const song = {
+      id: songId, name: originalName, url: "/uploads/music/" + fileName,
+      mime, addedBy: String(user.id), addedByName: user.name || "Room Admin",
+      addedAt: Date.now()
+    };
+    room.musicPlaylist ||= [];
+    room.musicPlaylist.push(song);
+    updateRoom(room);
+    io.to(room.id).emit("room-music-playlist", room.musicPlaylist);
+    return res.json({ ok: true, song, message: "Song added to room playlist." });
+  }
+);
 
 function isMember(room, socket) {
   return Boolean(room && room.members.has(socket.id));
@@ -2011,6 +2066,8 @@ function updateRoom(room) {
     rocketPoints: Number(room.rocketPoints) || 0,
     rocketLaunchedLevel: Number(room.rocketLaunchedLevel) || 0,
     rocketRewardedLevels: [...(room.rocketRewardedLevels || new Set())],
+    musicPlaylist: room.musicPlaylist || [],
+    musicState: room.musicState || { status: "stopped", songId: "", currentTime: 0 },
      
     settings: room.settings,
     createdAt: room.createdAt
@@ -2051,6 +2108,8 @@ function updateRoom(room) {
 
   io.to(room.id).emit("gift-ranking", getRanking(room));
   io.to(room.id).emit("rocket-ranking", getRocketRanking(room));
+  io.to(room.id).emit("room-music-playlist", room.musicPlaylist || []);
+  io.to(room.id).emit("room-music-state", room.musicState || { status: "stopped", songId: "", currentTime: 0 });
    
   for (const socketId of room.members) {
     const memberSocket = io.sockets.sockets.get(socketId);
@@ -3377,6 +3436,8 @@ socket.on("create-room", (data, callback) => {
     rocketPoints: 0, 
     rocketLaunchedLevel: 0,
     rocketRewardedLevels: new Set(),
+    musicPlaylist: [],
+    musicState: { status: "stopped", songId: "", currentTime: 0 },
      
     settings: {
       locked: false,
@@ -3408,6 +3469,8 @@ socket.on("create-room", (data, callback) => {
     rocketPoints: 0,
     rocketLaunchedLevel: 0,
     rocketRewardedLevels: [],
+    musicPlaylist: [],
+    musicState: { status: "stopped", songId: "", currentTime: 0 },
      
     settings: room.settings,
     createdAt: room.createdAt
@@ -3540,7 +3603,9 @@ for (const member of bountyMembers) {
       messages: room.messages,
       seats: room.seats,
       settings: room.settings,
-      members: getMembers(room)
+      members: getMembers(room),
+      musicPlaylist: room.musicPlaylist || [],
+      musicState: room.musicState || { status: "stopped", songId: "", currentTime: 0 }
     });
 
     socket.to(roomId).emit("system-message", {
@@ -4545,6 +4610,51 @@ socket.on("send-cp-gift", (data, callback) => {
 
 });
    
+
+  /* ROOM MUSIC CONTROL - SERVER CHECKS OWNER / ADMIN PERMISSION */
+  socket.on("room-music-play", (data, callback) => {
+    const room = getRoom(socket), user = getUser(socket);
+    if (!room || !user || !isMember(room, socket) || !isAdmin(room, user))
+      return reply(callback, { ok: false, message: "Only Room Owner/Admin can control music." });
+    const songId = clean(data?.songId, 80);
+    if (!(room.musicPlaylist || []).some(song => song.id === songId))
+      return reply(callback, { ok: false, message: "Song not found in playlist." });
+    room.musicState = { status: "playing", songId, startedAt: Date.now(), currentTime: 0 };
+    updateRoom(room); reply(callback, { ok: true });
+  });
+
+  socket.on("room-music-pause", (data, callback) => {
+    const room = getRoom(socket), user = getUser(socket);
+    if (!room || !user || !isMember(room, socket) || !isAdmin(room, user))
+      return reply(callback, { ok: false, message: "Only Room Owner/Admin can control music." });
+    const state = room.musicState || {};
+    if (state.status === "playing") {
+      state.currentTime = Math.max(0, (Date.now() - Number(state.startedAt || Date.now())) / 1000);
+      state.status = "paused"; delete state.startedAt; room.musicState = state; updateRoom(room);
+    }
+    reply(callback, { ok: true });
+  });
+
+  socket.on("room-music-resume", (data, callback) => {
+    const room = getRoom(socket), user = getUser(socket);
+    if (!room || !user || !isMember(room, socket) || !isAdmin(room, user))
+      return reply(callback, { ok: false, message: "Only Room Owner/Admin can control music." });
+    const state = room.musicState || {};
+    if (!(room.musicPlaylist || []).some(song => song.id === state.songId))
+      return reply(callback, { ok: false, message: "Song not found." });
+    state.status = "playing";
+    state.startedAt = Date.now() - Math.max(0, Number(state.currentTime) || 0) * 1000;
+    room.musicState = state; updateRoom(room); reply(callback, { ok: true });
+  });
+
+  socket.on("room-music-stop", (data, callback) => {
+    const room = getRoom(socket), user = getUser(socket);
+    if (!room || !user || !isMember(room, socket) || !isAdmin(room, user))
+      return reply(callback, { ok: false, message: "Only Room Owner/Admin can control music." });
+    room.musicState = { status: "stopped", songId: "", currentTime: 0 };
+    updateRoom(room); reply(callback, { ok: true });
+  });
+
   /* =======================================
      MIC STATE
   ======================================= */    
