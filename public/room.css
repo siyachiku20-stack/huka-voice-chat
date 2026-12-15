@@ -4358,3 +4358,36 @@ body {
 @media (prefers-reduced-motion:reduce) {
   .huka-cricket-stadium,.huka-cricket-player,.huka-cricket-ball,.huka-cricket-six,.huka-cricket-sparks { animation-duration:.01ms !important; }
 }
+
+
+/* HUKA FULL-SCREEN MP4 GIFT PLAYER */
+#liveGiftAnimation.huka-video-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+  pointer-events: none !important;
+}
+#liveGiftAnimation.huka-video-mode.hidden { display: none !important; }
+#liveGiftAnimation .live-gift-video {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  background: #000 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
