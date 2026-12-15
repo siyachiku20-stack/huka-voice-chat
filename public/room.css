@@ -3471,3 +3471,19 @@ socket.on("room-trophy-update", data => {
 .vip-seats .seat-card.empty-seat .seat-avatar{filter:sepia(.7) saturate(1.25)}
 .vip-seats .seat-card b{display:block;margin-top:7px;color:#fff1e9!important;font-size:12px;font-weight:500}
 .vip-seats .seat-card small{min-height:0;margin-top:0}
+
+/* ROOM SEAT POSITION: CENTER TOP SEAT + TROPHY-ALIGNED GRID */
+.vip-seats {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  padding-left: 15px !important;
+  padding-right: 15px !important;
+  margin-top: 0 !important;
+  align-items: start !important;
+}
+.vip-seats > .seat-card:first-child {
+  grid-column: 1 / -1 !important;
+  justify-self: center !important;
+  width: 25% !important;
+  max-width: 82px !important;
+  margin-bottom: 2px !important;
+}
