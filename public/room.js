@@ -1647,24 +1647,25 @@ function playNextLiveGiftAnimation() {
   container.classList.remove("hidden");
   void container.offsetHeight;
 
-  // Render the gift's animated 3D model, with a lightweight icon fallback.
+  // Prefer the 3D model. If WebGL is unavailable, show the real gift artwork
+  // from the existing 103-gift sprite sheet instead of an emoji.
   const rendered3D = window.HukaGift3D?.render(event);
-  if (icon) {
-    icon.replaceChildren();
-    if (!rendered3D) {
-      const giftIcon = document.createElement("span");
-      giftIcon.className = "live-gift-main-icon";
-      giftIcon.textContent = event.giftIcon || "🎁";
-      icon.appendChild(giftIcon);
-    }
-  }
+  if (icon) icon.replaceChildren();
+
   if (scene && !rendered3D) {
     scene.replaceChildren();
     scene.className = "live-gift-scene scene-" + (sceneName || "sparkle");
-    const fallback = document.createElement("span");
-    fallback.className = "live-gift-scene-item scene-item-2";
-    fallback.textContent = event.giftIcon || "🎁";
-    scene.appendChild(fallback);
+    const artwork = document.createElement("div");
+    const spritePosition = GIFT_SPRITE_POSITIONS[giftName];
+    if (spritePosition) {
+      artwork.className = "huka-live-gift-sprite";
+      artwork.style.backgroundImage = 'url("/assets/gifts/Analysis%20output%201.png")';
+      artwork.style.backgroundPosition = `-${spritePosition.x * 4}px -${spritePosition.y * 4}px`;
+    } else {
+      artwork.className = "live-gift-main-icon";
+      artwork.textContent = event.giftIcon || "🎁";
+    }
+    scene.appendChild(artwork);
   }
 
   if (liveGiftTimer) clearTimeout(liveGiftTimer);
