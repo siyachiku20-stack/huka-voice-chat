@@ -1651,21 +1651,37 @@ function playNextLiveGiftAnimation() {
 
   if (scene) {
     scene.replaceChildren();
-    scene.className = "live-gift-scene scene-" + (sceneName || "sparkle");
-    const artwork = document.createElement("div");
-    const spritePosition = GIFT_SPRITE_POSITIONS[giftName];
+    const isCricketGift = /cricket/i.test(giftName) || /cricket/i.test(sceneName);
+    scene.className = "live-gift-scene " + (isCricketGift ? "huka-cricket-video" : "scene-" + (sceneName || "sparkle"));
 
-    if (spritePosition) {
-      artwork.className = "huka-live-gift-sprite";
-      artwork.style.backgroundImage = 'url("/assets/gifts/Analysis%20output%201.png")';
-      artwork.style.backgroundPosition = `-${spritePosition.x * 5}px -${spritePosition.y * 5}px`;
-      artwork.setAttribute("aria-label", giftName);
+    if (isCricketGift) {
+      // Dedicated cinematic cricket sequence. Sender/receiver details are intentionally omitted.
+      scene.innerHTML = `
+        <div class="huka-cricket-stadium">
+          <div class="huka-cricket-lights"></div>
+          <div class="huka-cricket-crowd"></div>
+          <div class="huka-cricket-pitch"></div>
+          <div class="huka-cricket-stumps"></div>
+          <div class="huka-cricket-player"><i class="huka-cricket-head"></i><i class="huka-cricket-body"></i><i class="huka-cricket-bat"></i><i class="huka-cricket-leg"></i></div>
+          <div class="huka-cricket-ball"></div>
+          <div class="huka-cricket-six">SIX!</div>
+          <div class="huka-cricket-sparks"></div>
+        </div>`;
     } else {
-      artwork.className = "huka-live-gift-unknown";
-      artwork.textContent = giftName;
-    }
+      const artwork = document.createElement("div");
+      const spritePosition = GIFT_SPRITE_POSITIONS[giftName];
 
-    scene.appendChild(artwork);
+      if (spritePosition) {
+        artwork.className = "huka-live-gift-sprite";
+        artwork.style.backgroundImage = 'url("/assets/gifts/Analysis%20output%201.png")';
+        artwork.style.backgroundPosition = `-${spritePosition.x * 5}px -${spritePosition.y * 5}px`;
+        artwork.setAttribute("aria-label", giftName);
+      } else {
+        artwork.className = "huka-live-gift-unknown";
+        artwork.textContent = giftName;
+      }
+      scene.appendChild(artwork);
+    }
   }
 
   if (liveGiftTimer) clearTimeout(liveGiftTimer);
