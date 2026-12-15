@@ -2869,15 +2869,15 @@ socket.on("room-trophy-update", data => {
 .room-top-rights-row {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     width: 100%;
+    padding: 0 12px 0 0;
 }
 .room-top-rights-row .huka-trophy-box {
     margin: 10px 0 12px 15px;
 }
 .owner-side-boxes {
-    position: fixed;
-    right: 12px;
-    top: 200px;
+    position: static;
     display: flex;
     align-items: center;
     z-index: 99999;
