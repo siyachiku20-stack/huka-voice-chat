@@ -176,167 +176,932 @@ const GIFT_CATEGORIES = [
   "💗 Cute & Love Gifts",
   "🐉 Animals & Fantasy Gifts",
   "👑 Royal & Luxury Gifts",
-  "🏎️ Cars, Bikes & Travel Gifts",
-  "✨ 3D Animated Special Gifts"
+  "🏎️ Cars & Travel Gifts",
+  "✨ Huka Special Gifts"
 ];
 
-const PRICE_LEVELS = [
-  10, 20, 50, 100, 200,
-  500, 1000, 2000, 5000, 10000
-];
-
-const GIFT_VARIANTS = [
-  "Mini",
-  "Cute",
-  "Lovely",
-  "Shining",
-  "Golden",
-  "Premium",
-  "Royal",
-  "Diamond",
-  "Legendary",
-  "Ultimate"
-];
-
-const GIFT_TEMPLATES = [
-
-  // 1. CUTE & LOVE
-  [
-    ["Rose","🌹"],
-    ["Heart","❤️"],
-    ["Teddy Bear","🧸"],
-    ["Love Ring","💍"],
-    ["Love Letter","💌"],
-    ["Pink Butterfly","🦋"],
-    ["Love Cake","🎂"],
-    ["Couple","💑"],
-    ["Love Swan","🦢"],
-    ["Forever Heart","💖"]
-  ],
-
-  // 2. ANIMALS & FANTASY
-  [
-    ["Dragon","🐉"],
-    ["Unicorn","🦄"],
-    ["Phoenix","🔥"],
-    ["Panda","🐼"],
-    ["Cute Puppy","🐶"],
-    ["Magic Horse","🐎"],
-    ["Mermaid","🧜‍♀️"],
-    ["Dolphin","🐬"],
-    ["Fairy","🧚"],
-    ["Pegasus","🪽"]
-  ],
-
-  // 3. ROYAL & LUXURY
-  [
-    ["Royal Crown","👑"],
-    ["Diamond","💎"],
-    ["Golden Palace","🏰"],
-    ["Luxury Watch","⌚"],
-    ["Royal Throne","🪑"],
-    ["Golden Trophy","🏆"],
-    ["Luxury Mansion","🏡"],
-    ["Royal Necklace","📿"],
-    ["Golden Treasure","💰"],
-    ["Diamond Ring","💍"]
-  ],
-
-  // 4. CARS, BIKES & TRAVEL
-  [
-    ["Sports Car","🏎️"],
-    ["Super Bike","🏍️"],
-    ["Private Jet","✈️"],
-    ["Luxury Yacht","🛥️"],
-    ["Helicopter","🚁"],
-    ["Golden Limousine","🚘"],
-    ["Space Rocket","🚀"],
-    ["Luxury Train","🚄"],
-    ["Adventure Jeep","🚙"],
-    ["HUKA Airplane","🛩️"]
-  ],
-
-  // 5. 3D ANIMATED SPECIAL
-  [
-    ["HUKA Dragon","🐉"],
-    ["HUKA Galaxy","🌌"],
-    ["HUKA Phoenix","🔥"],
-    ["HUKA Supernova","🌠"],
-    ["HUKA Castle","🏰"],
-    ["HUKA Rocket","🚀"],
-    ["HUKA Diamond","💎"],
-    ["HUKA Unicorn","🦄"],
-    ["HUKA Crown","👑"],
-    ["HUKA Universe","🪐"]
-  ]
-];
-
-const GIFTS = [];
-
-for (let categoryIndex = 0;
-     categoryIndex < GIFT_CATEGORIES.length;
-     categoryIndex++) {
-
-  const templates = GIFT_TEMPLATES[categoryIndex];
-
-  for (let variantIndex = 0;
-       variantIndex < GIFT_VARIANTS.length;
-       variantIndex++) {
-
-    for (let itemIndex = 0;
-         itemIndex < templates.length;
-         itemIndex++) {
-
-      const item = templates[itemIndex];
-
-      const giftNumber =
-        (variantIndex * 10) + itemIndex + 1;
-
-      const id =
-        `huka_gift_${categoryIndex + 1}_${giftNumber}`;
-
-      GIFTS.push({
-
-        id: id,
-
-        name:
-          `${GIFT_VARIANTS[variantIndex]} ${item[0]}`,
-
-        icon: item[1],
-
-        category: GIFT_CATEGORIES[categoryIndex],
-
-        price: PRICE_LEVELS[variantIndex],
-
-        image: `/assets/gifts/${id}.webp`,
-
-        animation: categoryIndex === 4
-          ? "3d-special"
-          : "gift-fly"
-
-      });
-    }
+const GIFTS = [
+  {
+    "id": "huka_gift_1_1",
+    "name": "Pink Rose",
+    "icon": "🌹",
+    "category": "💗 Cute & Love Gifts",
+    "price": 10,
+    "image": "/assets/gifts/huka_gift_1_1.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_2",
+    "name": "Love Heart",
+    "icon": "💖",
+    "category": "💗 Cute & Love Gifts",
+    "price": 20,
+    "image": "/assets/gifts/huka_gift_1_2.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_3",
+    "name": "Teddy Hug",
+    "icon": "🧸",
+    "category": "💗 Cute & Love Gifts",
+    "price": 30,
+    "image": "/assets/gifts/huka_gift_1_3.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_4",
+    "name": "Love Letter",
+    "icon": "💌",
+    "category": "💗 Cute & Love Gifts",
+    "price": 50,
+    "image": "/assets/gifts/huka_gift_1_4.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_5",
+    "name": "Cupid Arrow",
+    "icon": "💘",
+    "category": "💗 Cute & Love Gifts",
+    "price": 70,
+    "image": "/assets/gifts/huka_gift_1_5.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_6",
+    "name": "Sweet Cupcake",
+    "icon": "🧁",
+    "category": "💗 Cute & Love Gifts",
+    "price": 90,
+    "image": "/assets/gifts/huka_gift_1_6.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_7",
+    "name": "Pearl Ring",
+    "icon": "💍",
+    "category": "💗 Cute & Love Gifts",
+    "price": 120,
+    "image": "/assets/gifts/huka_gift_1_7.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_8",
+    "name": "Pink Butterfly",
+    "icon": "🦋",
+    "category": "💗 Cute & Love Gifts",
+    "price": 150,
+    "image": "/assets/gifts/huka_gift_1_8.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_9",
+    "name": "Love Birds",
+    "icon": "🕊️",
+    "category": "💗 Cute & Love Gifts",
+    "price": 180,
+    "image": "/assets/gifts/huka_gift_1_9.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_10",
+    "name": "Blushing Bunny",
+    "icon": "🐰",
+    "category": "💗 Cute & Love Gifts",
+    "price": 220,
+    "image": "/assets/gifts/huka_gift_1_10.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_11",
+    "name": "Cherry Blossom",
+    "icon": "🌸",
+    "category": "💗 Cute & Love Gifts",
+    "price": 260,
+    "image": "/assets/gifts/huka_gift_1_11.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_12",
+    "name": "Heart Balloon",
+    "icon": "🎈",
+    "category": "💗 Cute & Love Gifts",
+    "price": 300,
+    "image": "/assets/gifts/huka_gift_1_12.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_13",
+    "name": "Sweet Donut",
+    "icon": "🍩",
+    "category": "💗 Cute & Love Gifts",
+    "price": 350,
+    "image": "/assets/gifts/huka_gift_1_13.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_14",
+    "name": "Love Locket",
+    "icon": "📿",
+    "category": "💗 Cute & Love Gifts",
+    "price": 420,
+    "image": "/assets/gifts/huka_gift_1_14.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_15",
+    "name": "Pink Bouquet",
+    "icon": "💐",
+    "category": "💗 Cute & Love Gifts",
+    "price": 500,
+    "image": "/assets/gifts/huka_gift_1_15.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_16",
+    "name": "Romantic Swan",
+    "icon": "🦢",
+    "category": "💗 Cute & Love Gifts",
+    "price": 650,
+    "image": "/assets/gifts/huka_gift_1_16.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_17",
+    "name": "Starry Love",
+    "icon": "🌟",
+    "category": "💗 Cute & Love Gifts",
+    "price": 800,
+    "image": "/assets/gifts/huka_gift_1_17.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_18",
+    "name": "Sweet Macaron",
+    "icon": "🍬",
+    "category": "💗 Cute & Love Gifts",
+    "price": 1000,
+    "image": "/assets/gifts/huka_gift_1_18.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_19",
+    "name": "Cupid Wings",
+    "icon": "🪽",
+    "category": "💗 Cute & Love Gifts",
+    "price": 1500,
+    "image": "/assets/gifts/huka_gift_1_19.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_1_20",
+    "name": "Forever Love",
+    "icon": "💕",
+    "category": "💗 Cute & Love Gifts",
+    "price": 2500,
+    "image": "/assets/gifts/huka_gift_1_20.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_1",
+    "name": "Baby Panda",
+    "icon": "🐼",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 15,
+    "image": "/assets/gifts/huka_gift_2_1.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_2",
+    "name": "Golden Dragon",
+    "icon": "🐉",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 40,
+    "image": "/assets/gifts/huka_gift_2_2.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_3",
+    "name": "Magic Unicorn",
+    "icon": "🦄",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 60,
+    "image": "/assets/gifts/huka_gift_2_3.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_4",
+    "name": "Royal Peacock",
+    "icon": "🦚",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 80,
+    "image": "/assets/gifts/huka_gift_2_4.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_5",
+    "name": "Dolphin Splash",
+    "icon": "🐬",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 110,
+    "image": "/assets/gifts/huka_gift_2_5.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_6",
+    "name": "Fluffy Kitten",
+    "icon": "🐱",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 140,
+    "image": "/assets/gifts/huka_gift_2_6.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_7",
+    "name": "Cute Puppy",
+    "icon": "🐶",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 170,
+    "image": "/assets/gifts/huka_gift_2_7.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_8",
+    "name": "Wise Owl",
+    "icon": "🦉",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 210,
+    "image": "/assets/gifts/huka_gift_2_8.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_9",
+    "name": "Red Fox",
+    "icon": "🦊",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 250,
+    "image": "/assets/gifts/huka_gift_2_9.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_10",
+    "name": "Little Penguin",
+    "icon": "🐧",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 290,
+    "image": "/assets/gifts/huka_gift_2_10.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_11",
+    "name": "Fairy Dust",
+    "icon": "🧚",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 330,
+    "image": "/assets/gifts/huka_gift_2_11.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_12",
+    "name": "Mermaid Pearl",
+    "icon": "🧜‍♀️",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 380,
+    "image": "/assets/gifts/huka_gift_2_12.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_13",
+    "name": "Phoenix Flame",
+    "icon": "🔥",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 450,
+    "image": "/assets/gifts/huka_gift_2_13.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_14",
+    "name": "Crystal Deer",
+    "icon": "🦌",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 550,
+    "image": "/assets/gifts/huka_gift_2_14.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_15",
+    "name": "Jungle Tiger",
+    "icon": "🐅",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 700,
+    "image": "/assets/gifts/huka_gift_2_15.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_16",
+    "name": "Moon Wolf",
+    "icon": "🐺",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 900,
+    "image": "/assets/gifts/huka_gift_2_16.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_17",
+    "name": "Magic Jellyfish",
+    "icon": "🪼",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 1200,
+    "image": "/assets/gifts/huka_gift_2_17.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_18",
+    "name": "Golden Pegasus",
+    "icon": "🐎",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 1800,
+    "image": "/assets/gifts/huka_gift_2_18.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_19",
+    "name": "Mystic Kraken",
+    "icon": "🐙",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 2800,
+    "image": "/assets/gifts/huka_gift_2_19.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_2_20",
+    "name": "Cosmic Dragon",
+    "icon": "🐲",
+    "category": "🐉 Animals & Fantasy Gifts",
+    "price": 4000,
+    "image": "/assets/gifts/huka_gift_2_20.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_1",
+    "name": "Silver Crown",
+    "icon": "👑",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 25,
+    "image": "/assets/gifts/huka_gift_3_1.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_2",
+    "name": "Blue Diamond",
+    "icon": "💎",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 55,
+    "image": "/assets/gifts/huka_gift_3_2.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_3",
+    "name": "Royal Castle",
+    "icon": "🏰",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 85,
+    "image": "/assets/gifts/huka_gift_3_3.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_4",
+    "name": "Golden Trophy",
+    "icon": "🏆",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 130,
+    "image": "/assets/gifts/huka_gift_3_4.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_5",
+    "name": "Luxury Watch",
+    "icon": "⌚",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 175,
+    "image": "/assets/gifts/huka_gift_3_5.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_6",
+    "name": "Royal Necklace",
+    "icon": "📿",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 230,
+    "image": "/assets/gifts/huka_gift_3_6.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_7",
+    "name": "Treasure Chest",
+    "icon": "🧰",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 280,
+    "image": "/assets/gifts/huka_gift_3_7.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_8",
+    "name": "Golden Coin",
+    "icon": "🪙",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 340,
+    "image": "/assets/gifts/huka_gift_3_8.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_9",
+    "name": "Crystal Chalice",
+    "icon": "🏺",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 410,
+    "image": "/assets/gifts/huka_gift_3_9.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_10",
+    "name": "Royal Throne",
+    "icon": "🪑",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 520,
+    "image": "/assets/gifts/huka_gift_3_10.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_11",
+    "name": "Grand Piano",
+    "icon": "🎹",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 680,
+    "image": "/assets/gifts/huka_gift_3_11.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_12",
+    "name": "Luxury Perfume",
+    "icon": "🧴",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 850,
+    "image": "/assets/gifts/huka_gift_3_12.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_13",
+    "name": "Royal Scepter",
+    "icon": "🪄",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 1100,
+    "image": "/assets/gifts/huka_gift_3_13.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_14",
+    "name": "Golden Statue",
+    "icon": "🗿",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 1400,
+    "image": "/assets/gifts/huka_gift_3_14.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_15",
+    "name": "Diamond Tiara",
+    "icon": "💠",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 1900,
+    "image": "/assets/gifts/huka_gift_3_15.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_16",
+    "name": "Pearl Crown",
+    "icon": "🤍",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 2600,
+    "image": "/assets/gifts/huka_gift_3_16.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_17",
+    "name": "Royal Palace",
+    "icon": "🏯",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 3500,
+    "image": "/assets/gifts/huka_gift_3_17.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_18",
+    "name": "Emerald Jewel",
+    "icon": "🟢",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 5000,
+    "image": "/assets/gifts/huka_gift_3_18.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_19",
+    "name": "Golden Empire",
+    "icon": "🏛️",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 7500,
+    "image": "/assets/gifts/huka_gift_3_19.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_3_20",
+    "name": "Huka Royal Treasure",
+    "icon": "💰",
+    "category": "👑 Royal & Luxury Gifts",
+    "price": 10000,
+    "image": "/assets/gifts/huka_gift_3_20.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_1",
+    "name": "Red Sports Car",
+    "icon": "🏎️",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 35,
+    "image": "/assets/gifts/huka_gift_4_1.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_2",
+    "name": "Super Bike",
+    "icon": "🏍️",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 65,
+    "image": "/assets/gifts/huka_gift_4_2.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_3",
+    "name": "Hot Air Balloon",
+    "icon": "🎈",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 95,
+    "image": "/assets/gifts/huka_gift_4_3.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_4",
+    "name": "Speed Boat",
+    "icon": "🚤",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 145,
+    "image": "/assets/gifts/huka_gift_4_4.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_5",
+    "name": "Private Jet",
+    "icon": "🛩️",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 195,
+    "image": "/assets/gifts/huka_gift_4_5.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_6",
+    "name": "Helicopter Ride",
+    "icon": "🚁",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 245,
+    "image": "/assets/gifts/huka_gift_4_6.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_7",
+    "name": "Luxury Yacht",
+    "icon": "🛥️",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 310,
+    "image": "/assets/gifts/huka_gift_4_7.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_8",
+    "name": "Bullet Train",
+    "icon": "🚄",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 390,
+    "image": "/assets/gifts/huka_gift_4_8.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_9",
+    "name": "Adventure Jeep",
+    "icon": "🚙",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 480,
+    "image": "/assets/gifts/huka_gift_4_9.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_10",
+    "name": "Vintage Car",
+    "icon": "🚗",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 590,
+    "image": "/assets/gifts/huka_gift_4_10.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_11",
+    "name": "Rocket Ride",
+    "icon": "🚀",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 750,
+    "image": "/assets/gifts/huka_gift_4_11.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_12",
+    "name": "Safari Truck",
+    "icon": "🛻",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 950,
+    "image": "/assets/gifts/huka_gift_4_12.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_13",
+    "name": "Sailing Ship",
+    "icon": "⛵",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 1250,
+    "image": "/assets/gifts/huka_gift_4_13.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_14",
+    "name": "Mountain Cable Car",
+    "icon": "🚠",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 1600,
+    "image": "/assets/gifts/huka_gift_4_14.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_15",
+    "name": "Race Trophy",
+    "icon": "🏁",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 2100,
+    "image": "/assets/gifts/huka_gift_4_15.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_16",
+    "name": "Golden Airplane",
+    "icon": "✈️",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 3000,
+    "image": "/assets/gifts/huka_gift_4_16.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_17",
+    "name": "Space Shuttle",
+    "icon": "🛰️",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 4200,
+    "image": "/assets/gifts/huka_gift_4_17.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_18",
+    "name": "Royal Carriage",
+    "icon": "🐴",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 6000,
+    "image": "/assets/gifts/huka_gift_4_18.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_19",
+    "name": "Galaxy Cruiser",
+    "icon": "🛸",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 8500,
+    "image": "/assets/gifts/huka_gift_4_19.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_4_20",
+    "name": "Huka World Tour",
+    "icon": "🌍",
+    "category": "🏎️ Cars & Travel Gifts",
+    "price": 12000,
+    "image": "/assets/gifts/huka_gift_4_20.webp",
+    "animation": "gift-fly"
+  },
+  {
+    "id": "huka_gift_5_1",
+    "name": "Moonlight Star",
+    "icon": "🌙",
+    "category": "✨ Huka Special Gifts",
+    "price": 45,
+    "image": "/assets/gifts/huka_gift_5_1.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_2",
+    "name": "Rainbow Magic",
+    "icon": "🌈",
+    "category": "✨ Huka Special Gifts",
+    "price": 75,
+    "image": "/assets/gifts/huka_gift_5_2.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_3",
+    "name": "Shooting Star",
+    "icon": "🌠",
+    "category": "✨ Huka Special Gifts",
+    "price": 115,
+    "image": "/assets/gifts/huka_gift_5_3.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_4",
+    "name": "Galaxy Planet",
+    "icon": "🪐",
+    "category": "✨ Huka Special Gifts",
+    "price": 165,
+    "image": "/assets/gifts/huka_gift_5_4.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_5",
+    "name": "Neon Lightning",
+    "icon": "⚡",
+    "category": "✨ Huka Special Gifts",
+    "price": 225,
+    "image": "/assets/gifts/huka_gift_5_5.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_6",
+    "name": "Crystal Snowflake",
+    "icon": "❄️",
+    "category": "✨ Huka Special Gifts",
+    "price": 275,
+    "image": "/assets/gifts/huka_gift_5_6.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_7",
+    "name": "Mystic Portal",
+    "icon": "🌀",
+    "category": "✨ Huka Special Gifts",
+    "price": 360,
+    "image": "/assets/gifts/huka_gift_5_7.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_8",
+    "name": "Fireworks Show",
+    "icon": "🎆",
+    "category": "✨ Huka Special Gifts",
+    "price": 440,
+    "image": "/assets/gifts/huka_gift_5_8.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_9",
+    "name": "Magic Lantern",
+    "icon": "🏮",
+    "category": "✨ Huka Special Gifts",
+    "price": 540,
+    "image": "/assets/gifts/huka_gift_5_9.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_10",
+    "name": "Golden Meteor",
+    "icon": "☄️",
+    "category": "✨ Huka Special Gifts",
+    "price": 720,
+    "image": "/assets/gifts/huka_gift_5_10.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_11",
+    "name": "Aurora Sky",
+    "icon": "🌌",
+    "category": "✨ Huka Special Gifts",
+    "price": 980,
+    "image": "/assets/gifts/huka_gift_5_11.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_12",
+    "name": "Cosmic Eye",
+    "icon": "👁️",
+    "category": "✨ Huka Special Gifts",
+    "price": 1300,
+    "image": "/assets/gifts/huka_gift_5_12.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_13",
+    "name": "Enchanted Mushroom",
+    "icon": "🍄",
+    "category": "✨ Huka Special Gifts",
+    "price": 1700,
+    "image": "/assets/gifts/huka_gift_5_13.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_14",
+    "name": "Magic Potion",
+    "icon": "⚗️",
+    "category": "✨ Huka Special Gifts",
+    "price": 2200,
+    "image": "/assets/gifts/huka_gift_5_14.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_15",
+    "name": "Huka Music Box",
+    "icon": "🎼",
+    "category": "✨ Huka Special Gifts",
+    "price": 3200,
+    "image": "/assets/gifts/huka_gift_5_15.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_16",
+    "name": "Celestial Sun",
+    "icon": "☀️",
+    "category": "✨ Huka Special Gifts",
+    "price": 4500,
+    "image": "/assets/gifts/huka_gift_5_16.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_17",
+    "name": "Diamond Galaxy",
+    "icon": "🔮",
+    "category": "✨ Huka Special Gifts",
+    "price": 6200,
+    "image": "/assets/gifts/huka_gift_5_17.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_18",
+    "name": "Universe Gate",
+    "icon": "🚪",
+    "category": "✨ Huka Special Gifts",
+    "price": 9000,
+    "image": "/assets/gifts/huka_gift_5_18.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_19",
+    "name": "Infinite Dream",
+    "icon": "♾️",
+    "category": "✨ Huka Special Gifts",
+    "price": 15000,
+    "image": "/assets/gifts/huka_gift_5_19.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_20",
+    "name": "Huka Legend",
+    "icon": "🏅",
+    "category": "✨ Huka Special Gifts",
+    "price": 22000,
+    "image": "/assets/gifts/huka_gift_5_20.webp",
+    "animation": "3d-special"
+  },
+  {
+    "id": "huka_gift_5_21",
+    "name": "Huka Universe",
+    "icon": "🌐",
+    "category": "✨ Huka Special Gifts",
+    "price": 50000,
+    "image": "/assets/gifts/huka_gift_5_21.webp",
+    "animation": "3d-special"
   }
-}
+];
 
 /* ---------- VERIFY GIFTS ---------- */
 
-if (GIFTS.length !== 500) {
-  throw new Error(
-    `Gift count must be exactly 500. Found: ${GIFTS.length}`
-  );
+if (GIFTS.length !== 101) {
+  throw new Error(`Gift count must be exactly 101. Found: ${GIFTS.length}`);
 }
 
 for (const category of GIFT_CATEGORIES) {
-
-  const count = GIFTS.filter(
-    gift => gift.category === category
-  ).length;
-
-  if (count !== 100) {
-    throw new Error(
-      `${category} must contain exactly 100 gifts`
-    );
+  const count = GIFTS.filter(gift => gift.category === category).length;
+  if (count < 20 || count > 21) {
+    throw new Error(`${category} must contain 20 or 21 gifts`);
   }
 }
 
