@@ -3462,3 +3462,12 @@ socket.on("room-trophy-update", data => {
 .room-music-song-info small { color:#c7b2d7; font-size:10px; }
 .room-music-song button { flex-shrink:0; min-width:62px; }
 #roomMusicAudio { display:none; }
+
+/* ROOM SEATS - FOUR COLUMNS / ROYAL EMPTY SEATS */
+.vip-seats,.normal-seats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:24px 12px!important;justify-items:center!important;align-items:start!important}
+.normal-seats{display:none!important}
+.vip-seats .seat-card{width:100%;min-width:0;padding:3px 0;text-align:center}
+.vip-seats .seat-avatar{width:clamp(58px,16vw,72px)!important;height:clamp(58px,16vw,72px)!important;max-width:72px!important;max-height:72px!important;display:grid;place-items:center;margin:0 auto;color:#ffd77a!important;font-size:31px!important;line-height:1;background:radial-gradient(circle,#49301f,#17100d)!important;border:3px solid #f58c70!important;box-shadow:0 0 8px rgba(255,145,110,.5),inset 0 0 10px rgba(255,215,122,.18)!important}
+.vip-seats .seat-card.empty-seat .seat-avatar{filter:sepia(.7) saturate(1.25)}
+.vip-seats .seat-card b{display:block;margin-top:7px;color:#fff1e9!important;font-size:12px;font-weight:500}
+.vip-seats .seat-card small{min-height:0;margin-top:0}
