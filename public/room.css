@@ -3087,7 +3087,8 @@ socket.on("room-trophy-update", data => {
   width: 16%;
   height: 50%;
   display: flex;
-  flex-direction: column;
+  /* Artwork mein Level 5 upar aur Level 1 neeche hai. */
+  flex-direction: column-reverse;
   justify-content: space-between;
   z-index: 5;
 }
