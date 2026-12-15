@@ -8,9 +8,13 @@ const socket = io();
 
 const $ = id => document.getElementById(id);
 
-// Move every modal out of the clipped room container so it overlays the full screen.
+// Move fixed overlays outside the room container so they use the real viewport.
 document.querySelectorAll(".modal").forEach(modal => {
   document.body.appendChild(modal);
+});
+["emojiPanel", "bountyHunterPage"].forEach(id => {
+  const panel = document.getElementById(id);
+  if (panel) document.body.appendChild(panel);
 });
 
 const params = new URLSearchParams(location.search);
@@ -3246,16 +3250,23 @@ const bountyButton = $("bountyHunterButton");
 const bountyPage = $("bountyHunterPage");
 const bountyClose = $("closeBountyHunter");
 
+function openBountyHunter() {
+  if (!bountyPage) {
+    toast("Bounty Hunter page nahi mila.");
+    return;
+  }
+  bountyPage.classList.remove("hidden");
+  bountyPage.scrollTop = 0;
+  loadBountyHunter();
+}
+
 if (bountyButton) {
-  bountyButton.addEventListener("click", () => {
-    bountyPage.classList.remove("hidden");
-    loadBountyHunter();
-  });
+  bountyButton.addEventListener("click", openBountyHunter);
 }
 
 if (bountyClose) {
   bountyClose.addEventListener("click", () => {
-    bountyPage.classList.add("hidden");
+    bountyPage?.classList.add("hidden");
   });
 }
 
