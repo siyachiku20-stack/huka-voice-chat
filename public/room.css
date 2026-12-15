@@ -2865,22 +2865,22 @@ socket.on("room-trophy-update", data => {
     Number(data?.score || 0).toLocaleString("en-IN");
 });
 
-/* TROPHY AND BOUNTY HUNTER SIDE-BY-SIDE */
+/* TROPHY TOP LEFT; BOUNTY HUNTER ON ROOM RIGHT SIDE */
 .room-top-rights-row {
     display: flex;
     align-items: center;
-    gap: 12px;
     width: 100%;
-    padding-right: 15px;
 }
 .room-top-rights-row .huka-trophy-box {
     margin: 10px 0 12px 15px;
 }
 .owner-side-boxes {
-    position: static;
+    position: fixed;
+    right: 12px;
+    top: 200px;
     display: flex;
     align-items: center;
-    z-index: 9999;
+    z-index: 99999;
 }
 .owner-side-box {
     width: 42px;
