@@ -197,7 +197,6 @@ function joinRoom() {
 
     $("roomId").textContent = currentRoom.id;
 
-    $("roomStatus").textContent = "🟢 Connected";
 
     renderSeats();
     renderMembers();
@@ -2300,18 +2299,15 @@ document.querySelectorAll(".modal").forEach(modal => {
 ========================================== */
 
 socket.on("connect", () => {
-  $("roomStatus").textContent = "🟢 Connected";
 
   registerUser();
 });
 
 socket.on("disconnect", () => {
-  $("roomStatus").textContent = "🔴 Disconnected";
 });
 
 socket.on("connect_error", error => {
   console.error("Socket error:", error);
-  $("roomStatus").textContent = "🔴 Connection error";
 });
 
 socket.on("members-update", data => {
