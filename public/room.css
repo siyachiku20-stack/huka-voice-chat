@@ -3575,3 +3575,22 @@ socket.on("room-trophy-update", data => {
 .room-app { background-repeat: no-repeat; background-position: center; background-size: cover; }
 .room-app::before { z-index: 0; }
 .room-app > * { position: relative; z-index: 1; }
+
+
+/* ROOM THEME MOBILE LAYOUT + FULL IMAGE */
+.room-theme-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+.room-theme-choice {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 72px !important;
+}
+.room-app.has-custom-room-theme::before {
+  opacity: 0 !important;
+  display: none !important;
+}
