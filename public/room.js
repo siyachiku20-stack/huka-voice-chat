@@ -2092,7 +2092,7 @@ function applyRoomTheme(theme) {
   if (typeof theme === "string" && theme.startsWith("data:image/")) {
     app.style.setProperty(
       "background",
-      `linear-gradient(rgba(3,8,28,.22),rgba(3,8,28,.30)), url("${theme}") center / cover no-repeat`,
+      `linear-gradient(rgba(3,8,28,.18),rgba(3,8,28,.18)), url("${theme}") center center / contain no-repeat`,
       "important"
     );
     return;
