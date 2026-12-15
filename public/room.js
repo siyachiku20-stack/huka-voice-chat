@@ -1155,45 +1155,61 @@ function renderRocketRewards() {
 
   content.replaceChildren();
 
+  let rewards = [];
+
   if (selectedRocketRewardTab === "user") {
-    content.classList.add("rocket-user-reward-view");
-    const rows = [
-      "🎁 Participation Reward",
-      "🪙 Random Coins: 100 – 10,000",
-      "⭐ Top 3 winners ko participation reward nahi milega"
+    rewards = [
+      { icon: "🎁", title: "Participation", value: "Reward" },
+      { icon: "🪙", title: "Random Coins", value: "100 – 10,000" }
     ];
-    rows.forEach(text => {
-      const row = document.createElement("div");
-      row.textContent = text;
-      content.appendChild(row);
+    content.classList.add("rocket-user-reward-view");
+  } else {
+    content.classList.remove("rocket-user-reward-view");
+    const rankIndex = { top1: 0, top2: 1, top3: 2 }[selectedRocketRewardTab];
+    const rank = rankIndex + 1;
+
+    rewards.push({
+      icon: "🪙",
+      title: "Coins",
+      value: data.coins[rankIndex].toLocaleString("en-IN")
     });
-    return;
+    rewards.push({
+      icon: "⭐",
+      title: "EXP",
+      value: data.exp.toLocaleString("en-IN")
+    });
+
+    if (rankIndex <= 1) {
+      rewards.push({
+        icon: "🖼️",
+        title: "Frame",
+        value: data.frame + " · 1 Day"
+      });
+    }
+    if (rankIndex === 0) {
+      rewards.push({
+        icon: "✨",
+        title: "Entry Effect",
+        value: data.entry + " · 1 Day"
+      });
+    }
   }
 
-  content.classList.remove("rocket-user-reward-view");
-
-  [0, 1, 2].forEach(rankIndex => {
-    const rank = rankIndex + 1;
+  rewards.forEach(reward => {
     const card = document.createElement("div");
-    card.className = "rocket-rank-reward-card";
+    card.className = "rocket-reward-item";
+
+    const icon = document.createElement("div");
+    icon.className = "rocket-reward-item-icon";
+    icon.textContent = reward.icon;
 
     const title = document.createElement("strong");
-    title.textContent = "🏆 TOP " + rank;
-    card.appendChild(title);
+    title.textContent = reward.title;
 
-    const details = [
-      "🪙 " + data.coins[rankIndex].toLocaleString("en-IN") + " Coins",
-      "⭐ " + data.exp.toLocaleString("en-IN") + " EXP",
-      rankIndex <= 1 ? "🖼️ " + data.frame + " (1 Day)" : "🖼️ No Frame",
-      rankIndex === 0 ? "✨ " + data.entry + " (1 Day)" : "✨ No Entry"
-    ];
+    const value = document.createElement("span");
+    value.textContent = reward.value;
 
-    details.forEach(text => {
-      const row = document.createElement("span");
-      row.textContent = text;
-      card.appendChild(row);
-    });
-
+    card.append(icon, title, value);
     content.appendChild(card);
   });
 }
