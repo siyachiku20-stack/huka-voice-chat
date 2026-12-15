@@ -1192,6 +1192,11 @@ document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
   });
 });
 
+// Keep Top 1 selected when the Rocket Event opens.
+document.querySelectorAll("[data-rocket-reward-tab]").forEach(btn => {
+  btn.classList.toggle("active", btn.dataset.rocketRewardTab === selectedRocketRewardTab);
+});
+
 renderRocketRewards();
 
 // ROCKET EVENT COUNTDOWN
@@ -2311,9 +2316,18 @@ socket.on("rocket-launch", data => {
 socket.on("rocket-rewards", data => {
   const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
   const mine = rewards.find(item => String(item.userId) === String(userId || ""));
-  if (mine) {
-    toast("🎉 Rocket reward: +" + Number(mine.amount).toLocaleString("en-IN") + " Coins!");
+  if (!mine) return;
+
+  const parts = [
+    "+" + Number(mine.amount || 0).toLocaleString("en-IN") + " Coins"
+  ];
+  if (Number(mine.exp) > 0) {
+    parts.push("+" + Number(mine.exp).toLocaleString("en-IN") + " EXP");
   }
+  if (mine.frameId) parts.push("1-Day Frame");
+  if (mine.entryId) parts.push("1-Day Entry");
+
+  toast("🎉 Rocket reward: " + parts.join(" • "));
 });
 
 // ROOM TROPHY SCORE UPDATE
