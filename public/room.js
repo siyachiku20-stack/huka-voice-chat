@@ -1602,101 +1602,94 @@ let liveGiftTimer = null;
 const liveGiftQueue = [];
 let liveGiftPlaying = false;
 
-function showLiveGiftAnimation(event) {
-  if (!event || !document.getElementById("liveGiftAnimation")) return;
+// Load the 103-gift video manifest once. The video files themselves live in
+// public/assets/gifts/videos/ and are uploaded separately from this JSON.
+const giftVideoCatalogReady = fetch("/gifts.json", { cache: "no-cache" })
+  .then(response => {
+    if (!response.ok) throw new Error("gifts.json HTTP " + response.status);
+    return response.json();
+  })
+  .then(gifts => new Map(
+    (Array.isArray(gifts) ? gifts : []).map(gift => [
+      String(gift.name || "").trim().toLowerCase(),
+      gift
+    ])
+  ))
+  .catch(error => {
+    console.error("Huka gift video manifest could not load:", error);
+    return new Map();
+  });
 
-  // Keep incoming gifts in order so quick sends do not replace each other's animation.
+function hideLiveGiftVideo() {
+  const container = $("liveGiftAnimation");
+  const video = $("liveGiftVideo");
+  if (liveGiftTimer) {
+    clearTimeout(liveGiftTimer);
+    liveGiftTimer = null;
+  }
+  if (video) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.onended = null;
+    video.onerror = null;
+  }
+  if (container) container.classList.add("hidden");
+}
+
+function showLiveGiftAnimation(event) {
+  if (!event || !$("liveGiftAnimation")) return;
   if (liveGiftQueue.length >= 20) liveGiftQueue.shift();
   liveGiftQueue.push({ ...event });
-
   if (!liveGiftPlaying) playNextLiveGiftAnimation();
 }
 
-function playNextLiveGiftAnimation() {
-  const container = document.getElementById("liveGiftAnimation");
+async function playNextLiveGiftAnimation() {
+  const container = $("liveGiftAnimation");
+  const video = $("liveGiftVideo");
   const event = liveGiftQueue.shift();
 
-  if (!container || !event) {
+  if (!container || !video || !event) {
     liveGiftPlaying = false;
     return;
   }
 
   liveGiftPlaying = true;
-
-  const sender = document.getElementById("liveGiftSender");
-  const icon = document.getElementById("liveGiftIcon");
-  const name = document.getElementById("liveGiftName");
-  const receiver = document.getElementById("liveGiftReceiver");
-  const scene = document.getElementById("liveGiftScene");
-  const card = container.querySelector(".live-gift-card");
-  const giftName = event.giftName || event.gift || "Special Gift";
-  const sceneName = String(event.animation || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
-  const isCricketGift = String(event.giftId || "") === "huka_gift_084" ||
-    /cricket/i.test(giftName) || sceneName === "cricket";
-  container.classList.toggle("huka-cricket-mode", isCricketGift);
-
-  if (card) {
-    card.className = "live-gift-card";
-    if (sceneName) card.classList.add("huka-scene-" + sceneName);
-  }
-  if (sender) sender.textContent = "";
-  if (name) name.textContent = giftName;
-  if (receiver) receiver.textContent = "";
-
-  // Reveal the stage before creating WebGL so it receives the real screen size.
-  container.classList.remove("hidden");
-  void container.offsetHeight;
-
-  // The old procedural 3D model used emoji-like shapes. Stop it and always
-  // show the actual gift artwork from the 103-gift sprite sheet in the full-screen stage.
-  window.HukaGift3D?.stop();
-  if (icon) icon.replaceChildren();
-
-  if (scene) {
-    scene.replaceChildren();
-    scene.className = "live-gift-scene " + (isCricketGift ? "huka-cricket-video" : "scene-" + (sceneName || "sparkle"));
-
-    if (isCricketGift) {
-      // Dedicated cinematic cricket sequence. Sender/receiver details are intentionally omitted.
-      scene.innerHTML = `
-        <div class="huka-cricket-stadium">
-          <div class="huka-cricket-lights"></div>
-          <div class="huka-cricket-crowd"></div>
-          <div class="huka-cricket-pitch"></div>
-          <div class="huka-cricket-stumps"></div>
-          <div class="huka-cricket-player"><i class="huka-cricket-head"></i><i class="huka-cricket-body"></i><i class="huka-cricket-bat"></i><i class="huka-cricket-leg"></i></div>
-          <div class="huka-cricket-ball"></div>
-          <div class="huka-cricket-six">SIX!</div>
-          <div class="huka-cricket-sparks"></div>
-        </div>`;
-    } else {
-      const artwork = document.createElement("div");
-      const spritePosition = GIFT_SPRITE_POSITIONS[giftName];
-
-      if (spritePosition) {
-        artwork.className = "huka-live-gift-sprite";
-        artwork.style.backgroundImage = 'url("/assets/gifts/Analysis%20output%201.png")';
-        artwork.style.backgroundPosition = `-${spritePosition.x * 5}px -${spritePosition.y * 5}px`;
-        artwork.setAttribute("aria-label", giftName);
-      } else {
-        artwork.className = "huka-live-gift-unknown";
-        artwork.textContent = giftName;
-      }
-      scene.appendChild(artwork);
-    }
-  }
-
-  if (liveGiftTimer) clearTimeout(liveGiftTimer);
-  liveGiftTimer = setTimeout(() => {
-    container.classList.add("hidden");
-    container.classList.remove("huka-cricket-mode");
-    window.HukaGift3D?.stop();
+  const giftName = String(event.giftName || event.gift || "").trim();
+  const finish = () => {
+    if (!liveGiftPlaying) return;
+    hideLiveGiftVideo();
     liveGiftPlaying = false;
+    if (liveGiftQueue.length) setTimeout(playNextLiveGiftAnimation, 180);
+  };
 
-    if (liveGiftQueue.length) {
-      setTimeout(playNextLiveGiftAnimation, 250);
-    }
-  }, 6500);
+  // Resolve the exact video path by the server's gift name. Server gift IDs
+  // (huka_gift_001...103) remain unchanged and continue to handle coin sending.
+  const catalog = await giftVideoCatalogReady;
+  const config = catalog.get(giftName.toLowerCase());
+  const slug = giftName.normalize("NFKD").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const videoPath = config?.video || ("/assets/gifts/videos/" + slug + ".mp4");
+
+  window.HukaGift3D?.stop();
+  hideLiveGiftVideo();
+  container.classList.add("huka-video-mode");
+  container.classList.remove("hidden");
+  video.muted = true; // muted autoplay is allowed on mobile browsers
+  video.playsInline = true;
+  video.onended = finish;
+  video.onerror = () => {
+    console.warn("Gift MP4 is missing or could not play:", videoPath);
+    finish();
+  };
+  video.src = videoPath.startsWith("/") ? videoPath : "/" + videoPath.replace(/^\/+/, "");
+
+  try {
+    await video.play();
+  } catch (error) {
+    console.warn("Gift video autoplay was blocked or failed:", videoPath, error);
+    finish();
+  }
 }
 
 function showSVIPGiftEffect(event, level) {
