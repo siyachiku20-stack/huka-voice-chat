@@ -861,7 +861,7 @@ button {
   height: 145% !important;
   left: -22.5% !important;
   top: -22.5% !important;
-  object-fit: contain !important;
+  object-fit: cover !important;
   z-index: 10 !important;
   pointer-events: none !important;
   transform: none !important;
