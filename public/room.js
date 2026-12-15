@@ -330,12 +330,24 @@ function renderSeats() {
   const vipContainer = $("vipSeats");
   const normalContainer = $("normalSeats");
 
-  if (!vipContainer || !normalContainer) return;
+  // Main seat grid is required; the legacy normal grid is optional.
+  if (!vipContainer) {
+    console.error("Huka seats: #vipSeats container missing");
+    return;
+  }
 
   vipContainer.innerHTML = "";
-  normalContainer.innerHTML = "";
+  vipContainer.style.display = "grid";
+  vipContainer.style.visibility = "visible";
+  vipContainer.style.minHeight = "120px";
 
-  const count = currentSeats.length || 9;
+  if (normalContainer) {
+    normalContainer.innerHTML = "";
+    normalContainer.style.display = "none";
+  }
+
+  // Always render at least 9 clickable seats, even before seat data arrives.
+  const count = Math.max(Array.isArray(currentSeats) ? currentSeats.length : 0, 9);
 
   for (let i = 0; i < count; i++) {
     const seat = currentSeats[i];
