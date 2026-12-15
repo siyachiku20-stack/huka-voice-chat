@@ -3634,7 +3634,7 @@ body.has-custom-room-theme .bottom-toolbar {
 }
 
 
-/* RESTORE MORE MENU AS A FLOATING POPUP (NOT PAGE CONTENT) */
+/* MORE MENU: viewport popup, outside .room-app layout */
 #morePanel {
   position: fixed !important;
   left: 50% !important;
@@ -3644,10 +3644,16 @@ body.has-custom-room-theme .bottom-toolbar {
   transform: translateX(-50%) !important;
   width: calc(100% - 25px) !important;
   max-width: 600px !important;
-  max-height: calc(100vh - 105px) !important;
+  max-height: calc(100dvh - 105px) !important;
   overflow-y: auto !important;
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  z-index: 1000 !important;
+  gap: 8px !important;
+  z-index: 99999 !important;
+  pointer-events: auto !important;
 }
-#morePanel.hidden { display: none !important; }
+#morePanel:not(.hidden) {
+  display: grid !important;
+}
+#morePanel.hidden {
+  display: none !important;
+}
