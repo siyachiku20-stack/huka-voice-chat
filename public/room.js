@@ -1636,12 +1636,9 @@ function playNextLiveGiftAnimation() {
     card.className = "live-gift-card";
     if (sceneName) card.classList.add("huka-scene-" + sceneName);
   }
-  if (sender) sender.textContent = (event.senderName || event.from || "Someone") + " sent a gift";
+  if (sender) sender.textContent = "";
   if (name) name.textContent = giftName;
-  if (receiver) {
-    receiver.textContent = "To: " + (event.receiverName || event.to || "Room") +
-      (event.luckyCoinsReward ? " · +" + Number(event.luckyCoinsReward).toLocaleString("en-IN") + " Lucky Coins" : "");
-  }
+  if (receiver) receiver.textContent = "";
 
   // Reveal the stage before creating WebGL so it receives the real screen size.
   container.classList.remove("hidden");
@@ -1661,7 +1658,7 @@ function playNextLiveGiftAnimation() {
     if (spritePosition) {
       artwork.className = "huka-live-gift-sprite";
       artwork.style.backgroundImage = 'url("/assets/gifts/Analysis%20output%201.png")';
-      artwork.style.backgroundPosition = `-${spritePosition.x * 4}px -${spritePosition.y * 4}px`;
+      artwork.style.backgroundPosition = `-${spritePosition.x * 5}px -${spritePosition.y * 5}px`;
       artwork.setAttribute("aria-label", giftName);
     } else {
       artwork.className = "huka-live-gift-unknown";
