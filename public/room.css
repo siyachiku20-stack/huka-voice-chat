@@ -4012,3 +4012,90 @@ body {
 @media (max-height: 650px) {
   #liveGiftScene { height: 52dvh !important; min-height: 250px !important; }
 }
+
+
+/* ==========================================
+   LIVE-APP STYLE GIFT PRESENTATION
+   Transparent stage + large centered gift
+========================================== */
+.live-gift-animation{
+  padding:0;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%,rgba(118,35,145,.28),transparent 58%),
+    linear-gradient(180deg,rgba(8,4,24,.28),rgba(8,4,24,.62));
+}
+.live-gift-card{
+  width:100%;
+  max-width:560px;
+  min-height:0;
+  height:100%;
+  max-height:100dvh;
+  padding: max(22px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  animation:hukaGiftShowcase .55s cubic-bezier(.2,.8,.2,1) both;
+}
+.live-gift-sender{
+  order:0;
+  padding:10px 18px;
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:30px;
+  background:linear-gradient(100deg,rgba(105,37,166,.9),rgba(224,49,153,.88));
+  box-shadow:0 5px 24px rgba(0,0,0,.25),0 0 18px rgba(255,73,190,.35);
+  font-size:14px;
+}
+.live-gift-scene{
+  order:1;
+  flex:0 0 58dvh;
+  width:min(100%,520px);
+  height:58dvh;
+  max-height:560px;
+  min-height:300px;
+  margin:8px auto 0;
+  overflow:visible;
+}
+.live-gift-scene .huka-3d-canvas{
+  display:block;
+  width:100%!important;
+  height:100%!important;
+}
+.live-gift-icon{
+  order:1;
+  min-height:0;
+  margin:0;
+}
+.live-gift-main-icon{
+  font-size:clamp(100px,28vw,170px);
+  filter:drop-shadow(0 0 24px rgba(255,255,255,.8)) drop-shadow(0 0 42px rgba(255,65,190,.7));
+}
+.live-gift-name{
+  order:2;
+  margin-top:0;
+  padding:9px 24px;
+  border-radius:24px;
+  background:linear-gradient(100deg,rgba(79,27,132,.9),rgba(176,34,123,.9));
+  box-shadow:0 5px 24px rgba(0,0,0,.25),0 0 20px rgba(255,70,190,.35);
+  font-size:clamp(23px,6vw,34px);
+}
+.live-gift-receiver{
+  order:3;
+  margin-top:10px;
+  padding:7px 16px;
+  border-radius:20px;
+  background:rgba(12,7,34,.72);
+  font-size:14px;
+}
+@media(max-height:650px){
+  .live-gift-scene{flex-basis:50dvh;height:50dvh;min-height:230px}
+}
+@media(prefers-reduced-motion:reduce){
+  .live-gift-card,.live-gift-main-icon,.live-gift-scene-item{animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
