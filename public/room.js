@@ -1630,7 +1630,10 @@ function playNextLiveGiftAnimation() {
   const scene = document.getElementById("liveGiftScene");
   const card = container.querySelector(".live-gift-card");
   const giftName = event.giftName || event.gift || "Special Gift";
-  const sceneName = String(event.animation || "sparkle").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const sceneName = String(event.animation || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const isCricketGift = String(event.giftId || "") === "huka_gift_084" ||
+    /cricket/i.test(giftName) || sceneName === "cricket";
+  container.classList.toggle("huka-cricket-mode", isCricketGift);
 
   if (card) {
     card.className = "live-gift-card";
@@ -1651,7 +1654,6 @@ function playNextLiveGiftAnimation() {
 
   if (scene) {
     scene.replaceChildren();
-    const isCricketGift = /cricket/i.test(giftName) || /cricket/i.test(sceneName);
     scene.className = "live-gift-scene " + (isCricketGift ? "huka-cricket-video" : "scene-" + (sceneName || "sparkle"));
 
     if (isCricketGift) {
@@ -1687,6 +1689,7 @@ function playNextLiveGiftAnimation() {
   if (liveGiftTimer) clearTimeout(liveGiftTimer);
   liveGiftTimer = setTimeout(() => {
     container.classList.add("hidden");
+    container.classList.remove("huka-cricket-mode");
     window.HukaGift3D?.stop();
     liveGiftPlaying = false;
 
