@@ -4128,10 +4128,10 @@ body {
   overflow: hidden;
 }
 #giftModal .gift-item-icon.gift-sprite {
-  width: 65px;
-  height: 49px;
+  width: 70px;
+  height: 55px;
   margin: 0 auto;
-  flex: 0 0 49px;
+  flex: 0 0 55px;
   background-repeat: no-repeat;
   background-size: 1189px 526px;
 }
