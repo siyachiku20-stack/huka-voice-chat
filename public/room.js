@@ -1929,9 +1929,6 @@ function renderInbox(messages) {
    MORE MENU
 ========================================== */
 
-// Keep the More popup outside the clipped room container.
-document.body.appendChild($("morePanel"));
-
 $("moreButton").addEventListener("click", () => {
   $("morePanel").classList.toggle("hidden");
   $("emojiPanel").classList.add("hidden");
