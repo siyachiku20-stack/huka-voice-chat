@@ -2881,7 +2881,7 @@ socket.on("room-trophy-update", data => {
 .room-top-rights-row .owner-side-boxes {
     position: absolute;
     right: 12px;
-    top: 10px;
+    top: 30px;
     display: flex;
     align-items: center;
     z-index: 99999;
