@@ -3632,3 +3632,22 @@ body.has-custom-room-theme .bottom-toolbar {
   background: rgba(6, 20, 46, .22) !important;
   box-shadow: none !important;
 }
+
+
+/* RESTORE MORE MENU AS A FLOATING POPUP (NOT PAGE CONTENT) */
+#morePanel {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 78px !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 25px) !important;
+  max-width: 600px !important;
+  max-height: calc(100vh - 105px) !important;
+  overflow-y: auto !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  z-index: 1000 !important;
+}
+#morePanel.hidden { display: none !important; }
