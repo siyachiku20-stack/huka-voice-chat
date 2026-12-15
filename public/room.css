@@ -3235,10 +3235,39 @@ socket.on("room-trophy-update", data => {
   padding: 0;
 }
 
-/* REWARD CONTENT IS ALREADY IN PNG */
-
+/* LIVE REWARD PANEL: PNG ke fixed reward text ko cover karke
+   selected Rocket Level + Top rank ke dynamic rewards dikhata hai. */
 .rocket-reward-content {
-  display: none !important;
+  display: flex !important;
+  position: absolute;
+  left: 6%;
+  top: 77%;
+  width: 88%;
+  min-height: 17%;
+  max-height: 21%;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  overflow: auto;
+  border: 1px solid rgba(91, 220, 255, 0.9);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(10, 20, 55, 0.97), rgba(48, 12, 75, 0.97));
+  box-shadow: 0 0 14px rgba(57, 220, 255, 0.55);
+  color: #fff;
+  font-size: clamp(10px, 2.6vw, 14px);
+  line-height: 1.25;
+  font-weight: 700;
+  text-align: left;
+  z-index: 9;
+}
+
+.rocket-reward-content > div:first-child {
+  color: #ffe45b;
+  font-size: 1.08em;
+  text-align: center;
+  margin-bottom: 2px;
 }
 
 /* RECORD AND HELP WINDOWS */
