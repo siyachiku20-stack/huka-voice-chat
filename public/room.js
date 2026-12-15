@@ -1069,6 +1069,133 @@ function renderGiftCategories() {
   });
 }
 
+
+/* ---------- GIFT SPRITE SHEET ---------- */
+// Positions are matched by the printed gift names on the uploaded 103-icon sheet.
+const GIFT_SPRITE_POSITIONS = (() => {
+  const names = [
+  "Lucky Coins",
+  "Party Drum",
+  "Rose",
+  "Party Guitar",
+  "Finger Heart",
+  "Glow Stick",
+  "Kiss",
+  "Coffee",
+  "Cologne",
+  "New Moon",
+  "Lipstick",
+  "Tomato",
+  "Slippers",
+  "Throwing Eggs",
+  "Money Magic",
+  "Iced Lemon Drink",
+  "Bestie Moment",
+  "Love Heart",
+  "Rose Chocolate",
+  "Rose Girl",
+  "Money Rose",
+  "Love Spaceship",
+  "Ferris Wheel",
+  "Angel",
+  "Coke Cheers",
+  "Love Guardian",
+  "Swan Lake",
+  "Friend Glory",
+  "Party Guitarist",
+  "Jewel",
+  "Money Gun",
+  "Love",
+  "Chocolate",
+  "Crystal Shoe",
+  "Love Bear",
+  "Piano Prince",
+  "Love Balloon",
+  "Golden Flower",
+  "Ring",
+  "Rolex",
+  "Teddy Love",
+  "Royal Throne",
+  "Palki",
+  "Lungi",
+  "Sari",
+  "Golden Boat",
+  "Golden Cruise",
+  "Heart of the Ocean",
+  "Masked Ball",
+  "Birthday Gift",
+  "Birthday Cake",
+  "Friends Party",
+  "Makeup Box",
+  "Party Band",
+  "Heart",
+  "Romantic Night",
+  "Confession",
+  "Golden Romance",
+  "Rolls-Royce",
+  "Money Printer",
+  "Wedding Dress",
+  "Happy Birthday",
+  "Forever Friends",
+  "Great India",
+  "Cricket",
+  "Indian Fighter",
+  "Supreme King",
+  "Rolex Watch",
+  "Palace Of Love",
+  "Helicopter",
+  "Loon's Treasure",
+  "Golden Lion",
+  "India Love",
+  "Love India",
+  "Huka Love",
+  "Moon Bear",
+  "Moon Couple",
+  "Love Cake",
+  "Star Couple",
+  "Coins Brother",
+  "Desert Couple",
+  "Love Dance",
+  "Golden Palace",
+  "Paris Night",
+  "Undersea Dragon",
+  "Golden Boss",
+  "Tycoon's Arrival",
+  "Golden Love",
+  "Blossom Voyage",
+  "Light Of Love",
+  "Royal Rolls-Royce",
+  "Love Plane",
+  "Luxury Entrance",
+  "Lion Throne",
+  "Luxury Garage",
+  "Mighty Lion",
+  "Luxury Plane",
+  "Plane Confession",
+  "Diamond Luxury Car",
+  "My Only Love",
+  "Friends Car Team",
+  "Rose Crown",
+  "Undersea Dragon"
+];
+  const positions = {};
+  names.forEach((name, index) => {
+    const panel = Math.floor(index / 35);
+    const slot = index % 35;
+    const row = Math.floor(slot / 5);
+    const col = slot % 5;
+    if (!positions[name]) {
+      positions[name] = {
+        x: 26 + panel * 395 + col * 71,
+        y: 25 + row * 69
+      };
+    }
+  });
+  // The sheet has a single Ring artwork; use it for Couple Rings too.
+  positions["Couple Rings"] = positions["Ring"];
+  return positions;
+})();
+
 /* ---------- GIFT LIST ---------- */
 
 function renderGiftList() {
@@ -1106,7 +1233,16 @@ function renderGiftList() {
 
     const icon = document.createElement("div");
     icon.className = "gift-item-icon";
-    icon.textContent = gift.icon || "🎁";
+    const spritePosition = GIFT_SPRITE_POSITIONS[gift.name];
+    if (spritePosition) {
+      icon.classList.add("gift-sprite");
+      icon.style.backgroundImage =
+        'url("/assets/gifts/Analysis%20output%201.png")';
+      icon.style.backgroundPosition =
+        `-${spritePosition.x + 3}px -${spritePosition.y + 3}px`;
+    } else {
+      icon.textContent = gift.icon || "🎁";
+    }
 
     const name = document.createElement("div");
     name.className = "gift-item-name";
