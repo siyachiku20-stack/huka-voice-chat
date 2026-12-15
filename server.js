@@ -3603,6 +3603,7 @@ for (const member of bountyMembers) {
       messages: room.messages,
       seats: room.seats,
       settings: room.settings,
+      theme: room.settings?.theme || "",
       members: getMembers(room),
       musicPlaylist: room.musicPlaylist || [],
       musicState: room.musicState || { status: "stopped", songId: "", currentTime: 0 }
@@ -5009,6 +5010,32 @@ if (!micOn && socket.data.bountyMicStartedAt) {
       ok: true,
       message: "Settings updated"
     });
+  });
+
+  /* ROOM THEME - ROOM OWNER ONLY */
+  socket.on("update-room-theme", (data, callback) => {
+    const room = getRoom(socket);
+    const user = getUser(socket);
+    if (!room || !user || !isMember(room, socket)) {
+      return reply(callback, { ok: false, message: "Join a room first." });
+    }
+    if (!isOwner(room, user)) {
+      return reply(callback, { ok: false, message: "Only Room Owner can change the room theme." });
+    }
+    const theme = String(data?.theme ?? "");
+    const isPreset = /^(?:[0-9])$/.test(theme);
+    const isImage = /^data:image\\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(theme);
+    if (!isPreset && !isImage) {
+      return reply(callback, { ok: false, message: "Invalid room theme." });
+    }
+    if (isImage && theme.length > 2800000) {
+      return reply(callback, { ok: false, message: "Theme image maximum 2 MB honi chahiye." });
+    }
+    room.settings ||= {};
+    room.settings.theme = theme;
+    updateRoom(room);
+    io.to(room.id).emit("room-theme-update", { theme });
+    reply(callback, { ok: true, message: "Room theme updated." });
   });
    
   /* =======================================
