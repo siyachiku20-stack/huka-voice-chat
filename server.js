@@ -670,6 +670,40 @@ const BAG_CATEGORIES = [
   "specialEffect"
 ];
 
+// Temporary Rocket Event Bag ownership (24 hours).
+function cleanExpiredRocketRewards(profile) {
+  profile.temporaryRocketRewards ||= {};
+  const now = Date.now();
+  for (const [itemId, expiresAt] of Object.entries(profile.temporaryRocketRewards)) {
+    if (Number(expiresAt) <= now) {
+      delete profile.temporaryRocketRewards[itemId];
+      if (profile.frame === itemId) profile.frame = "frame_free";
+      if (profile.equippedCosmetics?.entryEffect === itemId) {
+        profile.equippedCosmetics.entryEffect = "";
+      }
+    }
+  }
+}
+
+function isProfileItemOwned(profile, item) {
+  cleanExpiredRocketRewards(profile);
+  const permanent = item.category === "frame"
+    ? (profile.ownedFrames || []).includes(item.id)
+    : (profile.bagItems || []).includes(item.id);
+  return permanent || Number(profile.temporaryRocketRewards?.[item.id]) > Date.now();
+}
+
+function grantTemporaryRocketItem(profile, itemId) {
+  const item = BAG_ITEMS.find(entry => entry.id === itemId);
+  if (!item) return;
+  profile.temporaryRocketRewards ||= {};
+  const permanent = item.category === "frame"
+    ? (profile.ownedFrames || []).includes(itemId)
+    : (profile.bagItems || []).includes(itemId);
+  if (permanent) return;
+  profile.temporaryRocketRewards[itemId] = Date.now() + 24 * 60 * 60 * 1000;
+}
+
 /* =========================================
    ROOM TASKS
 ========================================= */
@@ -1781,6 +1815,10 @@ function getMembers(room) {
     if (!user) return null;
 
     const profile = db.profiles[user.id] || {};
+    cleanExpiredRocketRewards(profile);
+    if (user.frame !== (profile.frame || "frame_free")) {
+      user.frame = profile.frame || "frame_free";
+    }
 
     const svipUntil = Number(profile.svipUntil) || 0;
     const svipActive = svipUntil > Date.now();
@@ -1827,23 +1865,38 @@ function getRocketRanking(room) {
     .slice(0, 20);
 }
 // PAY ROCKET REWARDS ONCE PER LEVEL USING THE LAUNCH-TIME SNAPSHOT
+const ROCKET_REWARD_TABLE = {
+  1: { coins: [62500, 42500, 30500], exp: 20000, frame: "frame_blue", entry: "entryEffect_4" },
+  2: { coins: [150000, 120000, 80000], exp: 50000, frame: "frame_11", entry: "entryEffect_7" },
+  3: { coins: [230000, 160000, 100000], exp: 90000, frame: "frame_21", entry: "entryEffect_3" },
+  4: { coins: [350000, 220000, 130000], exp: 150000, frame: "frame_10", entry: "entryEffect_5" },
+  5: { coins: [500000, 380000, 240000], exp: 250000, frame: "frame_08", entry: "entryEffect_10" }
+};
+
 function scheduleRocketRewards(room, level) {
   room.rocketRewardedLevels ||= new Set();
+  level = Math.max(1, Math.min(5, Number(level) || 1));
   if (room.rocketRewardedLevels.has(level)) return;
 
+  const levelReward = ROCKET_REWARD_TABLE[level];
   const rankingSnapshot = getRocketRanking(room).slice(0, 3);
   const topIds = new Set(rankingSnapshot.map(item => String(item.userId)));
   const participantIds = [...new Set(
     getMembers(room).map(member => String(member.userId || member.id))
   )];
-  const topAmounts = [62500, 42500, 30500];
   const rewards = [];
 
   rankingSnapshot.forEach((winner, index) => {
     const userId = String(winner.userId);
-    if (db.profiles[userId]) rewards.push({
-      userId, name: winner.name || "User",
-      amount: topAmounts[index], rank: index + 1
+    if (!db.profiles[userId]) return;
+    rewards.push({
+      userId,
+      name: winner.name || "User",
+      amount: levelReward.coins[index],
+      rank: index + 1,
+      exp: levelReward.exp,
+      frameId: index < 2 ? levelReward.frame : "",
+      entryId: index === 0 ? levelReward.entry : ""
     });
   });
 
@@ -1853,7 +1906,10 @@ function scheduleRocketRewards(room, level) {
       userId,
       name: db.profiles[userId].name || "User",
       amount: Math.floor(Math.random() * 9901) + 100,
-      rank: 0
+      rank: 0,
+      exp: 0,
+      frameId: "",
+      entryId: ""
     });
   });
 
@@ -1865,23 +1921,50 @@ function scheduleRocketRewards(room, level) {
     rewards.forEach(reward => {
       const profile = db.profiles[reward.userId];
       if (!profile) return;
+
       profile.coins = (Number(profile.coins) || 0) + reward.amount;
-      addWalletHistory(profile, "rocket_reward", reward.amount,
-        reward.rank ? `Rocket Lv.${level} Top ${reward.rank} reward` : `Rocket Lv.${level} participation reward`);
-      for (const [socketId, onlineUser] of online.entries()) {
-        if (String(onlineUser.id) === reward.userId) {
-          io.to(socketId).emit("profile-update", {
-            id: reward.userId, coins: profile.coins, level: profile.level
-          });
-        }
+      if (reward.exp > 0) {
+        profile.totalExperience = (Number(profile.totalExperience) || 0) + reward.exp;
+        updateLevel(profile);
       }
-      paid.push({ userId: reward.userId, name: reward.name, amount: reward.amount, rank: reward.rank });
+
+      if (reward.frameId) grantTemporaryRocketItem(profile, reward.frameId);
+      if (reward.entryId) grantTemporaryRocketItem(profile, reward.entryId);
+
+      addWalletHistory(profile, "rocket_reward", reward.amount,
+        reward.rank
+          ? `Rocket Lv.${level} Top ${reward.rank} reward`
+          : `Rocket Lv.${level} participation reward`);
+
+      for (const [socketId, onlineUser] of online.entries()) {
+        if (String(onlineUser.id) !== reward.userId) continue;
+        if (reward.frameId && !profile.ownedFrames?.includes(reward.frameId)) {
+          onlineUser.frame = reward.frameId;
+          profile.frame = reward.frameId;
+        }
+        io.to(socketId).emit("profile-update", {
+          id: reward.userId,
+          coins: profile.coins,
+          level: profile.level,
+          totalExperience: profile.totalExperience
+        });
+      }
+
+      paid.push({
+        userId: reward.userId,
+        name: reward.name,
+        amount: reward.amount,
+        rank: reward.rank,
+        exp: reward.exp,
+        frameId: reward.frameId,
+        entryId: reward.entryId
+      });
     });
     saveDB();
     io.to(room.id).emit("rocket-rewards", { level, rewards: paid });
+    updateRoom(room);
   }, 3000);
 }
-
 
 function getRoomList() {
   return [...rooms.values()].map(room => ({
@@ -2837,8 +2920,9 @@ socket.on("follow-user", (data, callback) => {
     const frameId = clean(data?.frameId, 50);
 
     profile.ownedFrames ||= ["frame_free"];
+    const frameItem = BAG_ITEMS.find(item => item.id === frameId && item.category === "frame");
 
-    if (!profile.ownedFrames.includes(frameId)) {
+    if (!frameItem || !isProfileItemOwned(profile, frameItem)) {
       return reply(callback, {
         ok: false,
         message: "You do not own this frame"
@@ -2880,12 +2964,14 @@ socket.on("get-bag", (data, callback) => {
 
   profile.bagItems ||= [];
   profile.ownedFrames ||= ["frame_free"];
-
   profile.equippedCosmetics ||= {};
+  cleanExpiredRocketRewards(profile);
 
   const ownedItems = [
     ...profile.ownedFrames,
-    ...profile.bagItems
+    ...profile.bagItems,
+    ...Object.keys(profile.temporaryRocketRewards || {})
+      .filter(itemId => Number(profile.temporaryRocketRewards[itemId]) > Date.now())
   ];
 
   reply(callback, {
@@ -2893,6 +2979,7 @@ socket.on("get-bag", (data, callback) => {
     items: BAG_ITEMS,
     categories: BAG_CATEGORIES,
     ownedItems: [...new Set(ownedItems)],
+    temporaryItems: { ...profile.temporaryRocketRewards },
     equipped: {
       frame: profile.frame || "frame_free",
       ...profile.equippedCosmetics
@@ -2927,9 +3014,7 @@ socket.on("buy-bag-item", (data, callback) => {
   profile.bagItems ||= [];
   profile.ownedFrames ||= ["frame_free"];
 
-  const owned = item.category === "frame"
-    ? profile.ownedFrames.includes(item.id)
-    : profile.bagItems.includes(item.id);
+  const owned = isProfileItemOwned(profile, item);
 
   if (owned) {
     return reply(callback, {
@@ -3006,9 +3091,7 @@ socket.on("equip-bag-item", (data, callback) => {
   profile.ownedFrames ||= ["frame_free"];
   profile.equippedCosmetics ||= {};
 
-  const owned = item.category === "frame"
-    ? profile.ownedFrames.includes(item.id)
-    : profile.bagItems.includes(item.id);
+  const owned = isProfileItemOwned(profile, item);
 
   if (!owned) {
     return reply(callback, {
