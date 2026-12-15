@@ -77,6 +77,67 @@
     rod([.45,.16,-.48],[.45,.16,.48],.035,0xd6d8e5,g);
     g.userData.kind="heli"; return g;
   }
+  function makePremiumCar(royal=false) {
+    const g=new THREE.Group(); root.add(g);
+    const paint=mat(royal?0x780d45:0x101b32,.94,.16);
+    const chrome=mat(0xdce4f2,.95,.16), glass=mat(0x182c43,.72,.12);
+    const rubber=mat(0x090b12,.05,.82), gold=mat(0xd9ad55,.86,.2);
+    const body=mesh(new THREE.BoxGeometry(2.75,.48,1.18),paint,g); body.position.y=.56;
+    const hood=mesh(new THREE.BoxGeometry(.88,.25,1.12),paint,g); hood.position.set(.91,.76,0);
+    const rear=mesh(new THREE.BoxGeometry(.58,.3,1.1),paint,g); rear.position.set(-1.02,.73,0);
+    const cabin=mesh(new THREE.BoxGeometry(1.48,.62,1.02),glass,g); cabin.position.set(-.12,1.04,0);
+    const roof=mesh(new THREE.BoxGeometry(.92,.09,.98),paint,g); roof.position.set(-.12,1.37,0);
+    const grille=mesh(new THREE.BoxGeometry(.12,.38,.54),chrome,g); grille.position.set(1.39,.61,0);
+    for(let z=-.21;z<=.22;z+=.07){const slat=mesh(new THREE.BoxGeometry(.025,.34,.012),mat(0x6d7585,.9,.2),g);slat.position.set(1.46,.61,z);}
+    const badge=sphere(.055, gold,g,1,.35,1);badge.position.set(1.48,.84,0);
+    for(const z of [-.42,.42]){
+      const lamp=mesh(new THREE.BoxGeometry(.07,.18,.24),mat(0xeaf4ff,.35,.12),g);lamp.position.set(1.39,.79,z);
+      const tail=mesh(new THREE.BoxGeometry(.07,.16,.2),mat(0xe22b52),g);tail.position.set(-1.4,.72,z);
+    }
+    const wheels=[];
+    for(const x of [-.91,.94]) for(const z of [-.61,.61]){
+      const wheel=cylinder(.31,.31,.18,rubber,g,40);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.32,z);wheel.name="carWheel";wheels.push(wheel);
+      const rim=cylinder(.2,.2,.195,chrome,g,32);rim.rotation.x=Math.PI/2;rim.position.set(x,.32,z);
+      const hub=cylinder(.075,.075,.205,gold,g,24);hub.rotation.x=Math.PI/2;hub.position.set(x,.32,z);
+      for(let k=0;k<8;k++){const spoke=box(.025,.29,.025,chrome,g);spoke.position.set(x,.32,z);spoke.rotation.z=k*Math.PI/4;}
+    }
+    for(const x of [-.42,.2]){const door=mesh(new THREE.BoxGeometry(.012,.38,.012),chrome,g);door.position.set(x,.73,.595);}
+    if(royal){const crown=mesh(new THREE.ConeGeometry(.16,.28,5),gold,g);crown.position.set(-.12,1.55,0);crown.rotation.z=Math.PI;}
+    g.userData.kind="car";return g;
+  }
+  function makeGoldenLion() {
+    const g=new THREE.Group();root.add(g);
+    const gold=mat(0xc58a25,.78,.28), mane=mat(0x9c5418,.72,.34), dark=mat(0x28140d,.15,.5);
+    const body=sphere(.48,gold,g,1.35,.85,.82);body.position.set(-.12,.05,0);
+    const chest=sphere(.43,gold,g,1,.95,.9);chest.position.set(.42,.12,0);
+    const head=sphere(.42,gold,g,1,.95,.88);head.position.set(.48,.72,0);
+    const maneCore=sphere(.53,mane,g,1.05,1.08,.98);maneCore.position.set(.42,.72,-.02);
+    const face=sphere(.29,gold,g,.95,1,.78);face.position.set(.53,.76,.34);
+    for(let i=0;i<14;i++){const a=i*Math.PI*2/14;const tuft=mesh(new THREE.ConeGeometry(.13,.34,7),mat(i%2?0xb97820:0x8d4718),g);tuft.position.set(.42+Math.cos(a)*.43,.72+Math.sin(a)*.43,.02);tuft.rotation.z=-a+Math.PI/2;}
+    for(const x of [.35,.7]){const ear=sphere(.13,mane,g);ear.position.set(x,.99,.05);}
+    for(const x of [.42,.65]){const eye=sphere(.045,0x130d08,g);eye.position.set(x,.82,.59);}
+    const nose=sphere(.09,dark,g,1,.7,.7);nose.position.set(.55,.62,.61);
+    for(const x of [-.42,.32]){const leg=mesh(new THREE.CylinderGeometry(.12,.15,.62,16),gold,g);leg.position.set(x,-.42,.05);const paw=sphere(.16,gold,g,1,.6,1);paw.position.set(x,-.73,.08);}
+    const tail=rod([-.55,.2,0],[-.95,.62,0],.045,gold,g);const tip=sphere(.13,mane,g);tip.position.set(-.98,.66,0);
+    g.userData.kind="lion";return g;
+  }
+  function makeRoyalPalace() {
+    const g=new THREE.Group();root.add(g);
+    const gold=mat(0xd7a83f,.86,.2), wall=mat(0x8d2a70,.62,.3), light=mat(0xffdca0,.25,.22);
+    const base=box(2.3,.18,1.35,gold,g);base.position.y=-.67;
+    const hall=box(1.25,1.18,.86,wall,g);hall.position.y=-.02;
+    const roof=mesh(new THREE.ConeGeometry(.9,.72,4),gold,g);roof.position.y=.94;roof.rotation.y=Math.PI/4;
+    for(const x of [-.88,.88])for(const z of [-.42,.42]){
+      const tower=cylinder(.2,.25,1.45,wall,g,12);tower.position.set(x,.05,z);
+      const cap=mesh(new THREE.ConeGeometry(.28,.55,8),gold,g);cap.position.set(x,1.05,z);
+      const finial=sphere(.08,light,g);finial.position.set(x,1.36,z);
+      const window=mesh(new THREE.BoxGeometry(.09,.34,.025),light,g);window.position.set(x,.22,z+.21);
+    }
+    const arch=mesh(new THREE.TorusGeometry(.29,.065,12,32,Math.PI),gold,g);arch.position.set(0,-.37,.445);arch.rotation.z=Math.PI;
+    const door=box(.48,.52,.06,mat(0x32122e),g);door.position.set(0,-.42,.46);
+    for(let i=0;i<5;i++){const step=box(1.1-i*.14,.08,.22,gold,g);step.position.set(0,-.76-i*.08,.65+i*.11);}
+    g.userData.kind="palace";return g;
+  }
   function makeThemedGift(name, icon, seed) {
     const n=name.toLowerCase(), hue=(seed*47)%360;
     const color=new THREE.Color().setHSL(hue/360,.72,.55);
@@ -177,7 +238,9 @@
     const seed=Array.from(name).reduce((v,ch)=>((v*31)+ch.charCodeAt(0))>>>0,7);
     if(/cricket/i.test(name)) mainModel=makeCricketer();
     else if(/helicopter/i.test(name)) mainModel=makeHelicopter();
-    else if(/rolls|car|garage/i.test(name)) mainModel=makeCar(/royal/i.test(name));
+    else if(/rolls|car|garage/i.test(name)) mainModel=makePremiumCar(/royal|diamond/i.test(name));
+    else if(/lion/i.test(name)) mainModel=makeGoldenLion();
+    else if(/palace|throne|golden boss|luxury entrance/i.test(name)) mainModel=makeRoyalPalace();
     else mainModel=makeThemedGift(name,event.giftIcon||"🎁",seed);
     const targetScale = /cricket/i.test(name) ? 1.18 : 1.3;
     mainModel.scale.setScalar(.02);
@@ -195,6 +258,7 @@
       mainModel.position.y=-.12+eased*.17+Math.sin(t*2.2)*.09;
       mainModel.traverse(o=>{
         if(o.name==="carWheel")o.rotation.x=t*4;
+        if(o.parent?.userData?.kind==="lion" && o.name==="") o.rotation.y=Math.sin(t*1.8)*.03;
         if(o.name==="heliRotor"||o.name==="tailRotor")o.rotation.y=t*18;
         if(o.name==="spinCoin")o.rotation.y=t*2.4;
         if(o.name==="cricketBall"){o.position.x=-.65+Math.max(0,Math.sin(t*2.3))*1.25;o.position.y=.55+Math.abs(Math.sin(t*2.3))*1.05;}
