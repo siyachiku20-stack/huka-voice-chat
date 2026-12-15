@@ -1647,24 +1647,27 @@ function playNextLiveGiftAnimation() {
   container.classList.remove("hidden");
   void container.offsetHeight;
 
-  // Prefer the 3D model. If WebGL is unavailable, show the real gift artwork
-  // from the existing 103-gift sprite sheet instead of an emoji.
-  const rendered3D = window.HukaGift3D?.render(event);
+  // The old procedural 3D model used emoji-like shapes. Stop it and always
+  // show the actual gift artwork from the 103-gift sprite sheet in the full-screen stage.
+  window.HukaGift3D?.stop();
   if (icon) icon.replaceChildren();
 
-  if (scene && !rendered3D) {
+  if (scene) {
     scene.replaceChildren();
     scene.className = "live-gift-scene scene-" + (sceneName || "sparkle");
     const artwork = document.createElement("div");
     const spritePosition = GIFT_SPRITE_POSITIONS[giftName];
+
     if (spritePosition) {
       artwork.className = "huka-live-gift-sprite";
       artwork.style.backgroundImage = 'url("/assets/gifts/Analysis%20output%201.png")';
       artwork.style.backgroundPosition = `-${spritePosition.x * 4}px -${spritePosition.y * 4}px`;
+      artwork.setAttribute("aria-label", giftName);
     } else {
-      artwork.className = "live-gift-main-icon";
-      artwork.textContent = event.giftIcon || "🎁";
+      artwork.className = "huka-live-gift-unknown";
+      artwork.textContent = giftName;
     }
+
     scene.appendChild(artwork);
   }
 
