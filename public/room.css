@@ -3443,3 +3443,22 @@ socket.on("room-trophy-update", data => {
   25%, 72% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+
+/* ROOM MUSIC PLAYER */
+.room-music-box { border-color:#bd63ff; background:linear-gradient(155deg,#17102f,#321447); }
+.room-music-status { padding:10px 12px; border-radius:10px; background:rgba(174,74,255,.14); color:#ffc5ef; font-size:13px; }
+.room-music-admin { padding:12px; margin:12px 0; border:1px solid rgba(225,91,199,.45); border-radius:12px; background:rgba(255,255,255,.04); }
+.room-music-admin label { color:#ffd0f1; }
+.room-music-admin small { display:block; color:#c9b4df; font-size:11px; }
+.room-music-controls { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:10px; }
+.room-music-controls button,.room-music-song button { border:1px solid #9c55d8; border-radius:9px; padding:9px 6px; color:#fff; background:linear-gradient(135deg,#51249a,#a92d91); font-size:12px; }
+.room-music-list-title { margin:16px 0 8px; color:#ffbce9; font-weight:bold; }
+.room-music-playlist { display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto; }
+.room-music-song { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px; border:1px solid #57366f; border-radius:10px; background:#201536; }
+.room-music-song.active { border-color:#f06acb; box-shadow:0 0 10px rgba(240,106,203,.25); }
+.room-music-song-info { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.room-music-song-info b { overflow-wrap:anywhere; color:#fff; font-size:13px; }
+.room-music-song-info small { color:#c7b2d7; font-size:10px; }
+.room-music-song button { flex-shrink:0; min-width:62px; }
+#roomMusicAudio { display:none; }
