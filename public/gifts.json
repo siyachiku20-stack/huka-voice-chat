@@ -1,0 +1,826 @@
+[
+  {
+    "id": "lucky_coins",
+    "name": "Lucky Coins",
+    "coins": 500,
+    "icon": "assets/gifts/icons/lucky_coins.png",
+    "video": "assets/gifts/videos/lucky_coins.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Lucky Coins. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "teddy_love",
+    "name": "Teddy Love",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/teddy_love.png",
+    "video": "assets/gifts/videos/teddy_love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Teddy Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "heart",
+    "name": "Heart",
+    "coins": 500000,
+    "icon": "assets/gifts/icons/heart.png",
+    "video": "assets/gifts/videos/heart.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Heart. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "royal_throne",
+    "name": "Royal Throne",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/royal_throne.png",
+    "video": "assets/gifts/videos/royal_throne.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Royal Throne. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_romance",
+    "name": "Golden Romance",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/golden_romance.png",
+    "video": "assets/gifts/videos/golden_romance.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Romance. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "supreme_king",
+    "name": "Supreme King",
+    "coins": 750000,
+    "icon": "assets/gifts/icons/supreme_king.png",
+    "video": "assets/gifts/videos/supreme_king.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Supreme King. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "bestie_moment",
+    "name": "Bestie Moment",
+    "coins": 60000,
+    "icon": "assets/gifts/icons/bestie_moment.png",
+    "video": "assets/gifts/videos/bestie_moment.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Bestie Moment. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "friend_glory",
+    "name": "Friend Glory",
+    "coins": 150000,
+    "icon": "assets/gifts/icons/friend_glory.png",
+    "video": "assets/gifts/videos/friend_glory.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Friend Glory. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "money_magic",
+    "name": "Money Magic",
+    "coins": 50000,
+    "icon": "assets/gifts/icons/money_magic.png",
+    "video": "assets/gifts/videos/money_magic.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Money Magic. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "romantic_night",
+    "name": "Romantic Night",
+    "coins": 500000,
+    "icon": "assets/gifts/icons/romantic_night.png",
+    "video": "assets/gifts/videos/romantic_night.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Romantic Night. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "india_love",
+    "name": "India Love",
+    "coins": 900000,
+    "icon": "assets/gifts/icons/india_love.png",
+    "video": "assets/gifts/videos/india_love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring India Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "party_drum",
+    "name": "Party Drum",
+    "coins": 3000,
+    "icon": "assets/gifts/icons/party_drum.png",
+    "video": "assets/gifts/videos/party_drum.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Party Drum. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "party_guitar",
+    "name": "Party Guitar",
+    "coins": 7000,
+    "icon": "assets/gifts/icons/party_guitar.png",
+    "video": "assets/gifts/videos/party_guitar.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Party Guitar. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "party_guitarist",
+    "name": "Party Guitarist",
+    "coins": 150000,
+    "icon": "assets/gifts/icons/party_guitarist.png",
+    "video": "assets/gifts/videos/party_guitarist.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Party Guitarist. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "party_band",
+    "name": "Party Band",
+    "coins": 350000,
+    "icon": "assets/gifts/icons/party_band.png",
+    "video": "assets/gifts/videos/party_band.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Party Band. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "cologne",
+    "name": "Cologne",
+    "coins": 20000,
+    "icon": "assets/gifts/icons/cologne.png",
+    "video": "assets/gifts/videos/cologne.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Cologne. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "piano_prince",
+    "name": "Piano Prince",
+    "coins": 200000,
+    "icon": "assets/gifts/icons/piano_prince.png",
+    "video": "assets/gifts/videos/piano_prince.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Piano Prince. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "masked_ball",
+    "name": "Masked Ball",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/masked_ball.png",
+    "video": "assets/gifts/videos/masked_ball.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Masked Ball. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "rolls_royce",
+    "name": "Rolls-Royce",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/rolls_royce.png",
+    "video": "assets/gifts/videos/rolls_royce.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Rolls-Royce. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "helicopter",
+    "name": "Helicopter",
+    "coins": 800000,
+    "icon": "assets/gifts/icons/helicopter.png",
+    "video": "assets/gifts/videos/helicopter.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Helicopter. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "money_rose",
+    "name": "Money Rose",
+    "coins": 120000,
+    "icon": "assets/gifts/icons/money_rose.png",
+    "video": "assets/gifts/videos/money_rose.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Money Rose. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "heart_of_the_ocean",
+    "name": "Heart of the Ocean",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/heart_of_the_ocean.png",
+    "video": "assets/gifts/videos/heart_of_the_ocean.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Heart of the Ocean. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "undersea_dragon",
+    "name": "Undersea Dragon",
+    "coins": 1200000,
+    "icon": "assets/gifts/icons/undersea_dragon.png",
+    "video": "assets/gifts/videos/undersea_dragon.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Undersea Dragon. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "lipstick",
+    "name": "Lipstick",
+    "coins": 30000,
+    "icon": "assets/gifts/icons/lipstick.png",
+    "video": "assets/gifts/videos/lipstick.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Lipstick. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "rose_chocolate",
+    "name": "Rose Chocolate",
+    "coins": 60000,
+    "icon": "assets/gifts/icons/rose_chocolate.png",
+    "video": "assets/gifts/videos/rose_chocolate.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Rose Chocolate. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_spaceship",
+    "name": "Love Spaceship",
+    "coins": 120000,
+    "icon": "assets/gifts/icons/love_spaceship.png",
+    "video": "assets/gifts/videos/love_spaceship.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Spaceship. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "ferris_wheel",
+    "name": "Ferris Wheel",
+    "coins": 120000,
+    "icon": "assets/gifts/icons/ferris_wheel.png",
+    "video": "assets/gifts/videos/ferris_wheel.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Ferris Wheel. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_bear",
+    "name": "Love Bear",
+    "coins": 180000,
+    "icon": "assets/gifts/icons/love_bear.png",
+    "video": "assets/gifts/videos/love_bear.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Bear. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "confession",
+    "name": "Confession",
+    "coins": 580000,
+    "icon": "assets/gifts/icons/confession.png",
+    "video": "assets/gifts/videos/confession.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Confession. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_boat",
+    "name": "Golden Boat",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/golden_boat.png",
+    "video": "assets/gifts/videos/golden_boat.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Boat. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "money_printer",
+    "name": "Money Printer",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/money_printer.png",
+    "video": "assets/gifts/videos/money_printer.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Money Printer. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "rose_crown",
+    "name": "Rose Crown",
+    "coins": 120000,
+    "icon": "assets/gifts/icons/rose_crown.png",
+    "video": "assets/gifts/videos/rose_crown.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Rose Crown. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "loon_s_treasure",
+    "name": "Loon's Treasure",
+    "coins": 800000,
+    "icon": "assets/gifts/icons/loon_s_treasure.png",
+    "video": "assets/gifts/videos/loon_s_treasure.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Loon's Treasure. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "tycoon_s_arrival",
+    "name": "Tycoon's Arrival",
+    "coins": 1300000,
+    "icon": "assets/gifts/icons/tycoon_s_arrival.png",
+    "video": "assets/gifts/videos/tycoon_s_arrival.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Tycoon's Arrival. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "blossom_voyage",
+    "name": "Blossom Voyage",
+    "coins": 1500000,
+    "icon": "assets/gifts/icons/blossom_voyage.png",
+    "video": "assets/gifts/videos/blossom_voyage.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Blossom Voyage. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "my_only_love",
+    "name": "My Only Love",
+    "coins": 20000000,
+    "icon": "assets/gifts/icons/my_only_love.png",
+    "video": "assets/gifts/videos/my_only_love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring My Only Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_love",
+    "name": "Golden Love",
+    "coins": 13000000,
+    "icon": "assets/gifts/icons/golden_love.png",
+    "video": "assets/gifts/videos/golden_love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "palki",
+    "name": "Palki",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/palki.png",
+    "video": "assets/gifts/videos/palki.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Palki. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "lungi",
+    "name": "Lungi",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/lungi.png",
+    "video": "assets/gifts/videos/lungi.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Lungi. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "sari",
+    "name": "Sari",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/sari.png",
+    "video": "assets/gifts/videos/sari.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Sari. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "makeup_box",
+    "name": "Makeup Box",
+    "coins": 350000,
+    "icon": "assets/gifts/icons/makeup_box.png",
+    "video": "assets/gifts/videos/makeup_box.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Makeup Box. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "tomato",
+    "name": "Tomato",
+    "coins": 30000,
+    "icon": "assets/gifts/icons/tomato.png",
+    "video": "assets/gifts/videos/tomato.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Tomato. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "slippers",
+    "name": "Slippers",
+    "coins": 30000,
+    "icon": "assets/gifts/icons/slippers.png",
+    "video": "assets/gifts/videos/slippers.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Slippers. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "throwing_eggs",
+    "name": "Throwing Eggs",
+    "coins": 30000,
+    "icon": "assets/gifts/icons/throwing_eggs.png",
+    "video": "assets/gifts/videos/throwing_eggs.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Throwing Eggs. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "iced_lemon_drink",
+    "name": "Iced Lemon Drink",
+    "coins": 50000,
+    "icon": "assets/gifts/icons/iced_lemon_drink.png",
+    "video": "assets/gifts/videos/iced_lemon_drink.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Iced Lemon Drink. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "couple_rings",
+    "name": "Couple Rings",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/couple_rings.png",
+    "video": "assets/gifts/videos/couple_rings.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Couple Rings. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "wedding_dress",
+    "name": "Wedding Dress",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/wedding_dress.png",
+    "video": "assets/gifts/videos/wedding_dress.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Wedding Dress. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "huka_love",
+    "name": "Huka Love",
+    "coins": 900000,
+    "icon": "assets/gifts/icons/huka_love.png",
+    "video": "assets/gifts/videos/huka_love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Huka Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "swan_lake",
+    "name": "Swan Lake",
+    "coins": 140000,
+    "icon": "assets/gifts/icons/swan_lake.png",
+    "video": "assets/gifts/videos/swan_lake.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Swan Lake. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_flower",
+    "name": "Golden Flower",
+    "coins": 240000,
+    "icon": "assets/gifts/icons/golden_flower.png",
+    "video": "assets/gifts/videos/golden_flower.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Flower. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_cruise",
+    "name": "Golden Cruise",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/golden_cruise.png",
+    "video": "assets/gifts/videos/golden_cruise.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Cruise. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "crystal_shoe",
+    "name": "Crystal Shoe",
+    "coins": 150000,
+    "icon": "assets/gifts/icons/crystal_shoe.png",
+    "video": "assets/gifts/videos/crystal_shoe.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Crystal Shoe. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "rose_girl",
+    "name": "Rose Girl",
+    "coins": 90000,
+    "icon": "assets/gifts/icons/rose_girl.png",
+    "video": "assets/gifts/videos/rose_girl.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Rose Girl. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "angel",
+    "name": "Angel",
+    "coins": 120000,
+    "icon": "assets/gifts/icons/angel.png",
+    "video": "assets/gifts/videos/angel.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Angel. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "birthday_gift",
+    "name": "Birthday Gift",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/birthday_gift.png",
+    "video": "assets/gifts/videos/birthday_gift.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Birthday Gift. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "birthday_cake",
+    "name": "Birthday Cake",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/birthday_cake.png",
+    "video": "assets/gifts/videos/birthday_cake.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Birthday Cake. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "happy_birthday",
+    "name": "Happy Birthday",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/happy_birthday.png",
+    "video": "assets/gifts/videos/happy_birthday.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Happy Birthday. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "rose",
+    "name": "Rose",
+    "coins": 5000,
+    "icon": "assets/gifts/icons/rose.png",
+    "video": "assets/gifts/videos/rose.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Rose. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "finger_heart",
+    "name": "Finger Heart",
+    "coins": 7500,
+    "icon": "assets/gifts/icons/finger_heart.png",
+    "video": "assets/gifts/videos/finger_heart.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Finger Heart. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "glow_stick",
+    "name": "Glow Stick",
+    "coins": 8000,
+    "icon": "assets/gifts/icons/glow_stick.png",
+    "video": "assets/gifts/videos/glow_stick.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Glow Stick. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "kiss",
+    "name": "Kiss",
+    "coins": 12000,
+    "icon": "assets/gifts/icons/kiss.png",
+    "video": "assets/gifts/videos/kiss.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Kiss. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "coffee",
+    "name": "Coffee",
+    "coins": 15000,
+    "icon": "assets/gifts/icons/coffee.png",
+    "video": "assets/gifts/videos/coffee.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Coffee. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_heart",
+    "name": "Love Heart",
+    "coins": 60000,
+    "icon": "assets/gifts/icons/love_heart.png",
+    "video": "assets/gifts/videos/love_heart.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Heart. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love",
+    "name": "Love",
+    "coins": 150000,
+    "icon": "assets/gifts/icons/love.png",
+    "video": "assets/gifts/videos/love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_balloon",
+    "name": "Love Balloon",
+    "coins": 240000,
+    "icon": "assets/gifts/icons/love_balloon.png",
+    "video": "assets/gifts/videos/love_balloon.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Balloon. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "chocolate",
+    "name": "Chocolate",
+    "coins": 150000,
+    "icon": "assets/gifts/icons/chocolate.png",
+    "video": "assets/gifts/videos/chocolate.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Chocolate. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "ring",
+    "name": "Ring",
+    "coins": 240000,
+    "icon": "assets/gifts/icons/ring.png",
+    "video": "assets/gifts/videos/ring.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Ring. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "coke_cheers",
+    "name": "Coke Cheers",
+    "coins": 120000,
+    "icon": "assets/gifts/icons/coke_cheers.png",
+    "video": "assets/gifts/videos/coke_cheers.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Coke Cheers. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "forever_friends",
+    "name": "Forever Friends",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/forever_friends.png",
+    "video": "assets/gifts/videos/forever_friends.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Forever Friends. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "friends_party",
+    "name": "Friends Party",
+    "coins": 300000,
+    "icon": "assets/gifts/icons/friends_party.png",
+    "video": "assets/gifts/videos/friends_party.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Friends Party. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "friends_car_team",
+    "name": "Friends Car Team",
+    "coins": 900000,
+    "icon": "assets/gifts/icons/friends_car_team.png",
+    "video": "assets/gifts/videos/friends_car_team.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Friends Car Team. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "coins_brother",
+    "name": "Coins Brother",
+    "coins": 1200000,
+    "icon": "assets/gifts/icons/coins_brother.png",
+    "video": "assets/gifts/videos/coins_brother.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Coins Brother. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "moon_bear",
+    "name": "Moon Bear",
+    "coins": 900000,
+    "icon": "assets/gifts/icons/moon_bear.png",
+    "video": "assets/gifts/videos/moon_bear.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Moon Bear. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_guardian",
+    "name": "Love Guardian",
+    "coins": 130000,
+    "icon": "assets/gifts/icons/love_guardian.png",
+    "video": "assets/gifts/videos/love_guardian.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Guardian. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "moon_couple",
+    "name": "Moon Couple",
+    "coins": 900000,
+    "icon": "assets/gifts/icons/moon_couple.png",
+    "video": "assets/gifts/videos/moon_couple.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Moon Couple. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "desert_couple",
+    "name": "Desert Couple",
+    "coins": 1200000,
+    "icon": "assets/gifts/icons/desert_couple.png",
+    "video": "assets/gifts/videos/desert_couple.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Desert Couple. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "light_of_love",
+    "name": "Light Of Love",
+    "coins": 1500000,
+    "icon": "assets/gifts/icons/light_of_love.png",
+    "video": "assets/gifts/videos/light_of_love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Light Of Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "new_moon",
+    "name": "New Moon",
+    "coins": 25000,
+    "icon": "assets/gifts/icons/new_moon.png",
+    "video": "assets/gifts/videos/new_moon.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring New Moon. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "rolex",
+    "name": "Rolex",
+    "coins": 240000,
+    "icon": "assets/gifts/icons/rolex.png",
+    "video": "assets/gifts/videos/rolex.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Rolex. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "jewel",
+    "name": "Jewel",
+    "coins": 150000,
+    "icon": "assets/gifts/icons/jewel.png",
+    "video": "assets/gifts/videos/jewel.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Jewel. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "palace_of_love",
+    "name": "Palace Of Love",
+    "coins": 750000,
+    "icon": "assets/gifts/icons/palace_of_love.png",
+    "video": "assets/gifts/videos/palace_of_love.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Palace Of Love. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "money_gun",
+    "name": "Money Gun",
+    "coins": 150000,
+    "icon": "assets/gifts/icons/money_gun.png",
+    "video": "assets/gifts/videos/money_gun.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Money Gun. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "royal_rolls_royce",
+    "name": "Royal Rolls-Royce",
+    "coins": 1500000,
+    "icon": "assets/gifts/icons/royal_rolls_royce.png",
+    "video": "assets/gifts/videos/royal_rolls_royce.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Royal Rolls-Royce. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "cricket",
+    "name": "Cricket",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/cricket.png",
+    "video": "assets/gifts/videos/cricket.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Cricket. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_lion",
+    "name": "Golden Lion",
+    "coins": 800000,
+    "icon": "assets/gifts/icons/golden_lion.png",
+    "video": "assets/gifts/videos/golden_lion.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Lion. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_cake",
+    "name": "Love Cake",
+    "coins": 900000,
+    "icon": "assets/gifts/icons/love_cake.png",
+    "video": "assets/gifts/videos/love_cake.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Cake. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_dance",
+    "name": "Love Dance",
+    "coins": 1200000,
+    "icon": "assets/gifts/icons/love_dance.png",
+    "video": "assets/gifts/videos/love_dance.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Dance. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_plane",
+    "name": "Love Plane",
+    "coins": 1500000,
+    "icon": "assets/gifts/icons/love_plane.png",
+    "video": "assets/gifts/videos/love_plane.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love Plane. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "great_india",
+    "name": "Great India",
+    "coins": 600000,
+    "icon": "assets/gifts/icons/great_india.png",
+    "video": "assets/gifts/videos/great_india.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Great India. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "love_india",
+    "name": "Love India",
+    "coins": 900000,
+    "icon": "assets/gifts/icons/love_india.png",
+    "video": "assets/gifts/videos/love_india.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Love India. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "indian_fighter",
+    "name": "Indian Fighter",
+    "coins": 700000,
+    "icon": "assets/gifts/icons/indian_fighter.png",
+    "video": "assets/gifts/videos/indian_fighter.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Indian Fighter. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_palace",
+    "name": "Golden Palace",
+    "coins": 1200000,
+    "icon": "assets/gifts/icons/golden_palace.png",
+    "video": "assets/gifts/videos/golden_palace.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Palace. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "lion_throne",
+    "name": "Lion Throne",
+    "coins": 1600000,
+    "icon": "assets/gifts/icons/lion_throne.png",
+    "video": "assets/gifts/videos/lion_throne.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Lion Throne. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "golden_boss",
+    "name": "Golden Boss",
+    "coins": 1300000,
+    "icon": "assets/gifts/icons/golden_boss.png",
+    "video": "assets/gifts/videos/golden_boss.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Golden Boss. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "paris_night",
+    "name": "Paris Night",
+    "coins": 1200000,
+    "icon": "assets/gifts/icons/paris_night.png",
+    "video": "assets/gifts/videos/paris_night.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Paris Night. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "star_couple",
+    "name": "Star Couple",
+    "coins": 1000000,
+    "icon": "assets/gifts/icons/star_couple.png",
+    "video": "assets/gifts/videos/star_couple.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Star Couple. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "luxury_entrance",
+    "name": "Luxury Entrance",
+    "coins": 1500000,
+    "icon": "assets/gifts/icons/luxury_entrance.png",
+    "video": "assets/gifts/videos/luxury_entrance.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Luxury Entrance. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "rolex_watch",
+    "name": "Rolex Watch",
+    "coins": 750000,
+    "icon": "assets/gifts/icons/rolex_watch.png",
+    "video": "assets/gifts/videos/rolex_watch.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Rolex Watch. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "luxury_garage",
+    "name": "Luxury Garage",
+    "coins": 1700000,
+    "icon": "assets/gifts/icons/luxury_garage.png",
+    "video": "assets/gifts/videos/luxury_garage.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Luxury Garage. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "luxury_plane",
+    "name": "Luxury Plane",
+    "coins": 1900000,
+    "icon": "assets/gifts/icons/luxury_plane.png",
+    "video": "assets/gifts/videos/luxury_plane.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Luxury Plane. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "plane_confession",
+    "name": "Plane Confession",
+    "coins": 2500000,
+    "icon": "assets/gifts/icons/plane_confession.png",
+    "video": "assets/gifts/videos/plane_confession.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Plane Confession. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "diamond_luxury_car",
+    "name": "Diamond Luxury Car",
+    "coins": 2700000,
+    "icon": "assets/gifts/icons/diamond_luxury_car.png",
+    "video": "assets/gifts/videos/diamond_luxury_car.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Diamond Luxury Car. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  },
+  {
+    "id": "mighty_lion",
+    "name": "Mighty Lion",
+    "coins": 1700000,
+    "icon": "assets/gifts/icons/mighty_lion.png",
+    "video": "assets/gifts/videos/mighty_lion.mp4",
+    "video_prompt": "Create a unique 5–8 second full-screen HD cinematic animation featuring Mighty Lion. Make the gift the clear central subject, with polished 3D motion, rich lighting, a detailed environment, smooth camera movement, and a celebratory ending. No sender or receiver text."
+  }
+]
