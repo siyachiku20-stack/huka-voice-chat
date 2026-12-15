@@ -8,6 +8,11 @@ const socket = io();
 
 const $ = id => document.getElementById(id);
 
+// Move every modal out of the clipped room container so it overlays the full screen.
+document.querySelectorAll(".modal").forEach(modal => {
+  document.body.appendChild(modal);
+});
+
 const params = new URLSearchParams(location.search);
 
 const roomId =
