@@ -3484,6 +3484,10 @@ $("enableRoomMusicButton")?.addEventListener("click", () => {
     .catch(() => toast("Browser audio playback allow nahi kar raha."));
 });
 
+$("roomMusicAudio")?.addEventListener("ended", () => {
+  if (canControlRoomMusic()) socket.emit("room-music-stop");
+});
+
 socket.on("room-music-playlist", playlist => {
   roomMusicPlaylist = Array.isArray(playlist) ? playlist : [];
   renderRoomMusicPlaylist();
