@@ -3887,3 +3887,32 @@ body {
   max-height: none !important;
   overflow-y: auto !important;
 }
+
+
+/* HUKA 3D GIFT STAGE */
+#liveGiftAnimation { z-index: 100500 !important; }
+#liveGiftAnimation .live-gift-card {
+  width: min(94vw, 480px);
+  min-height: 0;
+  padding: 16px 16px 18px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(125,44,165,.98), rgba(26,8,48,.98) 72%);
+}
+#liveGiftIcon { display:none !important; }
+#liveGiftScene {
+  width: 100%;
+  height: 180px;
+  min-height: 180px;
+  max-width: 420px;
+  margin: 8px auto 4px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 75%, rgba(255,91,209,.2), rgba(12,7,30,.12) 68%, transparent);
+}
+#liveGiftScene .huka-3d-canvas {
+  display:block;
+  width:100% !important;
+  height:180px !important;
+  outline:none;
+}
+#liveGiftScene .live-gift-scene-item,
+#liveGiftScene .live-gift-scene-label { display:none !important; }
