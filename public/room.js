@@ -1465,96 +1465,69 @@ function showGiftNotification(event) {
 let liveGiftTimer = null;
 
 function showLiveGiftAnimation(event) {
-
   const container = document.getElementById("liveGiftAnimation");
-
   if (!container || !event) return;
 
   const sender = document.getElementById("liveGiftSender");
   const icon = document.getElementById("liveGiftIcon");
   const name = document.getElementById("liveGiftName");
   const receiver = document.getElementById("liveGiftReceiver");
-
+  const scene = document.getElementById("liveGiftScene");
   const card = container.querySelector(".live-gift-card");
-
   const giftName = event.giftName || event.gift || "Special Gift";
+  const sceneName = String(event.animation || "sparkle").toLowerCase();
+
+  const scenes = {
+    cricket: ["🏏", "⚾", "💥", "SIX!"],
+    car: ["🚘", "💨", "✨", "LUXURY RIDE"],
+    air: ["✈️", "☁️", "🌟", "TAKE OFF"],
+    birthday: ["🎂", "🎉", "🎊", "HAPPY BIRTHDAY"],
+    money: ["💰", "🪙", "💸", "LUCKY REWARD"],
+    royal: ["👑", "🦁", "✨", "ROYAL ENTRY"],
+    party: ["🎸", "🥁", "🎤", "PARTY TIME"],
+    india: ["🇮🇳", "✨", "🏆", "INDIA PRIDE"],
+    fantasy: ["🐉", "🌊", "✨", "MAGICAL WORLD"],
+    love: ["💖", "🌹", "💕", "MADE WITH LOVE"],
+    sparkle: ["✨", "💫", "🌟", "SPECIAL GIFT"]
+  };
+  const sceneItems = scenes[sceneName] || scenes.sparkle;
 
   if (card) {
-
-    card.classList.remove(
-      "rose-effect",
-      "heart-effect",
-      "crown-effect",
-      "diamond-effect",
-      "rocket-effect",
-      "castle-effect",
-      "galaxy-effect",
-      "huka-gift-fly",
-      "huka-gift-3d"
-    );
-
+    card.className = "live-gift-card";
+    card.classList.add("huka-scene-" + sceneName);
     void card.offsetWidth;
-
-    card.classList.add(
-      event.animation === "3d-special"
-        ? "huka-gift-3d"
-        : "huka-gift-fly"
-    );
   }
-
-  if (sender) {
-    sender.textContent =
-      (event.senderName || event.from || "Someone") + " sent a gift";
-  }
-
-  if (name) {
-    name.textContent = giftName;
-  }
-
+  if (sender) sender.textContent = (event.senderName || event.from || "Someone") + " sent a gift";
+  if (name) name.textContent = giftName;
   if (receiver) {
-    receiver.textContent =
-      "To: " + (event.receiverName || event.to || "User");
+    receiver.textContent = "To: " + (event.receiverName || event.to || "Room") +
+      (event.luckyCoinsReward ? " · +" + Number(event.luckyCoinsReward).toLocaleString("en-IN") + " Lucky Coins" : "");
   }
-
   if (icon) {
-
     icon.replaceChildren();
-
-    const giftImage = document.createElement("img");
-
-    giftImage.src =
-      event.giftImage ||
-      (event.giftId
-        ? `/assets/gifts/${event.giftId}.webp`
-        : "");
-
-    giftImage.alt = giftName;
-
-    giftImage.style.width = "180px";
-    giftImage.style.height = "180px";
-    giftImage.style.objectFit = "contain";
-
-    giftImage.onerror = () => {
-      giftImage.remove();
-      icon.textContent = event.giftIcon || "🎁";
-    };
-
-    if (giftImage.src) {
-      icon.appendChild(giftImage);
-    } else {
-      icon.textContent = event.giftIcon || "🎁";
-    }
+    const giftIcon = document.createElement("span");
+    giftIcon.className = "live-gift-main-icon";
+    giftIcon.textContent = event.giftIcon || "🎁";
+    icon.appendChild(giftIcon);
+  }
+  if (scene) {
+    scene.replaceChildren();
+    scene.className = "live-gift-scene scene-" + sceneName;
+    sceneItems.slice(0, 3).forEach((symbol, index) => {
+      const item = document.createElement("span");
+      item.className = "live-gift-scene-item scene-item-" + (index + 1);
+      item.textContent = symbol;
+      scene.appendChild(item);
+    });
+    const label = document.createElement("strong");
+    label.className = "live-gift-scene-label";
+    label.textContent = sceneItems[3];
+    scene.appendChild(label);
   }
 
   container.classList.remove("hidden");
-
-  if (liveGiftTimer) {
-    clearTimeout(liveGiftTimer);
-  }
-
-  liveGiftTimer = setTimeout(() => {
-    container.classList.add("hidden");
-  }, 5000);
+  if (liveGiftTimer) clearTimeout(liveGiftTimer);
+  liveGiftTimer = setTimeout(() => container.classList.add("hidden"), 6500);
 }
 
 function showSVIPGiftEffect(event, level) {
