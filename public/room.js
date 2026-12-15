@@ -12,7 +12,7 @@ const $ = id => document.getElementById(id);
 document.querySelectorAll(".modal").forEach(modal => {
   document.body.appendChild(modal);
 });
-["emojiPanel", "bountyHunterPage"].forEach(id => {
+["emojiPanel", "bountyHunterPage", "rocketEventPopup"].forEach(id => {
   const panel = document.getElementById(id);
   if (panel) document.body.appendChild(panel);
 });
@@ -1135,35 +1135,55 @@ function renderGiftList() {
 
 /* ---------- OPEN GIFT PANEL ---------- */
 
-$("giftButton").addEventListener("click", () => {
-
-  selectedGift = "";
-  selectedGiftCategory = "All";
-
-  if ($("giftCoins")) {
-    $("giftCoins").textContent = currentCoins;
+// Reliable toolbar and overlay controls (delegated so taps on icons/images also work).
+document.addEventListener("click", event => {
+  const bountyTrigger = event.target.closest("#bountyHunterButton");
+  if (bountyTrigger) {
+    event.preventDefault();
+    openBountyHunter();
+    return;
   }
 
-  closeMemberProfile();
-   
-  showModal("giftModal");
-
-  if (!giftPrices.length) {
-    loadGifts();
-  } else {
-    renderGiftCategories();
-    renderGiftList();
+  if (event.target.closest("#closeBountyHunter")) {
+    $("bountyHunterPage")?.classList.add("hidden");
+    return;
   }
-});
 
-// ROCKET EVENT POPUP OPEN
-$("rocketEventButton").addEventListener("click", () => {
-  $("rocketEventPopup").classList.remove("hidden");
-});
+  if (event.target.closest("#giftButton")) {
+    event.preventDefault();
+    selectedGift = "";
+    selectedGiftCategory = "All";
 
-// ROCKET EVENT POPUP CLOSE
-$("closeRocketEvent").addEventListener("click", () => {
-  $("rocketEventPopup").classList.add("hidden");
+    if ($("giftCoins")) $("giftCoins").textContent = currentCoins;
+
+    closeMemberProfile();
+    showModal("giftModal");
+
+    if (!giftPrices.length) {
+      loadGifts();
+    } else {
+      renderGiftCategories();
+      renderGiftList();
+    }
+    return;
+  }
+
+  if (event.target.closest("#rocketEventButton")) {
+    event.preventDefault();
+    const popup = $("rocketEventPopup");
+    if (popup) {
+      popup.classList.remove("hidden");
+      popup.scrollTop = 0;
+      renderRocketRewards();
+    } else {
+      toast("Rocket Event popup nahi mila.");
+    }
+    return;
+  }
+
+  if (event.target.closest("#closeRocketEvent")) {
+    $("rocketEventPopup")?.classList.add("hidden");
+  }
 });
 
 // ROCKET LEVEL + REWARD SELECTION
@@ -3246,28 +3266,15 @@ document.addEventListener("keydown", event => {
    BOUNTY HUNTER - PAGE CONTROLS
 ===================================== */
 
-const bountyButton = $("bountyHunterButton");
-const bountyPage = $("bountyHunterPage");
-const bountyClose = $("closeBountyHunter");
-
 function openBountyHunter() {
-  if (!bountyPage) {
+  const page = $("bountyHunterPage");
+  if (!page) {
     toast("Bounty Hunter page nahi mila.");
     return;
   }
-  bountyPage.classList.remove("hidden");
-  bountyPage.scrollTop = 0;
+  page.classList.remove("hidden");
+  page.scrollTop = 0;
   loadBountyHunter();
-}
-
-if (bountyButton) {
-  bountyButton.addEventListener("click", openBountyHunter);
-}
-
-if (bountyClose) {
-  bountyClose.addEventListener("click", () => {
-    bountyPage?.classList.add("hidden");
-  });
 }
 
 /* LOAD DAILY TASKS */
