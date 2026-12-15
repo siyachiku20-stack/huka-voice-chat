@@ -4163,3 +4163,22 @@ body {
   #giftModal .gift-item-name { font-size: 9px; }
   #giftModal .gift-item-price { font-size: 8px; }
 }
+
+
+/* Large animated gift artwork fallback for devices where WebGL is unavailable */
+#liveGiftScene .huka-live-gift-sprite {
+  width: 280px;
+  height: 220px;
+  flex: 0 0 220px;
+  margin: auto;
+  background-repeat: no-repeat;
+  background-size: 4756px 2104px;
+  image-rendering: auto;
+  filter: drop-shadow(0 12px 24px rgba(255, 72, 210, .55));
+  animation: hukaLiveGiftFloat 1.8s ease-in-out infinite;
+  transform-origin: 50% 60%;
+}
+@keyframes hukaLiveGiftFloat {
+  0%, 100% { transform: translateY(8px) scale(.92) rotate(-3deg); }
+  50% { transform: translateY(-12px) scale(1.08) rotate(3deg); }
+}
