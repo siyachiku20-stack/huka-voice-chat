@@ -4236,11 +4236,11 @@ body {
 
 
 /* HUKA CINEMATIC CRICKET GIFT — full-screen animated scene */
-#liveGiftAnimation:has(.huka-cricket-video) {
+#liveGiftAnimation.huka-cricket-mode {
   padding: 0;
   background: radial-gradient(ellipse at 50% 45%, rgba(19,82,91,.42), rgba(2,5,18,.97) 76%);
 }
-#liveGiftAnimation:has(.huka-cricket-video) .live-gift-card {
+#liveGiftAnimation.huka-cricket-mode .live-gift-card {
   width: 100vw;
   height: 100dvh;
   min-height: 100vh;
@@ -4255,9 +4255,9 @@ body {
   background: radial-gradient(ellipse at 50% 40%, #163d57, #071326 65%, #020611);
   box-shadow: none;
 }
-#liveGiftAnimation:has(.huka-cricket-video) .live-gift-sender,
-#liveGiftAnimation:has(.huka-cricket-video) .live-gift-receiver { display:none !important; }
-#liveGiftAnimation:has(.huka-cricket-video) .live-gift-name {
+#liveGiftAnimation.huka-cricket-mode .live-gift-sender,
+#liveGiftAnimation.huka-cricket-mode .live-gift-receiver { display:none !important; }
+#liveGiftAnimation.huka-cricket-mode .live-gift-name {
   position:absolute; top: max(24px, env(safe-area-inset-top)); left:0; right:0;
   z-index:8; margin:0; font-size:clamp(24px,5vw,42px);
 }
