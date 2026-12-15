@@ -1134,6 +1134,7 @@ $("closeRocketEvent").addEventListener("click", () => {
 });
 
 // ROCKET LEVEL + REWARD SELECTION
+// Har rocket level ka reward alag hai; Top 1/2/3 ke coins bhi alag hain.
 const rocketLevelProgress = { 1: 0, 2: 20, 3: 40, 4: 60, 5: 80 };
 const rocketRewardData = {
   1: { coins: [62500, 42500, 30500], exp: 20000, frame: "Blue Galaxy Frame", entry: "Diamond Entry" },
@@ -1142,62 +1143,103 @@ const rocketRewardData = {
   4: { coins: [350000, 220000, 130000], exp: 150000, frame: "Red Fire Frame", entry: "Fire Entry" },
   5: { coins: [500000, 380000, 240000], exp: 250000, frame: "Royal Purple Frame", entry: "Royal Entry" }
 };
+
 let selectedRocketLevel = 1;
 let selectedRocketRewardTab = "top1";
 
 function renderRocketRewards() {
-  const data = rocketRewardData[selectedRocketLevel];
+  const level = Math.min(5, Math.max(1, Number(selectedRocketLevel) || 1));
+  const data = rocketRewardData[level];
   const content = $("rocketRewardContent");
   if (!content || !data) return;
 
   const rankIndex = { top1: 0, top2: 1, top3: 2 }[selectedRocketRewardTab];
-  let rows = [];
+  let rows;
 
   if (selectedRocketRewardTab === "user") {
-    rows = ["🎁 Participation Reward", "🪙 Random Coins: 100 – 10,000"];
+    rows = [
+      "🎁 Participation Reward",
+      "🪙 Random Coins: 100 – 10,000",
+      "⭐ Top 3 winners ko participation reward nahi milega"
+    ];
   } else {
     const rank = rankIndex + 1;
     rows = [
-      `🏆 Top ${rank} Reward`,
+      `🏆 Rocket Lv.${level} — Top ${rank}`,
       `🪙 Coins: ${data.coins[rankIndex].toLocaleString("en-IN")}`,
       `⭐ EXP: ${data.exp.toLocaleString("en-IN")}`
     ];
-    if (rankIndex < 2) rows.push(`🖼️ Frame: ${data.frame} (1 Day)`);
-    if (rankIndex === 0) rows.push(`✨ Entry Effect: ${data.entry} (1 Day)`);
+
+    if (rankIndex <= 1) {
+      rows.push(`🖼️ Frame: ${data.frame} (1 Day)`);
+    }
+    if (rankIndex === 0) {
+      rows.push(`✨ Entry Effect: ${data.entry} (1 Day)`);
+    }
   }
 
-  content.innerHTML = rows.map(item => `<div>${item}</div>`).join("");
+  content.replaceChildren();
+  rows.forEach(rowText => {
+    const row = document.createElement("div");
+    row.textContent = rowText;
+    content.appendChild(row);
+  });
 }
 
+function selectRocketLevel(level) {
+  selectedRocketLevel = Math.min(5, Math.max(1, Number(level) || 1));
+
+  document.querySelectorAll("[data-rocket-level]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      Number(button.dataset.rocketLevel) === selectedRocketLevel
+    );
+  });
+
+  const progress = rocketLevelProgress[selectedRocketLevel];
+  if ($("rocketSelectedLevel")) {
+    $("rocketSelectedLevel").textContent = "Lv." + selectedRocketLevel;
+  }
+  if ($("rocketProgressFill")) {
+    $("rocketProgressFill").style.height = progress + "%";
+  }
+  if ($("rocketProgressText")) {
+    $("rocketProgressText").textContent = progress + "%";
+  }
+
+  renderRocketRewards();
+}
+
+function selectRocketRewardTab(tab) {
+  if (!["top1", "top2", "top3", "user"].includes(tab)) return;
+
+  selectedRocketRewardTab = tab;
+  document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.rocketRewardTab === selectedRocketRewardTab
+    );
+  });
+
+  renderRocketRewards();
+}
+
+// Click handlers: selecting a level or rank always redraws the reward panel.
 document.querySelectorAll("[data-rocket-level]").forEach(button => {
   button.addEventListener("click", () => {
-    document.querySelectorAll("[data-rocket-level]").forEach(btn => btn.classList.remove("active"));
-    button.classList.add("active");
-
-    selectedRocketLevel = Number(button.dataset.rocketLevel) || 1;
-    const progress = rocketLevelProgress[selectedRocketLevel] ?? 0;
-    $("rocketSelectedLevel").textContent = "Lv." + selectedRocketLevel;
-    $("rocketProgressFill").style.height = progress + "%";
-    $("rocketProgressText").textContent = progress + "%";
-    renderRocketRewards();
+    selectRocketLevel(button.dataset.rocketLevel);
   });
 });
 
 document.querySelectorAll("[data-rocket-reward-tab]").forEach(button => {
   button.addEventListener("click", () => {
-    document.querySelectorAll("[data-rocket-reward-tab]").forEach(btn => btn.classList.remove("active"));
-    button.classList.add("active");
-    selectedRocketRewardTab = button.dataset.rocketRewardTab || "top1";
-    renderRocketRewards();
+    selectRocketRewardTab(button.dataset.rocketRewardTab);
   });
 });
 
-// Keep Top 1 selected when the Rocket Event opens.
-document.querySelectorAll("[data-rocket-reward-tab]").forEach(btn => {
-  btn.classList.toggle("active", btn.dataset.rocketRewardTab === selectedRocketRewardTab);
-});
-
-renderRocketRewards();
+// Initial selection
+selectRocketLevel(1);
+selectRocketRewardTab("top1");
 
 // ROCKET EVENT COUNTDOWN
 let rocketEndTime = Date.now() + (24 * 60 * 60 * 1000);
