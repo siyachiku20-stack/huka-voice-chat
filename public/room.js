@@ -2289,12 +2289,11 @@ socket.on("rocket-launch", data => {
   const level = Number(data?.level) || 1;
   const overlay = document.getElementById("rocketFlightOverlay");
   if (overlay) {
-    overlay.classList.remove("hidden", "fly");
+    overlay.classList.remove("active");
     void overlay.offsetWidth;
-    overlay.classList.add("fly");
+    overlay.classList.add("active");
     setTimeout(() => {
-      overlay.classList.remove("fly");
-      overlay.classList.add("hidden");
+      overlay.classList.remove("active");
     }, 3100);
   }
   toast("🚀 Rocket Lv." + level + " launched!");
