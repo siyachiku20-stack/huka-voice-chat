@@ -3657,3 +3657,21 @@ body.has-custom-room-theme .bottom-toolbar {
 #morePanel.hidden {
   display: none !important;
 }
+
+
+/* FIX: all room popups must cover the full viewport above the bottom toolbar */
+.modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  display: flex;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 15px !important;
+}
+.modal.hidden { display: none !important; }
+.modal .modal-box {
+  width: 100%;
+  max-height: calc(100dvh - 30px) !important;
+  overflow-y: auto !important;
+}
