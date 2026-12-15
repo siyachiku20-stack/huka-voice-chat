@@ -2090,14 +2090,16 @@ function applyRoomTheme(theme) {
   if (!app) return;
 
   if (typeof theme === "string" && theme.startsWith("data:image/")) {
+    app.classList.add("has-custom-room-theme");
     app.style.setProperty(
       "background",
-      `linear-gradient(rgba(3,8,28,.18),rgba(3,8,28,.18)), url("${theme}") center center / contain no-repeat`,
+      `url("${theme}") center center / 100% 100% no-repeat`,
       "important"
     );
     return;
   }
 
+  app.classList.remove("has-custom-room-theme");
   const index = Number(theme);
   if (theme !== "" && theme !== null && theme !== undefined &&
       Number.isInteger(index) && index >= 0 && index < ROOM_PRESET_THEMES.length) {
