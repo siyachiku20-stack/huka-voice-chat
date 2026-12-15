@@ -1186,7 +1186,7 @@ const GIFT_SPRITE_POSITIONS = (() => {
     const col = slot % 5;
     if (!positions[name]) {
       positions[name] = {
-        x: 26 + panel * 395 + col * 71,
+        x: 25 + panel * 395 + col * 71,
         y: 25 + row * 69
       };
     }
@@ -1239,7 +1239,7 @@ function renderGiftList() {
       icon.style.backgroundImage =
         'url("/assets/gifts/Analysis%20output%201.png")';
       icon.style.backgroundPosition =
-        `-${spritePosition.x + 3}px -${spritePosition.y + 3}px`;
+        `-${spritePosition.x}px -${spritePosition.y}px`;
     } else {
       icon.textContent = gift.icon || "🎁";
     }
