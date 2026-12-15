@@ -3569,3 +3569,9 @@ socket.on("room-trophy-update", data => {
   width: 25% !important;
   max-width: 70px !important;
 }
+
+
+/* ROOM THEME VISIBILITY FIX */
+.room-app { background-repeat: no-repeat; background-position: center; background-size: cover; }
+.room-app::before { z-index: 0; }
+.room-app > * { position: relative; z-index: 1; }
