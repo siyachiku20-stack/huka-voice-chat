@@ -1477,25 +1477,9 @@ function showLiveGiftAnimation(event) {
   const giftName = event.giftName || event.gift || "Special Gift";
   const sceneName = String(event.animation || "sparkle").toLowerCase();
 
-  const scenes = {
-    cricket: ["🏃‍♂️", "🏏", "🔴", "SIX!"],
-    car: ["🚘", "💨", "✨", "LUXURY RIDE"],
-    air: ["✈️", "☁️", "🌟", "TAKE OFF"],
-    birthday: ["🎂", "🎉", "🎊", "HAPPY BIRTHDAY"],
-    money: ["💰", "🪙", "💸", "LUCKY REWARD"],
-    royal: ["👑", "🦁", "✨", "ROYAL ENTRY"],
-    party: ["🎸", "🥁", "🎤", "PARTY TIME"],
-    india: ["🇮🇳", "✨", "🏆", "INDIA PRIDE"],
-    fantasy: ["🐉", "🌊", "✨", "MAGICAL WORLD"],
-    love: ["💖", "🌹", "💕", "MADE WITH LOVE"],
-    sparkle: ["✨", "💫", "🌟", "SPECIAL GIFT"]
-  };
-  const sceneItems = scenes[sceneName] || scenes.sparkle;
-
   if (card) {
     card.className = "live-gift-card";
     card.classList.add("huka-scene-" + sceneName);
-    void card.offsetWidth;
   }
   if (sender) sender.textContent = (event.senderName || event.from || "Someone") + " sent a gift";
   if (name) name.textContent = giftName;
@@ -1503,31 +1487,33 @@ function showLiveGiftAnimation(event) {
     receiver.textContent = "To: " + (event.receiverName || event.to || "Room") +
       (event.luckyCoinsReward ? " · +" + Number(event.luckyCoinsReward).toLocaleString("en-IN") + " Lucky Coins" : "");
   }
+
+  // Render a real WebGL/Three.js model. Keep a graceful fallback if WebGL is unavailable.
+  const rendered3D = window.HukaGift3D?.render(event);
   if (icon) {
     icon.replaceChildren();
-    const giftIcon = document.createElement("span");
-    giftIcon.className = "live-gift-main-icon";
-    giftIcon.textContent = event.giftIcon || "🎁";
-    icon.appendChild(giftIcon);
+    if (!rendered3D) {
+      const giftIcon = document.createElement("span");
+      giftIcon.className = "live-gift-main-icon";
+      giftIcon.textContent = event.giftIcon || "🎁";
+      icon.appendChild(giftIcon);
+    }
   }
-  if (scene) {
+  if (scene && !rendered3D) {
     scene.replaceChildren();
     scene.className = "live-gift-scene scene-" + sceneName;
-    sceneItems.slice(0, 3).forEach((symbol, index) => {
-      const item = document.createElement("span");
-      item.className = "live-gift-scene-item scene-item-" + (index + 1);
-      item.textContent = symbol;
-      scene.appendChild(item);
-    });
-    const label = document.createElement("strong");
-    label.className = "live-gift-scene-label";
-    label.textContent = sceneItems[3];
-    scene.appendChild(label);
+    const fallback = document.createElement("span");
+    fallback.className = "live-gift-scene-item scene-item-2";
+    fallback.textContent = event.giftIcon || "🎁";
+    scene.appendChild(fallback);
   }
 
   container.classList.remove("hidden");
   if (liveGiftTimer) clearTimeout(liveGiftTimer);
-  liveGiftTimer = setTimeout(() => container.classList.add("hidden"), 6500);
+  liveGiftTimer = setTimeout(() => {
+    container.classList.add("hidden");
+    window.HukaGift3D?.stop();
+  }, 6500);
 }
 
 function showSVIPGiftEffect(event, level) {
