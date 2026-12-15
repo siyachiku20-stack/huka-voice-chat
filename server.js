@@ -5024,7 +5024,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
     }
     const theme = String(data?.theme ?? "");
     const isPreset = /^(?:[0-9])$/.test(theme);
-    const isImage = /^data:image\\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(theme);
+    const imagePayload = theme.split(",")[1] || "";
+    const isImage = ["png", "jpeg", "jpg", "webp", "gif"].some(type => theme.startsWith("data:image/" + type + ";base64,")) && /^[A-Za-z0-9+/=]+$/.test(imagePayload);
     if (!isPreset && !isImage) {
       return reply(callback, { ok: false, message: "Invalid room theme." });
     }
