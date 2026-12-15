@@ -2865,20 +2865,33 @@ socket.on("room-trophy-update", data => {
     Number(data?.score || 0).toLocaleString("en-IN");
 });
 
-/* BOUNTY HUNTER ICON */
+/* TROPHY AND BOUNTY HUNTER SIDE-BY-SIDE */
+.room-top-rights-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding-right: 15px;
+}
+.room-top-rights-row .huka-trophy-box {
+    margin: 10px 0 12px 15px;
+}
 .owner-side-boxes {
-    position: fixed;
-    right: 18px;
-    top: 200px;
+    position: static;
+    display: flex;
+    align-items: center;
     z-index: 9999;
 }
-
 .owner-side-box {
     width: 42px;
     height: 48px;
     background: transparent;
     border: none;
     padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
 }
 
 .owner-side-box img {
