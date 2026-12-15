@@ -1155,45 +1155,56 @@ function renderRocketRewards() {
 
   content.replaceChildren();
 
+  const compactRewardNumber = value => {
+    const number = Number(value) || 0;
+    if (number >= 1000000) return (number / 1000000).toString().replace(/\\.0$/, "") + "M";
+    if (number >= 1000) return (number / 1000).toString().replace(/\\.0$/, "") + "K";
+    return String(number);
+  };
+
   let rewards = [];
 
   if (selectedRocketRewardTab === "user") {
-    rewards = [
-      { icon: "🎁", title: "Participation", value: "Reward" },
-      { icon: "🪙", title: "Random Coins", value: "100 – 10,000" }
-    ];
     content.classList.add("rocket-user-reward-view");
+    rewards = [
+      { icon: "⭐", title: "Participation", value: "100 – 10K Coins" }
+    ];
   } else {
     content.classList.remove("rocket-user-reward-view");
     const rankIndex = { top1: 0, top2: 1, top3: 2 }[selectedRocketRewardTab];
-    const rank = rankIndex + 1;
+    if (rankIndex === undefined) return;
 
+    // Screenshot order: Coins, Entry, Frame, EXP.
     rewards.push({
       icon: "🪙",
       title: "Coins",
-      value: data.coins[rankIndex].toLocaleString("en-IN")
-    });
-    rewards.push({
-      icon: "⭐",
-      title: "EXP",
-      value: data.exp.toLocaleString("en-IN")
+      value: compactRewardNumber(data.coins[rankIndex])
     });
 
-    if (rankIndex <= 1) {
-      rewards.push({
-        icon: "🖼️",
-        title: "Frame",
-        value: data.frame + " · 1 Day"
-      });
-    }
     if (rankIndex === 0) {
       rewards.push({
         icon: "✨",
-        title: "Entry Effect",
-        value: data.entry + " · 1 Day"
+        title: "Entry",
+        value: data.entry + " · x1 day"
       });
     }
+
+    if (rankIndex <= 1) {
+      rewards.push({
+        icon: "💠",
+        title: "Frame",
+        value: data.frame + " · x1 day"
+      });
+    }
+
+    rewards.push({
+      icon: "⭐",
+      title: "EXP",
+      value: compactRewardNumber(data.exp)
+    });
   }
+
+  content.style.gridTemplateColumns = `repeat(${rewards.length}, minmax(0, 1fr))`;
 
   rewards.forEach(reward => {
     const card = document.createElement("div");
