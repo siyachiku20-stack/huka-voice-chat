@@ -1643,6 +1643,10 @@ function playNextLiveGiftAnimation() {
       (event.luckyCoinsReward ? " · +" + Number(event.luckyCoinsReward).toLocaleString("en-IN") + " Lucky Coins" : "");
   }
 
+  // Reveal the stage before creating WebGL so it receives the real screen size.
+  container.classList.remove("hidden");
+  void container.offsetHeight;
+
   // Render the gift's animated 3D model, with a lightweight icon fallback.
   const rendered3D = window.HukaGift3D?.render(event);
   if (icon) {
@@ -1663,7 +1667,6 @@ function playNextLiveGiftAnimation() {
     scene.appendChild(fallback);
   }
 
-  container.classList.remove("hidden");
   if (liveGiftTimer) clearTimeout(liveGiftTimer);
   liveGiftTimer = setTimeout(() => {
     container.classList.add("hidden");
@@ -2616,10 +2619,7 @@ socket.on("emoji-event", data => {
 });
 
 socket.on("gift-event", event => {
-  // Purani gift notification
-  showGiftNotification(event);
-
-  // Live gift animation
+  // Show the full-screen live gift presentation (not the old emoji-only toast).
   showLiveGiftAnimation(event);
 });
 
