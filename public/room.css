@@ -3338,3 +3338,54 @@ socket.on("room-trophy-update", data => {
   border-radius: 12px;
   box-shadow: 0 0 15px #39dfff;
 }
+
+
+/* ROOM-WIDE ROCKET FLIGHT ANIMATION */
+.rocket-flight-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  pointer-events: none;
+  overflow: hidden;
+  display: none;
+}
+.rocket-flight-overlay.active { display: block; }
+.rocket-flight-ship {
+  position: absolute;
+  width: clamp(105px, 27vw, 190px);
+  height: auto;
+  object-fit: contain;
+  left: 50%;
+  bottom: -35%;
+  transform: translateX(-50%) rotate(0deg);
+  filter: drop-shadow(0 0 16px rgba(53, 220, 255, .8));
+}
+.rocket-flight-overlay.active .rocket-flight-ship {
+  animation: hukaRocketFly 3s cubic-bezier(.25,.65,.35,1) forwards;
+}
+.rocket-flight-label {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(16px, 4vw, 24px);
+  text-shadow: 0 0 10px #00cfff, 0 0 20px #a400ff;
+  white-space: nowrap;
+  opacity: 0;
+}
+.rocket-flight-overlay.active .rocket-flight-label {
+  animation: hukaRocketLabel 3s ease forwards;
+}
+@keyframes hukaRocketFly {
+  0% { bottom: -35%; transform: translateX(-50%) scale(.72); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { bottom: 125%; transform: translateX(-50%) scale(1.08); opacity: 0; }
+}
+@keyframes hukaRocketLabel {
+  0%, 12% { opacity: 0; }
+  25%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
