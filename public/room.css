@@ -3352,7 +3352,7 @@ socket.on("room-trophy-update", data => {
 .rocket-flight-overlay.active { display: block; }
 .rocket-flight-ship {
   position: absolute;
-  width: clamp(170px, 42vw, 290px);
+  width: clamp(210px, 52vw, 360px);
   height: auto;
   object-fit: contain;
   left: 50%;
