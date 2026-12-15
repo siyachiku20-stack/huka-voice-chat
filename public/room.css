@@ -3594,3 +3594,41 @@ socket.on("room-trophy-update", data => {
   opacity: 0 !important;
   display: none !important;
 }
+
+
+/* CUSTOM ROOM PHOTO: FULL PHONE SCREEN BACKGROUND */
+body.has-custom-room-theme {
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
+}
+body.has-custom-room-theme::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--room-theme-image);
+  background-position: center center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+body.has-custom-room-theme .room-app {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+body.has-custom-room-theme .room-app::before {
+  display: none !important;
+  opacity: 0 !important;
+}
+body.has-custom-room-theme .room-header {
+  background: rgba(5, 20, 55, .18) !important;
+}
+body.has-custom-room-theme .chat-section {
+  background: rgba(3, 17, 45, .24) !important;
+}
+body.has-custom-room-theme .bottom-toolbar {
+  background: rgba(6, 20, 46, .22) !important;
+  box-shadow: none !important;
+}
