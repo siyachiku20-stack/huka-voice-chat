@@ -1135,56 +1135,42 @@ function renderGiftList() {
 
 /* ---------- OPEN GIFT PANEL ---------- */
 
-// Reliable toolbar and overlay controls (delegated so taps on icons/images also work).
-document.addEventListener("click", event => {
-  const bountyTrigger = event.target.closest("#bountyHunterButton");
-  if (bountyTrigger) {
-    event.preventDefault();
-    openBountyHunter();
-    return;
+/* ROOM OVERLAY BUTTONS */
+function openBountyHunter() {
+  const page = $("bountyHunterPage");
+  if (!page) return toast("Bounty Hunter page nahi mila.");
+  page.classList.remove("hidden");
+  page.scrollTop = 0;
+  loadBountyHunter().catch(error => {
+    console.error("Bounty Hunter load:", error);
+    toast("Tasks load nahi ho paaye. Dobara try karo.");
+  });
+}
+function closeBountyHunter() {
+  $("bountyHunterPage")?.classList.add("hidden");
+}
+function openGiftPanel() {
+  selectedGift = "";
+  selectedGiftCategory = "All";
+  if ($("giftCoins")) $("giftCoins").textContent = currentCoins;
+  closeMemberProfile();
+  showModal("giftModal");
+  if (!giftPrices.length) loadGifts();
+  else {
+    renderGiftCategories();
+    renderGiftList();
   }
-
-  if (event.target.closest("#closeBountyHunter")) {
-    $("bountyHunterPage")?.classList.add("hidden");
-    return;
-  }
-
-  if (event.target.closest("#giftButton")) {
-    event.preventDefault();
-    selectedGift = "";
-    selectedGiftCategory = "All";
-
-    if ($("giftCoins")) $("giftCoins").textContent = currentCoins;
-
-    closeMemberProfile();
-    showModal("giftModal");
-
-    if (!giftPrices.length) {
-      loadGifts();
-    } else {
-      renderGiftCategories();
-      renderGiftList();
-    }
-    return;
-  }
-
-  if (event.target.closest("#rocketEventButton")) {
-    event.preventDefault();
-    const popup = $("rocketEventPopup");
-    if (popup) {
-      popup.classList.remove("hidden");
-      popup.scrollTop = 0;
-      renderRocketRewards();
-    } else {
-      toast("Rocket Event popup nahi mila.");
-    }
-    return;
-  }
-
-  if (event.target.closest("#closeRocketEvent")) {
-    $("rocketEventPopup")?.classList.add("hidden");
-  }
-});
+}
+function openRocketEvent() {
+  const popup = $("rocketEventPopup");
+  if (!popup) return toast("Rocket Event popup nahi mila.");
+  popup.classList.remove("hidden");
+  popup.scrollTop = 0;
+  renderRocketRewards();
+}
+function closeRocketEvent() {
+  $("rocketEventPopup")?.classList.add("hidden");
+}
 
 // ROCKET LEVEL + REWARD SELECTION
 // Har rocket level ka reward alag hai; Top 1/2/3 ke coins bhi alag hain.
