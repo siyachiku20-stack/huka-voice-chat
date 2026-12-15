@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#061b48">
   <title>Huka Voice Room</title>
-  <link rel="stylesheet" href="room.css?v=roomthemes12">
+  <link rel="stylesheet" href="room.css?v=roomthemes13">
 </head>
 
 <body>
@@ -45,7 +45,7 @@
   </div>
 
   <div class="owner-side-boxes">
-    <div class="owner-side-box" id="bountyHunterButton">
+    <button type="button" class="owner-side-box" id="bountyHunterButton" onclick="openBountyHunter()" aria-label="Open Bounty Hunter">
       <img src="/assets/bounty-hunter.png" alt="Bounty Hunter">
     </div>
   </div>
@@ -162,9 +162,9 @@
 
     <button id="moreButton" title="More">▦</button>
 
-    <button id="giftButton" class="gift-button" title="Gifts">🎁</button>
+    <button id="giftButton" class="gift-button" type="button" title="Gifts" onclick="openGiftPanel()">🎁</button>
     
-    <button id="rocketEventButton" class="rocket-event-button" type="button" title="Rocket Event">
+    <button id="rocketEventButton" class="rocket-event-button" type="button" title="Rocket Event" onclick="openRocketEvent()">
       <img src="/assets/rocket-event-original-crop.png" alt="Rocket Event">
     </button>
     
@@ -390,7 +390,7 @@
 <div id="bountyHunterPage" class="bounty-hunter-page hidden">
 
   <div class="bounty-header">
-    <button id="closeBountyHunter">‹</button>
+    <button type="button" id="closeBountyHunter" onclick="closeBountyHunter()">‹</button>
     <h2>🏹 Bounty Hunter</h2>
     <span></span>
   </div>
@@ -425,7 +425,7 @@
   >
 
   <!-- CLOSE -->
-  <button id="closeRocketEvent" class="rocket-close-hit"></button>
+  <button type="button" id="closeRocketEvent" class="rocket-close-hit" onclick="closeRocketEvent()"></button>
 
   <!-- LEVEL BUTTONS -->
   <div class="rocket-level-hitboxes">
