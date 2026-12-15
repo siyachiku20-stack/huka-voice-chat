@@ -3525,3 +3525,23 @@ socket.on("room-trophy-update", data => {
   height: clamp(42px, 12vw, 60px) !important;
 }
 #roomStatus { display: none !important; }
+
+
+/* SEATS BEGIN UNDER TROPHY; WELCOME DESCRIPTION REMOVED */
+.huka-trophy-box {
+  margin-bottom: 8px !important;
+}
+.vip-seats {
+  display: grid !important;
+  width: 100% !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  padding: 0 15px !important;
+  margin: 0 !important;
+  gap: 18px 8px !important;
+}
+.vip-seats > .seat-card:first-child {
+  grid-column: 1 / -1 !important;
+  justify-self: center !important;
+  width: 25% !important;
+  max-width: 70px !important;
+}
