@@ -2865,11 +2865,11 @@ socket.on("room-trophy-update", data => {
     Number(data?.score || 0).toLocaleString("en-IN");
 });
 
-/* TROPHY LEFT; BOUNTY HUNTER FIXED TO FAR RIGHT ON SAME ROW */
+/* BOUNTY HUNTER UNDER ROOM HEADER ACTIONS (RIGHT SIDE) */
 .room-top-rights-row {
     position: relative;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     width: 100%;
     min-height: 60px;
     padding: 0;
@@ -2881,8 +2881,7 @@ socket.on("room-trophy-update", data => {
 .room-top-rights-row .owner-side-boxes {
     position: absolute;
     right: 15px;
-    top: 50%;
-    transform: translateY(-50%);
+    top: -8px;
     display: flex;
     align-items: center;
     z-index: 99999;
