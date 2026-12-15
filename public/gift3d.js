@@ -150,13 +150,15 @@
     try {
       renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
-      renderer.setSize(Math.max(280,host.clientWidth||320),180,false);
+      const stageWidth = Math.max(280, host.clientWidth || window.innerWidth || 320);
+      const stageHeight = Math.max(300, host.clientHeight || Math.round(window.innerHeight * 0.58));
+      renderer.setSize(stageWidth, stageHeight, false);
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.domElement.className="huka-3d-canvas";
       host.replaceChildren(renderer.domElement);
       scene=new THREE.Scene();
-      camera=new THREE.PerspectiveCamera(36, (host.clientWidth||320)/180,.1,100);
-      camera.position.set(0,2.3,6.6);camera.lookAt(0,.1,0);
+      camera=new THREE.PerspectiveCamera(34, stageWidth/stageHeight, .1, 100);
+      camera.position.set(0,2.0,6.1);camera.lookAt(0,.05,0);
       scene.add(new THREE.HemisphereLight(0xffffff,0x41205c,2));
       const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,5);scene.add(key);
       const rim=new THREE.PointLight(0xff55cf,2,10);rim.position.set(-3,2,2);scene.add(rim);
@@ -177,16 +179,20 @@
     else if(/helicopter/i.test(name)) mainModel=makeHelicopter();
     else if(/rolls|car|garage/i.test(name)) mainModel=makeCar(/royal/i.test(name));
     else mainModel=makeThemedGift(name,event.giftIcon||"🎁",seed);
-    mainModel.scale.setScalar(/cricket/i.test(name)?1.05:1.15);
-    mainModel.position.y=.05;
+    const targetScale = /cricket/i.test(name) ? 1.18 : 1.3;
+    mainModel.scale.setScalar(.02);
+    mainModel.position.y=-.12;
     mainModel.rotation.y=-.25;
     clock.start=performance.now();active=true;
     if(frame)cancelAnimationFrame(frame);
     const animate=now=>{
       if(!active||!renderer)return;
       const t=(now-clock.start)/1000;
+      const intro = Math.min(1, t / .85);
+      const eased = 1 - Math.pow(1 - intro, 3);
+      mainModel.scale.setScalar(targetScale * eased);
       mainModel.rotation.y=-.25+Math.sin(t*1.3)*.22;
-      mainModel.position.y=.05+Math.sin(t*2.2)*.12;
+      mainModel.position.y=-.12+eased*.17+Math.sin(t*2.2)*.09;
       mainModel.traverse(o=>{
         if(o.name==="carWheel")o.rotation.x=t*4;
         if(o.name==="heliRotor"||o.name==="tailRotor")o.rotation.y=t*18;
@@ -201,6 +207,6 @@
     return true;
   }
   function stop(){active=false;if(frame)cancelAnimationFrame(frame);}
-  window.addEventListener("resize",()=>{if(!renderer||!camera)return;const host=$("liveGiftScene");const w=Math.max(280,host?.clientWidth||320);renderer.setSize(w,180,false);camera.aspect=w/180;camera.updateProjectionMatrix();});
+  window.addEventListener("resize",()=>{if(!renderer||!camera)return;const host=$("liveGiftScene");const w=Math.max(280,host?.clientWidth||320);const h=Math.max(300,host?.clientHeight||Math.round(window.innerHeight*.58));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();});
   window.HukaGift3D={render,stop};
 })();
