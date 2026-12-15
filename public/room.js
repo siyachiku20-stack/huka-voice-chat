@@ -1599,10 +1599,29 @@ function showGiftNotification(event) {
 ================================== */
 
 let liveGiftTimer = null;
+const liveGiftQueue = [];
+let liveGiftPlaying = false;
 
 function showLiveGiftAnimation(event) {
+  if (!event || !document.getElementById("liveGiftAnimation")) return;
+
+  // Keep incoming gifts in order so quick sends do not replace each other's animation.
+  if (liveGiftQueue.length >= 20) liveGiftQueue.shift();
+  liveGiftQueue.push({ ...event });
+
+  if (!liveGiftPlaying) playNextLiveGiftAnimation();
+}
+
+function playNextLiveGiftAnimation() {
   const container = document.getElementById("liveGiftAnimation");
-  if (!container || !event) return;
+  const event = liveGiftQueue.shift();
+
+  if (!container || !event) {
+    liveGiftPlaying = false;
+    return;
+  }
+
+  liveGiftPlaying = true;
 
   const sender = document.getElementById("liveGiftSender");
   const icon = document.getElementById("liveGiftIcon");
@@ -1611,11 +1630,11 @@ function showLiveGiftAnimation(event) {
   const scene = document.getElementById("liveGiftScene");
   const card = container.querySelector(".live-gift-card");
   const giftName = event.giftName || event.gift || "Special Gift";
-  const sceneName = String(event.animation || "sparkle").toLowerCase();
+  const sceneName = String(event.animation || "sparkle").toLowerCase().replace(/[^a-z0-9_-]/g, "");
 
   if (card) {
     card.className = "live-gift-card";
-    card.classList.add("huka-scene-" + sceneName);
+    if (sceneName) card.classList.add("huka-scene-" + sceneName);
   }
   if (sender) sender.textContent = (event.senderName || event.from || "Someone") + " sent a gift";
   if (name) name.textContent = giftName;
@@ -1624,7 +1643,7 @@ function showLiveGiftAnimation(event) {
       (event.luckyCoinsReward ? " · +" + Number(event.luckyCoinsReward).toLocaleString("en-IN") + " Lucky Coins" : "");
   }
 
-  // Render a real WebGL/Three.js model. Keep a graceful fallback if WebGL is unavailable.
+  // Render the gift's animated 3D model, with a lightweight icon fallback.
   const rendered3D = window.HukaGift3D?.render(event);
   if (icon) {
     icon.replaceChildren();
@@ -1637,7 +1656,7 @@ function showLiveGiftAnimation(event) {
   }
   if (scene && !rendered3D) {
     scene.replaceChildren();
-    scene.className = "live-gift-scene scene-" + sceneName;
+    scene.className = "live-gift-scene scene-" + (sceneName || "sparkle");
     const fallback = document.createElement("span");
     fallback.className = "live-gift-scene-item scene-item-2";
     fallback.textContent = event.giftIcon || "🎁";
@@ -1649,6 +1668,11 @@ function showLiveGiftAnimation(event) {
   liveGiftTimer = setTimeout(() => {
     container.classList.add("hidden");
     window.HukaGift3D?.stop();
+    liveGiftPlaying = false;
+
+    if (liveGiftQueue.length) {
+      setTimeout(playNextLiveGiftAnimation, 250);
+    }
   }, 6500);
 }
 
