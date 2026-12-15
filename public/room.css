@@ -4119,13 +4119,21 @@ body {
 }
 #giftModal .gift-item-icon {
   width: 100%;
-  height: 58px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 34px;
   line-height: 1;
   overflow: hidden;
+}
+#giftModal .gift-item-icon.gift-sprite {
+  width: 58px;
+  height: 42px;
+  margin: 0 auto;
+  flex: 0 0 42px;
+  background-repeat: no-repeat;
+  background-size: 1189px 526px;
 }
 #giftModal .gift-item-icon img {
   width: 100%;
