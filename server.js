@@ -833,7 +833,8 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
       savedRoom.rocketRanking || []
     ),
     rocketPoints: Number(savedRoom.rocketPoints) || 0,
-    rocketLaunchedLevel: Number(savedRoom.rocketLaunchedLevel) || 0 
+    rocketLaunchedLevel: Number(savedRoom.rocketLaunchedLevel) || 0,
+    rocketRewardedLevels: new Set(savedRoom.rocketRewardedLevels || [])
   });
 }
 
@@ -1825,6 +1826,62 @@ function getRocketRanking(room) {
     .sort((a, b) => b.points - a.points)
     .slice(0, 20);
 }
+// PAY ROCKET REWARDS ONCE PER LEVEL USING THE LAUNCH-TIME SNAPSHOT
+function scheduleRocketRewards(room, level) {
+  room.rocketRewardedLevels ||= new Set();
+  if (room.rocketRewardedLevels.has(level)) return;
+
+  const rankingSnapshot = getRocketRanking(room).slice(0, 3);
+  const topIds = new Set(rankingSnapshot.map(item => String(item.userId)));
+  const participantIds = [...new Set(
+    getMembers(room).map(member => String(member.userId || member.id))
+  )];
+  const topAmounts = [62500, 42500, 30500];
+  const rewards = [];
+
+  rankingSnapshot.forEach((winner, index) => {
+    const userId = String(winner.userId);
+    if (db.profiles[userId]) rewards.push({
+      userId, name: winner.name || "User",
+      amount: topAmounts[index], rank: index + 1
+    });
+  });
+
+  participantIds.forEach(userId => {
+    if (topIds.has(userId) || !db.profiles[userId]) return;
+    rewards.push({
+      userId,
+      name: db.profiles[userId].name || "User",
+      amount: Math.floor(Math.random() * 9901) + 100,
+      rank: 0
+    });
+  });
+
+  room.rocketRewardedLevels.add(level);
+  updateRoom(room);
+
+  setTimeout(() => {
+    const paid = [];
+    rewards.forEach(reward => {
+      const profile = db.profiles[reward.userId];
+      if (!profile) return;
+      profile.coins = (Number(profile.coins) || 0) + reward.amount;
+      addWalletHistory(profile, "rocket_reward", reward.amount,
+        reward.rank ? `Rocket Lv.${level} Top ${reward.rank} reward` : `Rocket Lv.${level} participation reward`);
+      for (const [socketId, onlineUser] of online.entries()) {
+        if (String(onlineUser.id) === reward.userId) {
+          io.to(socketId).emit("profile-update", {
+            id: reward.userId, coins: profile.coins, level: profile.level
+          });
+        }
+      }
+      paid.push({ userId: reward.userId, name: reward.name, amount: reward.amount, rank: reward.rank });
+    });
+    saveDB();
+    io.to(room.id).emit("rocket-rewards", { level, rewards: paid });
+  }, 3000);
+}
+
 
 function getRoomList() {
   return [...rooms.values()].map(room => ({
@@ -1869,6 +1926,7 @@ function updateRoom(room) {
     rocketRanking: [...room.rocketRanking],
     rocketPoints: Number(room.rocketPoints) || 0,
     rocketLaunchedLevel: Number(room.rocketLaunchedLevel) || 0,
+    rocketRewardedLevels: [...(room.rocketRewardedLevels || new Set())],
      
     settings: room.settings,
     createdAt: room.createdAt
@@ -3234,6 +3292,7 @@ socket.on("create-room", (data, callback) => {
     rocketRanking: new Map(),
     rocketPoints: 0, 
     rocketLaunchedLevel: 0,
+    rocketRewardedLevels: new Set(),
      
     settings: {
       locked: false,
@@ -3264,6 +3323,7 @@ socket.on("create-room", (data, callback) => {
     rocketRanking: [],
     rocketPoints: 0,
     rocketLaunchedLevel: 0,
+    rocketRewardedLevels: [],
      
     settings: room.settings,
     createdAt: room.createdAt
@@ -4148,14 +4208,14 @@ room.rocketRanking.set(rankingId, rocketUser);
 room.rocketPoints = (Number(room.rocketPoints) || 0) + totalCost;
 const rocketLevels = [100000, 170000, 250000, 400000, 700000];
 const reachedLevel = rocketLevels.filter(limit => room.rocketPoints >= limit).length;
+const previousLevel = Number(room.rocketLaunchedLevel) || 0;
 
-if (reachedLevel > (Number(room.rocketLaunchedLevel) || 0)) {
+if (reachedLevel > previousLevel) {
+  for (let level = previousLevel + 1; level <= reachedLevel; level++) {
+    io.to(room.id).emit("rocket-launch", { level, points: room.rocketPoints });
+    scheduleRocketRewards(room, level);
+  }
   room.rocketLaunchedLevel = reachedLevel;
-   
-  io.to(room.id).emit("rocket-launch", {
-    level: reachedLevel,
-    points: room.rocketPoints
-  });
 }
      
 // ROOM TROPHY SCORE
@@ -4175,6 +4235,7 @@ if (db.rooms[room.id]) {
   db.rooms[room.id].rocketRanking = [...room.rocketRanking];
   db.rooms[room.id].rocketPoints = room.rocketPoints;
   db.rooms[room.id].rocketLaunchedLevel = room.rocketLaunchedLevel;
+  db.rooms[room.id].rocketRewardedLevels = [...(room.rocketRewardedLevels || new Set())];
 }
 
 saveDB();
