@@ -40,6 +40,9 @@ let micEnabled = false;
 let speakerEnabled = true;
 
 let giftPrices = {};
+let roomMusicPlaylist = [];
+let roomMusicState = { status: "stopped", songId: "", currentTime: 0 };
+let roomMusicSource = "";
 
 const peerConnections = new Map();
 const remoteAudioElements = new Map();
@@ -186,6 +189,8 @@ function joinRoom() {
     currentSeats = response.seats || [];
     currentMembers = response.members || [];
     currentSettings = response.settings || {};
+    roomMusicPlaylist = response.musicPlaylist || [];
+    roomMusicState = response.musicState || { status: "stopped", songId: "", currentTime: 0 };
 
     $("roomName").textContent =
       currentRoom.name || "Huka Room";
@@ -1910,6 +1915,13 @@ $("moreButton").addEventListener("click", () => {
   $("emojiPanel").classList.add("hidden");
 });
 
+$("roomMusicButton").addEventListener("click", () => {
+  $("morePanel").classList.add("hidden");
+  showModal("musicModal");
+  renderRoomMusicPlaylist();
+  applyRoomMusicState(roomMusicState);
+});
+
 $("membersButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
 
@@ -3289,3 +3301,196 @@ function updateRocketProgress(data) {
   if (fill) fill.style.height = percent + "%";
   if (text) text.textContent = Math.floor(percent) + "%";
 }
+
+
+/* ==========================================
+   ROOM MUSIC PLAYER
+========================================== */
+
+function canControlRoomMusic() {
+  if (!currentRoom) return false;
+  if (String(currentRoom.ownerId) === String(userId)) return true;
+  const me = (currentMembers || []).find(member => String(member.id) === String(userId));
+  return Boolean(me && (me.isOwner || me.isAdmin));
+}
+
+function renderRoomMusicPlaylist() {
+  const list = $("roomMusicPlaylist");
+  const adminControls = $("roomMusicAdminControls");
+  if (!list) return;
+
+  const allowed = canControlRoomMusic();
+  if (adminControls) adminControls.classList.toggle("hidden", !allowed);
+  list.innerHTML = "";
+
+  if (!roomMusicPlaylist.length) {
+    list.textContent = "No songs added yet.";
+    return;
+  }
+
+  roomMusicPlaylist.forEach(song => {
+    const row = document.createElement("div");
+    row.className = "room-music-song" +
+      (roomMusicState.songId === song.id && roomMusicState.status !== "stopped" ? " active" : "");
+
+    const info = document.createElement("div");
+    info.className = "room-music-song-info";
+    const title = document.createElement("b");
+    title.textContent = song.name || "Room Song";
+    const added = document.createElement("small");
+    added.textContent = "Added by " + (song.addedByName || "Room Admin");
+    info.append(title, added);
+    row.appendChild(info);
+
+    if (allowed) {
+      const play = document.createElement("button");
+      play.type = "button";
+      play.textContent = roomMusicState.songId === song.id && roomMusicState.status === "playing" ? "Playing" : "▶ Play";
+      play.disabled = roomMusicState.songId === song.id && roomMusicState.status === "playing";
+      play.addEventListener("click", async () => {
+        const result = await emitWithReply("room-music-play", { songId: song.id });
+        if (!result.ok) toast(result.message || "Music start nahi hua.");
+      });
+      row.appendChild(play);
+    } else if (roomMusicState.songId === song.id && roomMusicState.status === "playing") {
+      const now = document.createElement("small");
+      now.textContent = "▶ Now Playing";
+      row.appendChild(now);
+    }
+    list.appendChild(row);
+  });
+}
+
+async function uploadRoomMusic() {
+  if (!canControlRoomMusic()) {
+    toast("Only Room Owner/Admin can upload music.");
+    return;
+  }
+  const input = $("roomMusicFile");
+  const file = input?.files?.[0];
+  if (!file) return toast("Pehle offline song select karo.");
+  if (file.size > 15 * 1024 * 1024) return toast("Song 15 MB se chhota hona chahiye.");
+
+  const extension = (file.name.split(".").pop() || "").toLowerCase();
+  const mimeFallback = {
+    mp3:"audio/mpeg", m4a:"audio/mp4", aac:"audio/aac",
+    wav:"audio/wav", ogg:"audio/ogg", webm:"audio/webm"
+  };
+  const mime = file.type || mimeFallback[extension];
+  if (!mime) return toast("MP3, M4A, AAC, WAV, OGG ya WEBM song select karo.");
+
+  const button = $("uploadRoomMusicButton");
+  button.disabled = true;
+  button.textContent = "Uploading...";
+  try {
+    const response = await fetch("/api/room-music/upload", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "X-Audio-Type": mime,
+        "X-Room-Id": roomId,
+        "X-Socket-Id": socket.id,
+        "X-Song-Name": encodeURIComponent(file.name.replace(/\.[^.]+$/, ""))
+      },
+      body: file
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      toast(result.message || "Song upload nahi hua.");
+      return;
+    }
+    input.value = "";
+    toast("🎵 Song room playlist mein add ho gaya.");
+  } catch (error) {
+    console.error("Room music upload:", error);
+    toast("Upload failed. Dobara try karo.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "＋ Upload Song";
+  }
+}
+
+function applyRoomMusicState(state) {
+  if (!state) return;
+  roomMusicState = state;
+  const audio = $("roomMusicAudio");
+  const status = $("roomMusicStatus");
+  const enable = $("enableRoomMusicButton");
+  if (!audio || !status) return;
+
+  const song = roomMusicPlaylist.find(item => item.id === state.songId);
+  if (state.status === "stopped" || !song) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    roomMusicSource = "";
+    status.textContent = "No music playing";
+    enable?.classList.add("hidden");
+    renderRoomMusicPlaylist();
+    return;
+  }
+
+  status.textContent = (state.status === "playing" ? "🎶 Now Playing: " : "⏸ Paused: ") + (song.name || "Room Song");
+  const sourceChanged = roomMusicSource !== song.url;
+  if (sourceChanged) {
+    roomMusicSource = song.url;
+    audio.src = song.url;
+    audio.load();
+  }
+
+  const seekAndPlay = () => {
+    const offset = state.status === "playing"
+      ? Math.max(0, (Date.now() - Number(state.startedAt || Date.now())) / 1000)
+      : Math.max(0, Number(state.currentTime) || 0);
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = Math.min(offset, Math.max(0, audio.duration - 0.25));
+    }
+    if (state.status === "playing") {
+      const promise = audio.play();
+      if (promise && promise.catch) {
+        promise.then(() => enable?.classList.add("hidden"))
+          .catch(() => enable?.classList.remove("hidden"));
+      }
+    } else {
+      audio.pause();
+      enable?.classList.add("hidden");
+    }
+  };
+
+  if (audio.readyState >= 1 && sourceChanged === false) {
+    seekAndPlay();
+  } else {
+    audio.addEventListener("loadedmetadata", seekAndPlay, { once: true });
+  }
+  renderRoomMusicPlaylist();
+}
+
+$("uploadRoomMusicButton")?.addEventListener("click", uploadRoomMusic);
+$("pauseRoomMusicButton")?.addEventListener("click", async () => {
+  const result = await emitWithReply("room-music-pause");
+  if (!result.ok) toast(result.message || "Pause nahi hua.");
+});
+$("resumeRoomMusicButton")?.addEventListener("click", async () => {
+  const result = await emitWithReply("room-music-resume");
+  if (!result.ok) toast(result.message || "Resume nahi hua.");
+});
+$("stopRoomMusicButton")?.addEventListener("click", async () => {
+  const result = await emitWithReply("room-music-stop");
+  if (!result.ok) toast(result.message || "Music stop nahi hua.");
+});
+$("enableRoomMusicButton")?.addEventListener("click", () => {
+  $("roomMusicAudio")?.play()
+    .then(() => $("enableRoomMusicButton").classList.add("hidden"))
+    .catch(() => toast("Browser audio playback allow nahi kar raha."));
+});
+
+socket.on("room-music-playlist", playlist => {
+  roomMusicPlaylist = Array.isArray(playlist) ? playlist : [];
+  renderRoomMusicPlaylist();
+  applyRoomMusicState(roomMusicState);
+});
+
+socket.on("room-music-state", state => {
+  applyRoomMusicState(state);
+});
+
