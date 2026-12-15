@@ -2302,7 +2302,7 @@ socket.on("rocket-launch", data => {
 
 socket.on("rocket-rewards", data => {
   const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
-  const mine = rewards.find(item => String(item.userId) === String(currentUserId || ""));
+  const mine = rewards.find(item => String(item.userId) === String(userId || ""));
   if (mine) {
     toast("🎉 Rocket reward: +" + Number(mine.amount).toLocaleString("en-IN") + " Coins!");
   }
