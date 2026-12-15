@@ -1478,7 +1478,7 @@ function showLiveGiftAnimation(event) {
   const sceneName = String(event.animation || "sparkle").toLowerCase();
 
   const scenes = {
-    cricket: ["🏏", "⚾", "💥", "SIX!"],
+    cricket: ["🏃‍♂️", "🏏", "🔴", "SIX!"],
     car: ["🚘", "💨", "✨", "LUXURY RIDE"],
     air: ["✈️", "☁️", "🌟", "TAKE OFF"],
     birthday: ["🎂", "🎉", "🎊", "HAPPY BIRTHDAY"],
