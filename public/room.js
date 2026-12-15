@@ -2287,17 +2287,25 @@ socket.on("rocket-progress-update", data => {
 
 socket.on("rocket-launch", data => {
   const level = Number(data?.level) || 1;
-
-  const rocket = document.querySelector(".rocket-event-art");
-  if (rocket) {
-    rocket.classList.add("rocket-launch-animation");
-
+  const overlay = document.getElementById("rocketFlightOverlay");
+  if (overlay) {
+    overlay.classList.remove("hidden", "fly");
+    void overlay.offsetWidth;
+    overlay.classList.add("fly");
     setTimeout(() => {
-      rocket.classList.remove("rocket-launch-animation");
-    }, 3000);
+      overlay.classList.remove("fly");
+      overlay.classList.add("hidden");
+    }, 3100);
   }
+  toast("🚀 Rocket Lv." + level + " launched!");
+});
 
-  alert("🚀 Rocket Lv." + level + " Launch!");
+socket.on("rocket-rewards", data => {
+  const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
+  const mine = rewards.find(item => String(item.userId) === String(currentUserId || ""));
+  if (mine) {
+    toast("🎉 Rocket reward: +" + Number(mine.amount).toLocaleString("en-IN") + " Coins!");
+  }
 });
 
 // ROOM TROPHY SCORE UPDATE
