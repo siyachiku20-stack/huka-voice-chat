@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#061b48">
   <title>Huka Voice Room</title>
-  <link rel="stylesheet" href="room.css?v=seats2">
+  <link rel="stylesheet" href="room.css?v=roomthemes1">
 </head>
 
 <body>
@@ -334,6 +334,16 @@
   >
 </div>
       
+      <div id="roomThemeOwnerControls" class="room-theme-owner-controls hidden">
+        <button id="openRoomThemesButton" class="primary-button" type="button">🎨 Room Theme</button>
+        <div id="roomThemePicker" class="room-theme-picker hidden">
+          <div class="room-theme-grid" id="roomThemeGrid"></div>
+          <button id="addRoomThemeButton" class="secondary-button" type="button">＋ Add Theme from Gallery</button>
+          <input id="roomThemeFile" type="file" accept="image/*" hidden>
+          <small>Choose one of 10 themes or add your own room background.</small>
+        </div>
+      </div>
+
       <label for="settingRoomName">Room Name</label>
       <input id="settingRoomName" maxlength="35">
 
@@ -514,7 +524,7 @@
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="room.js?v=seats2"></script>
+<script src="room.js?v=roomthemes1"></script>
   
 <!-- HUKA HALF-SCREEN MEMBER PROFILE -->
 <div id="memberProfileOverlay" class="member-profile-overlay hidden">
