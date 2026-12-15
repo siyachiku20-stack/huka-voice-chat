@@ -3894,3 +3894,57 @@ body {
     margin-right: auto;
   }
 }
+
+
+/* FIXED OVERLAYS: keep these panels outside the clipped room viewport */
+#giftModal {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: stretch !important;
+  padding: 0 !important;
+  z-index: 100100 !important;
+}
+#giftModal.hidden { display: none !important; }
+#giftModal .modal-box {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 46dvh !important;
+  max-height: 60dvh !important;
+  margin: 0 !important;
+  border-radius: 22px 22px 0 0 !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+#giftModal .gift-grid {
+  flex: 1 1 auto !important;
+  min-height: 80px !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+}
+
+/* Rocket event must use the device viewport, not the room container */
+#rocketEventPopup {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 100120 !important;
+  overflow: hidden !important;
+  touch-action: manipulation;
+}
+#rocketEventPopup.hidden { display: none !important; }
+
+/* Make the Bounty Hunter launch icon reliably tappable */
+#bountyHunterButton {
+  position: relative !important;
+  z-index: 100130 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+#bountyHunterButton img { pointer-events: none !important; }
