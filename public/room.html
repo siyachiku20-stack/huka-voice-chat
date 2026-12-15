@@ -214,6 +214,7 @@
     <button id="membersButton">👥 Members</button>
     <button id="rankingButton">🏆 Ranking</button>
     <button id="youtubeButton">▶ YouTube</button>
+    <button id="roomMusicButton">🎵 Room Music</button>
     <button id="settingsButton">⚙️ Room Settings</button>
     <button id="clearChatButton">🧹 Clear Chat</button>
     <button id="leaveSeatButton">⬇ Leave Seat</button>
@@ -312,6 +313,34 @@
 
       <div id="youtubeLinks"></div>
 
+    </div>
+  </div>
+
+  <!-- ROOM MUSIC PLAYER -->
+  <div class="modal hidden" id="musicModal">
+    <div class="modal-box room-music-box">
+      <div class="modal-header">
+        <h3>🎵 Room Music</h3>
+        <button class="close-modal" data-close="musicModal">✕</button>
+      </div>
+      <p id="roomMusicStatus" class="room-music-status">No music playing</p>
+      <div id="roomMusicAdminControls" class="room-music-admin hidden">
+        <label for="roomMusicFile">Add offline song (MP3, M4A, AAC, WAV, OGG, WEBM)</label>
+        <input id="roomMusicFile" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/ogg,audio/webm">
+        <small>Maximum 15 MB per song · Up to 10 songs in a room</small>
+        <button id="uploadRoomMusicButton" class="primary-button">＋ Upload Song</button>
+        <div class="room-music-controls">
+          <button id="pauseRoomMusicButton" type="button">⏸ Pause</button>
+          <button id="resumeRoomMusicButton" type="button">▶ Resume</button>
+          <button id="stopRoomMusicButton" type="button">⏹ Stop</button>
+        </div>
+      </div>
+      <div class="room-music-list-title">Room Playlist</div>
+      <div id="roomMusicPlaylist" class="room-music-playlist">
+        <p>No songs added yet.</p>
+      </div>
+      <button id="enableRoomMusicButton" class="primary-button hidden" type="button">🔊 Tap to hear room music</button>
+      <audio id="roomMusicAudio" preload="auto"></audio>
     </div>
   </div>
 
