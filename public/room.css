@@ -3767,3 +3767,130 @@ body {
 .bounty-hunter-page.hidden {
   display: none !important;
 }
+
+
+/* TABLET RESPONSIVE ROOM LAYOUT */
+@media screen and (min-width: 600px) {
+  html,
+  body {
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+  }
+
+  .room-app {
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    padding-bottom: 110px !important;
+  }
+
+  .room-header {
+    min-height: 86px;
+    padding: 14px 20px;
+    gap: 14px;
+  }
+
+  .room-logo {
+    width: 52px;
+    height: 52px;
+  }
+
+  .room-title-area h2 {
+    font-size: 20px;
+  }
+
+  .vip-seats {
+    gap: 12px;
+    padding: 18px 18px 24px;
+  }
+
+  .vip-seats .seat-avatar {
+    width: clamp(64px, 10vw, 100px);
+    height: clamp(64px, 10vw, 100px);
+  }
+
+  .normal-seats {
+    gap: 18px 12px;
+    padding: 10px 18px 28px;
+  }
+
+  .normal-seats .seat-avatar {
+    width: clamp(60px, 9vw, 88px);
+    height: clamp(60px, 9vw, 88px);
+  }
+
+  .seat-card b {
+    font-size: 12px;
+  }
+
+  .seat-card small {
+    font-size: 11px;
+  }
+
+  .chat-section {
+    margin: 14px 18px;
+    min-height: 220px;
+    max-height: 34dvh;
+  }
+
+  .chat-messages {
+    height: 190px;
+    font-size: 14px;
+  }
+
+  .bottom-toolbar {
+    min-height: 76px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .bottom-toolbar > button {
+    width: 44px;
+    height: 44px;
+    font-size: 25px;
+  }
+
+  .bottom-toolbar .gift-button {
+    width: 50px;
+    height: 50px;
+  }
+
+  .message-box {
+    height: 46px;
+  }
+
+  .message-box input {
+    font-size: 14px;
+  }
+}
+
+/* TABLET LANDSCAPE: USE THE EXTRA WIDTH WITHOUT CLIPPING CONTENT */
+@media screen and (min-width: 900px) and (orientation: landscape) {
+  .vip-seats,
+  .normal-seats {
+    max-width: 1500px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .vip-seats .seat-avatar {
+    width: 104px;
+    height: 104px;
+  }
+
+  .normal-seats .seat-avatar {
+    width: 92px;
+    height: 92px;
+  }
+
+  .chat-section {
+    max-width: 1400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
