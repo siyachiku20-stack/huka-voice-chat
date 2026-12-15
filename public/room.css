@@ -3487,3 +3487,41 @@ socket.on("room-trophy-update", data => {
   max-width: 82px !important;
   margin-bottom: 2px !important;
 }
+
+
+/* ROOM DESCRIPTION + SEATS SIDE BY SIDE */
+.room-info-seats-row {
+  display: flex !important;
+  align-items: flex-start !important;
+  width: 100%;
+  gap: 6px;
+  padding: 0 8px;
+}
+.room-info-seats-row > .room-info {
+  flex: 0 0 34%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 12px 0 !important;
+}
+.room-info-seats-row .room-description {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.room-info-seats-row > .vip-seats {
+  flex: 1 1 66%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 12px 4px !important;
+}
+.room-info-seats-row > .vip-seats > .seat-card:first-child {
+  grid-column: 1 / -1 !important;
+  justify-self: center !important;
+  width: 25% !important;
+  max-width: 70px !important;
+}
+.room-info-seats-row .seat-avatar {
+  width: clamp(42px, 12vw, 60px) !important;
+  height: clamp(42px, 12vw, 60px) !important;
+}
+#roomStatus { display: none !important; }
