@@ -1153,36 +1153,48 @@ function renderRocketRewards() {
   const content = $("rocketRewardContent");
   if (!content || !data) return;
 
-  const rankIndex = { top1: 0, top2: 1, top3: 2 }[selectedRocketRewardTab];
-  let rows;
+  content.replaceChildren();
 
   if (selectedRocketRewardTab === "user") {
-    rows = [
+    content.classList.add("rocket-user-reward-view");
+    const rows = [
       "🎁 Participation Reward",
       "🪙 Random Coins: 100 – 10,000",
       "⭐ Top 3 winners ko participation reward nahi milega"
     ];
-  } else {
-    const rank = rankIndex + 1;
-    rows = [
-      `🏆 Rocket Lv.${level} — Top ${rank}`,
-      `🪙 Coins: ${data.coins[rankIndex].toLocaleString("en-IN")}`,
-      `⭐ EXP: ${data.exp.toLocaleString("en-IN")}`
-    ];
-
-    if (rankIndex <= 1) {
-      rows.push(`🖼️ Frame: ${data.frame} (1 Day)`);
-    }
-    if (rankIndex === 0) {
-      rows.push(`✨ Entry Effect: ${data.entry} (1 Day)`);
-    }
+    rows.forEach(text => {
+      const row = document.createElement("div");
+      row.textContent = text;
+      content.appendChild(row);
+    });
+    return;
   }
 
-  content.replaceChildren();
-  rows.forEach(rowText => {
-    const row = document.createElement("div");
-    row.textContent = rowText;
-    content.appendChild(row);
+  content.classList.remove("rocket-user-reward-view");
+
+  [0, 1, 2].forEach(rankIndex => {
+    const rank = rankIndex + 1;
+    const card = document.createElement("div");
+    card.className = "rocket-rank-reward-card";
+
+    const title = document.createElement("strong");
+    title.textContent = "🏆 TOP " + rank;
+    card.appendChild(title);
+
+    const details = [
+      "🪙 " + data.coins[rankIndex].toLocaleString("en-IN") + " Coins",
+      "⭐ " + data.exp.toLocaleString("en-IN") + " EXP",
+      rankIndex <= 1 ? "🖼️ " + data.frame + " (1 Day)" : "🖼️ No Frame",
+      rankIndex === 0 ? "✨ " + data.entry + " (1 Day)" : "✨ No Entry"
+    ];
+
+    details.forEach(text => {
+      const row = document.createElement("span");
+      row.textContent = text;
+      card.appendChild(row);
+    });
+
+    content.appendChild(card);
   });
 }
 
