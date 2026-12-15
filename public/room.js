@@ -2294,7 +2294,7 @@ socket.on("rocket-launch", data => {
     overlay.classList.add("active");
     setTimeout(() => {
       overlay.classList.remove("active");
-    }, 3100);
+    }, 10100);
   }
   toast("🚀 Rocket Lv." + level + " launched!");
 });
