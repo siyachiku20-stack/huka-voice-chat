@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#061b48">
   <title>Huka Voice Room</title>
-  <link rel="stylesheet" href="room.css?v=huka3d13">
+  <link rel="stylesheet" href="room.css?v=hukavideo01">
 </head>
 
 <body>
@@ -61,30 +61,18 @@
     <span id="giftNotificationText">🎁 Gift received!</span>
   </div>
   
-  <!-- HUKA LIVE GIFT ANIMATION -->
-  <div id="liveGiftAnimation" class="live-gift-animation hidden">
-
-    <div class="live-gift-card">
-
-      <div class="live-gift-sender" id="liveGiftSender">
-        🎁 Someone sent a gift
-      </div>
-
-      <div class="live-gift-icon" id="liveGiftIcon">
-        🎁
-      </div>
-      <div class="live-gift-scene" id="liveGiftScene" aria-hidden="true"></div>
-
-      <div class="live-gift-name" id="liveGiftName">
-        Special Gift
-      </div>
-
-      <div class="live-gift-receiver" id="liveGiftReceiver">
-        To: User
-      </div>
-
-    </div>
-
+  <!-- HUKA LIVE GIFT VIDEO: same room event plays for every connected member -->
+  <div id="liveGiftAnimation" class="live-gift-animation hidden" aria-hidden="true">
+    <video
+      id="liveGiftVideo"
+      class="live-gift-video"
+      playsinline
+      webkit-playsinline
+      autoplay
+      muted
+      preload="auto"
+      disablepictureinpicture
+    ></video>
   </div>
 
   
@@ -515,7 +503,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="gift3d.js?v=huka3d05"></script>
-<script src="room.js?v=huka3d16"></script>
+<script src="room.js?v=hukavideo01"></script>
   
 <!-- HUKA HALF-SCREEN MEMBER PROFILE -->
 <div id="memberProfileOverlay" class="member-profile-overlay hidden">
