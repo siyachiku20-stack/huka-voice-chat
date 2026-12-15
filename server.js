@@ -4945,6 +4945,13 @@ if (bountyProfile) {
       }
     }
 
+    if (gift.id === "huka_gift_001" && !receiver) {
+      return reply(callback, {
+        ok: false,
+        message: "Lucky Coins gift can only be sent to one room member"
+      });
+    }
+
     profile.coins -= totalCost;
 // GIFT XP REWARD
 profile.totalExperience =
@@ -4970,9 +4977,25 @@ updateLevel(profile);
     }
     addWalletHistory(profile, "gift", -totalCost, `Sent ${quantity} x ${gift.name}`);
 
+    let luckyCoinsReward = 0;
+
     if (receiver) {
       receiver.diamonds =
         (Number(receiver.diamonds) || 0) + totalCost;
+
+      if (gift.id === "huka_gift_001") {
+        luckyCoinsReward = 500 + Math.floor(Math.random() * 9501);
+        receiver.luckyCoins = (Number(receiver.luckyCoins) || 0) + luckyCoinsReward;
+        receiver.walletHistory ||= [];
+        receiver.walletHistory.unshift({
+          id: `lucky_coins_${Date.now()}`,
+          type: "lucky-coins",
+          amount: luckyCoinsReward,
+          note: `Lucky Coins reward from ${user.name}`,
+          date: Date.now()
+        });
+        receiver.walletHistory = receiver.walletHistory.slice(0, 100);
+      }
 
       receiver.totalGifts =
         (Number(receiver.totalGifts) || 0) + quantity;
@@ -5081,6 +5104,7 @@ saveDB();
 
   price: gift.price,
   cost: totalCost,
+  luckyCoinsReward,
   quantity,
   combo: quantity,
 
