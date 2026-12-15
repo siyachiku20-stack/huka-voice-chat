@@ -2088,22 +2088,24 @@ function updateRoomThemeControls() {
 function applyRoomTheme(theme) {
   const app = document.querySelector(".room-app");
   if (!app) return;
+
   if (typeof theme === "string" && theme.startsWith("data:image/")) {
-    app.style.backgroundImage = `linear-gradient(rgba(3,8,28,.28),rgba(3,8,28,.38)),url("${theme}")`;
-    app.style.backgroundSize = "cover";
-    app.style.backgroundPosition = "center";
-  } else if (theme === "" || theme === null || theme === undefined) {
-    app.style.removeProperty("background-image");
-    app.style.removeProperty("background-size");
-    app.style.removeProperty("background-position");
-  } else {
-    const index = Number(theme);
-    if (Number.isInteger(index) && index >= 0 && index < ROOM_PRESET_THEMES.length) {
-      app.style.backgroundImage = ROOM_PRESET_THEMES[index];
-      app.style.backgroundSize = "cover";
-      app.style.backgroundPosition = "center";
-    }
+    app.style.setProperty(
+      "background",
+      `linear-gradient(rgba(3,8,28,.22),rgba(3,8,28,.30)), url("${theme}") center / cover no-repeat`,
+      "important"
+    );
+    return;
   }
+
+  const index = Number(theme);
+  if (theme !== "" && theme !== null && theme !== undefined &&
+      Number.isInteger(index) && index >= 0 && index < ROOM_PRESET_THEMES.length) {
+    app.style.setProperty("background", ROOM_PRESET_THEMES[index] + " center / cover no-repeat", "important");
+    return;
+  }
+
+  app.style.removeProperty("background");
 }
 
 function renderRoomThemeChoices() {
