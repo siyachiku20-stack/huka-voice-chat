@@ -1942,6 +1942,7 @@ function scheduleRocketRewards(room, level) {
           onlineUser.frame = reward.frameId;
           profile.frame = reward.frameId;
         }
+        onlineUser.level = Number(profile.level) || 1;
         io.to(socketId).emit("profile-update", {
           id: reward.userId,
           coins: profile.coins,
