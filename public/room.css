@@ -3352,16 +3352,16 @@ socket.on("room-trophy-update", data => {
 .rocket-flight-overlay.active { display: block; }
 .rocket-flight-ship {
   position: absolute;
-  width: clamp(105px, 27vw, 190px);
+  width: clamp(170px, 42vw, 290px);
   height: auto;
   object-fit: contain;
   left: 50%;
   bottom: -35%;
   transform: translateX(-50%) rotate(0deg);
-  filter: drop-shadow(0 0 16px rgba(53, 220, 255, .8));
+  filter: drop-shadow(0 0 18px rgba(53, 220, 255, .85));
 }
 .rocket-flight-overlay.active .rocket-flight-ship {
-  animation: hukaRocketFly 3s cubic-bezier(.25,.65,.35,1) forwards;
+  animation: hukaRocketFly 10s cubic-bezier(.25,.65,.35,1) forwards;
 }
 .rocket-flight-label {
   position: absolute;
@@ -3376,7 +3376,7 @@ socket.on("room-trophy-update", data => {
   opacity: 0;
 }
 .rocket-flight-overlay.active .rocket-flight-label {
-  animation: hukaRocketLabel 3s ease forwards;
+  animation: hukaRocketLabel 10s ease forwards;
 }
 @keyframes hukaRocketFly {
   0% { bottom: -35%; transform: translateX(-50%) scale(.72); opacity: 0; }
