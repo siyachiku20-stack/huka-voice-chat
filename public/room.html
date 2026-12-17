@@ -164,12 +164,11 @@
 
     <div class="modal-box">
 
-<!-- SELECT RECEIVER -->
-<label for="giftReceiver">Select Receiver</label>
-<select id="giftReceiver">
-  <option value="">Select Member</option>
-</select>
-
+<!-- GIFT RECEIVER: ALL + SEATED MEMBERS -->
+<div id="giftRecipientBar" class="gift-recipient-bar">
+  <button type="button" id="giftAllButton" class="gift-recipient active" data-receiver="Everyone">All</button>
+  <div id="giftRecipientUsers" class="gift-recipient-users"></div>
+</div>
 
 <!-- GIFT LIST -->
 <div class="gift-grid" id="giftList"></div>
