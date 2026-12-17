@@ -176,18 +176,17 @@
 <!-- BOTTOM BAR: QUANTITY + COINS + SEND ON ONE LINE -->
 <div class="gift-bottom-bar">
 
+  <div class="gift-coins">
+    🪙 <b id="giftCoins">0</b>
+  </div>
+
   <div class="gift-quantity-row">
-    <label for="giftQuantity">Quantity</label>
-    <select id="giftQuantity">
+    <select id="giftQuantity" aria-label="Gift quantity">
       <option value="1">x1</option>
       <option value="2">x2</option>
       <option value="5">x5</option>
       <option value="10">x10</option>
     </select>
-  </div>
-
-  <div class="gift-coins">
-    🪙 <b id="giftCoins">0</b> Coins
   </div>
 
   <button id="sendGiftButton" class="primary-button">
