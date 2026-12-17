@@ -4677,3 +4677,16 @@ img.greedy-game-icon-floating {
 .greedy-icon-selection {
   margin:12px 0 4px; text-align:center; color:#ff9bd5; font-size:14px;
 }
+
+
+/* Force exactly five icons in every row */
+.greedy-games-panel #greedyGamesMenu.greedy-games-icon-grid {
+  display:grid !important;
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+  gap:8px !important;
+  width:100%;
+}
+.greedy-games-panel #greedyGamesMenu.greedy-games-icon-grid > .greedy-game-tile {
+  width:100%; min-width:0; min-height:0; aspect-ratio:1/1.12;
+  padding:0; margin:0; box-sizing:border-box;
+}
