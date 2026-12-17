@@ -4595,6 +4595,8 @@ img.greedy-game-icon-floating {
   box-shadow:0 8px 22px rgba(0,0,0,.22);
 }
 .greedy-games-grid span { font-size:34px; }
+.greedy-games-grid button:disabled { opacity:.72; cursor:not-allowed; filter:saturate(.78); }
+.greedy-games-grid button:disabled small { color:#e7cce9; }
 .greedy-games-grid b { font-size:15px; }
 .greedy-games-grid small { color:#f3d9f4; font-size:11px; }
 .greedy-mini-game-stage { width:100%; max-width:520px; margin:0 auto; text-align:center; }
