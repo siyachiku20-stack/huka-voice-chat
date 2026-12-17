@@ -3818,6 +3818,18 @@ let miniGameReactionTimer = null;
 let miniGameReactionStart = 0;
 let miniGameReactionReady = false;
 
+
+$("greedyGamesMenu")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-greedy-icon]");
+  if (!button) return;
+  $("greedyGamesMenu")?.querySelectorAll(".greedy-game-tile").forEach(tile => {
+    tile.classList.toggle("is-selected", tile === button);
+    tile.setAttribute("aria-pressed", tile === button ? "true" : "false");
+  });
+  const status = $("greedyIconSelection");
+  if (status) status.textContent = button.dataset.greedyIcon + " selected";
+});
+
 function openGreedyGames() {
   const panel = $("greedyGamesPanel");
   if (!panel) return;
