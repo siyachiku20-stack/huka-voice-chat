@@ -153,7 +153,7 @@
 
     <button id="giftButton" class="gift-button" type="button" title="Gifts" onclick="openGiftPanel()">🎁</button>
     
-    <img src="/assets/greedy-game-icon.webp" class="greedy-game-icon-floating" alt="Greedy Game">
+    <img src="/assets/greedy-game-icon.webp" class="greedy-game-icon-floating" alt="Mini Games" role="button" tabindex="0" aria-label="Open mini games" onclick="openGreedyGames()">
 
     <button id="rocketEventButton" class="rocket-event-button" type="button" title="Rocket Event" onclick="openRocketEvent()">
       <img src="/assets/rocket-event-original-crop.png" alt="Rocket Event">
@@ -589,6 +589,23 @@
   </div>
 </div>
   
+
+
+<!-- HUKA SAFE MINI GAMES -->
+<div id="greedyGamesPanel" class="greedy-games-panel hidden" aria-hidden="true">
+  <div class="greedy-games-header">
+    <button type="button" onclick="closeGreedyGames()" aria-label="Back">‹</button>
+    <h2>🎮 Huka Mini Games</h2>
+    <button type="button" onclick="closeGreedyGames()" aria-label="Close">✕</button>
+  </div>
+  <p class="greedy-games-subtitle">Play for fun — no betting, no coins.</p>
+  <div id="greedyGamesMenu" class="greedy-games-grid">
+    <button type="button" data-mini-game="memory"><span>🧠</span><b>Memory Match</b><small>Find matching pairs</small></button>
+    <button type="button" data-mini-game="tictactoe"><span>⭕</span><b>Tic-Tac-Toe</b><small>Two-player puzzle</small></button>
+    <button type="button" data-mini-game="reaction"><span>⚡</span><b>Quick Tap</b><small>Test your reaction</small></button>
+  </div>
+  <div id="greedyMiniGameStage" class="greedy-mini-game-stage hidden"></div>
+</div>
 
 <!-- ROOM-WIDE ROCKET FLIGHT -->
 <div id="rocketFlightOverlay" class="rocket-flight-overlay" aria-hidden="true">
