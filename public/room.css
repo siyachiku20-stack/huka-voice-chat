@@ -4531,3 +4531,19 @@ body {
   order:3 !important;
   flex:0 0 auto !important;
 }
+
+
+/* JOIN x1 AND SEND INTO ONE COMPACT CONTROL */
+#giftModal .gift-quantity-row select {
+  height:34px !important;
+  border-radius:8px 0 0 8px !important;
+  border-right:0 !important;
+  background:#35204f !important;
+  color:#fff !important;
+}
+#giftModal .gift-bottom-bar #sendGiftButton {
+  height:34px !important;
+  min-width:58px !important;
+  margin-left:-8px !important;
+  border-radius:0 8px 8px 0 !important;
+}
