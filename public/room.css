@@ -4547,3 +4547,20 @@ body {
   margin-left:-8px !important;
   border-radius:0 8px 8px 0 !important;
 }
+
+
+/* GREEDY GAME ICON ABOVE THE ROCKET */
+.greedy-game-icon {
+  position: absolute;
+  left: 50%;
+  top: 17%;
+  transform: translateX(-50%);
+  width: clamp(76px, 19vw, 112px);
+  height: auto;
+  max-height: 15%;
+  object-fit: contain;
+  z-index: 3;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 10px rgba(255, 190, 70, 0.75));
+}
