@@ -4640,3 +4640,25 @@ img.greedy-game-icon-floating {
   object-fit:contain; border:0; border-radius:0;
   background:transparent;
 }
+
+
+/* Five Greedy icons per row, cropped from the original uploaded sheet */
+.greedy-games-icon-grid {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:8px;
+}
+.greedy-games-icon-grid .greedy-game-tile {
+  display:block;
+  width:100%;
+  aspect-ratio:1 / 1.12;
+  min-width:0;
+  border-radius:10px;
+  background-color:transparent;
+  background-image:url("/assets/greedy-games-sheet.webp");
+  background-repeat:no-repeat;
+  background-size:600% 200%;
+  background-position:var(--icon-x) var(--icon-y);
+  border:0;
+  box-shadow:none;
+}
