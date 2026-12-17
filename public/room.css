@@ -2379,37 +2379,57 @@ button:active {
   outline: none !important;
 }
 
-.gift-quantity-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 5px;
-}
-
 .gift-bottom-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 7px;
   width: 100%;
   padding: 10px 5px;
   margin-top: auto;
   border-top: 1px solid rgba(255,255,255,0.12);
   box-sizing: border-box;
   background: #21143e;
+  flex-wrap: nowrap;
+}
+
+.gift-quantity-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.gift-quantity-row label {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.gift-quantity-row select {
+  width: 48px;
+  min-width: 48px;
+  padding: 6px 3px;
+  font-size: 12px;
 }
 
 .gift-coins {
   color: #ffd66b;
-  font-size: 15px;
+  font-size: 12px;
   white-space: nowrap;
+  flex: 0 1 auto;
 }
 
 .gift-bottom-bar #sendGiftButton {
-  flex: 1;
-  max-width: 55%;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
   margin: 0;
+  padding: 10px 7px;
+  font-size: 12px;
+  white-space: nowrap;
   border-radius: 12px;
   background: linear-gradient(135deg, #963cff, #ff4fa3);
 }
