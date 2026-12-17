@@ -4662,3 +4662,18 @@ img.greedy-game-icon-floating {
   border:0;
   box-shadow:none;
 }
+
+
+/* Tappable Greedy icon buttons */
+.greedy-games-icon-grid .greedy-game-tile {
+  appearance:none; -webkit-appearance:none; padding:0; cursor:pointer;
+  touch-action:manipulation;
+}
+.greedy-games-icon-grid .greedy-game-tile:focus-visible,
+.greedy-games-icon-grid .greedy-game-tile.is-selected {
+  outline:3px solid #ff62bd; outline-offset:2px;
+  border-radius:12px;
+}
+.greedy-icon-selection {
+  margin:12px 0 4px; text-align:center; color:#ff9bd5; font-size:14px;
+}
