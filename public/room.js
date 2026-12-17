@@ -519,6 +519,8 @@ if (seatActiveSVIP) {
     // Keep every seat in one 4-column grid, in its actual seat order.
     vipContainer.appendChild(card);
   }
+
+  updateGiftReceivers();
 }
 
 async function handleSeatClick(index) {
@@ -750,18 +752,22 @@ function updateGiftReceivers() {
   const allButton = $("giftAllButton");
   if (!bar || !allButton) return;
 
-  bar.innerHTML = "";
+  bar.replaceChildren();
 
-  const seatedMembers = currentSeats
-    .filter(seat => seat && seat.socketId)
+  // Seat data is authoritative; resolve its user by socket ID first,
+  // then by profile/user ID as a safe fallback.
+  const seatedMembers = (Array.isArray(currentSeats) ? currentSeats : [])
+    .filter(seat => seat && (seat.socketId || seat.userId || seat.id))
     .map(seat => currentMembers.find(member =>
-      String(member.socketId) === String(seat.socketId)
-    ))
-    .filter(Boolean);
+      seat.socketId && String(member.socketId) === String(seat.socketId)
+    ) || currentMembers.find(member =>
+      String(member.id || member.userId) === String(seat.userId || seat.id)
+    ) || seat)
+    .filter(member => member && (member.id || member.userId));
 
   const setReceiver = (receiverId, button) => {
     selectedGiftReceiver = receiverId;
-    document.querySelectorAll(".gift-recipient").forEach(item =>
+    document.querySelectorAll("#giftRecipientBar .gift-recipient").forEach(item =>
       item.classList.toggle("active", item === button)
     );
   };
@@ -771,34 +777,36 @@ function updateGiftReceivers() {
   allButton.classList.toggle("active", selectedGiftReceiver === "Everyone");
 
   seatedMembers.forEach(member => {
+    const memberId = String(member.id || member.userId);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "gift-recipient gift-recipient-user";
     button.title = member.name || "Member";
     button.setAttribute("aria-label", member.name || "Member");
-    button.dataset.receiver = String(member.id);
+    button.dataset.receiver = memberId;
 
-    const avatar = document.createElement("img");
-    avatar.src = member.avatar || "";
-    avatar.alt = "";
-    avatar.onerror = () => {
-      avatar.remove();
+    const avatarUrl = member.avatar || member.dp || member.profile?.avatar || "";
+    if (avatarUrl) {
+      const avatar = document.createElement("img");
+      avatar.src = avatarUrl;
+      avatar.alt = "";
+      avatar.onerror = () => {
+        avatar.remove();
+        button.textContent = "👤";
+      };
+      button.appendChild(avatar);
+    } else {
       button.textContent = "👤";
-    };
-    if (member.avatar) button.appendChild(avatar);
-    else button.textContent = "👤";
+    }
 
-    button.classList.toggle(
-      "active",
-      String(selectedGiftReceiver) === String(member.id)
-    );
-    button.onclick = () => setReceiver(String(member.id), button);
+    button.classList.toggle("active", String(selectedGiftReceiver) === memberId);
+    button.onclick = () => setReceiver(memberId, button);
     bar.appendChild(button);
   });
 
   if (
     selectedGiftReceiver !== "Everyone" &&
-    !seatedMembers.some(member => String(member.id) === String(selectedGiftReceiver))
+    !seatedMembers.some(member => String(member.id || member.userId) === String(selectedGiftReceiver))
   ) {
     selectedGiftReceiver = "Everyone";
     allButton.classList.add("active");
