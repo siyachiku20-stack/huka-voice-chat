@@ -1326,6 +1326,7 @@ function openGiftPanel() {
   selectedGiftReceiver = "Everyone";
   selectedGiftCategory = "All";
   if ($("giftCoins")) $("giftCoins").textContent = currentCoins;
+  updateGiftReceivers();
   closeMemberProfile();
   showModal("giftModal");
   if (!giftPrices.length) loadGifts();
