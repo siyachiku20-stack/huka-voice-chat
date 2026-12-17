@@ -1658,7 +1658,9 @@ async function playNextLiveGiftAnimation() {
   const giftName = String(event.giftName || event.gift || "").trim();
   const finish = () => {
     if (!liveGiftPlaying) return;
+    container.onclick = null;
     hideLiveGiftVideo();
+    container.classList.remove("huka-video-mode");
     liveGiftPlaying = false;
     if (liveGiftQueue.length) setTimeout(playNextLiveGiftAnimation, 180);
   };
@@ -1675,8 +1677,14 @@ async function playNextLiveGiftAnimation() {
   hideLiveGiftVideo();
   container.classList.add("huka-video-mode");
   container.classList.remove("hidden");
-  video.muted = true; // muted autoplay is allowed on mobile browsers
+  video.muted = false;
+  video.volume = 1;
   video.playsInline = true;
+  // If mobile blocks autoplay audio, a tap on the gift screen enables sound.
+  container.onclick = () => {
+    video.muted = false;
+    video.play().catch(error => console.warn("Gift audio needs a user tap:", error));
+  };
   video.onended = finish;
   video.onerror = () => {
     console.warn("Gift MP4 is missing or could not play:", videoPath);
@@ -1687,8 +1695,14 @@ async function playNextLiveGiftAnimation() {
   try {
     await video.play();
   } catch (error) {
-    console.warn("Gift video autoplay was blocked or failed:", videoPath, error);
-    finish();
+    console.warn("Gift video autoplay with sound was blocked; retrying muted:", videoPath, error);
+    video.muted = true;
+    try {
+      await video.play();
+    } catch (mutedError) {
+      console.warn("Gift video playback failed:", videoPath, mutedError);
+      finish();
+    }
   }
 }
 
