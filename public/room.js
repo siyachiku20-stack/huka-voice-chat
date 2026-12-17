@@ -12,7 +12,7 @@ const $ = id => document.getElementById(id);
 document.querySelectorAll(".modal").forEach(modal => {
   document.body.appendChild(modal);
 });
-["emojiPanel", "bountyHunterPage", "rocketEventPopup"].forEach(id => {
+["emojiPanel", "bountyHunterPage", "rocketEventPopup", "greedyGamesPanel"].forEach(id => {
   const panel = document.getElementById(id);
   if (panel) document.body.appendChild(panel);
 });
@@ -3809,3 +3809,116 @@ socket.on("room-music-state", state => {
   applyRoomMusicState(state);
 });
 
+
+
+/* ==========================================
+   HUKA SAFE MINI GAMES
+========================================== */
+let miniGameReactionTimer = null;
+let miniGameReactionStart = 0;
+let miniGameReactionReady = false;
+
+function openGreedyGames() {
+  const panel = $("greedyGamesPanel");
+  if (!panel) return;
+  panel.classList.remove("hidden");
+  panel.setAttribute("aria-hidden", "false");
+  $("greedyGamesMenu")?.classList.remove("hidden");
+  $("greedyMiniGameStage")?.classList.add("hidden");
+}
+function closeGreedyGames() {
+  const panel = $("greedyGamesPanel");
+  if (!panel) return;
+  panel.classList.add("hidden");
+  panel.setAttribute("aria-hidden", "true");
+  clearTimeout(miniGameReactionTimer);
+}
+function showMiniGameStage(title, content) {
+  $("greedyGamesMenu")?.classList.add("hidden");
+  const stage = $("greedyMiniGameStage");
+  if (!stage) return;
+  stage.classList.remove("hidden");
+  stage.innerHTML = '<button type="button" class="mini-game-back" onclick="backToMiniGames()">‹ All Games</button><h3>' + title + '</h3>' + content;
+}
+function backToMiniGames() {
+  clearTimeout(miniGameReactionTimer);
+  $("greedyMiniGameStage")?.classList.add("hidden");
+  $("greedyGamesMenu")?.classList.remove("hidden");
+}
+$("greedyGamesMenu")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-mini-game]");
+  if (!button) return;
+  const game = button.dataset.miniGame;
+  if (game === "memory") startMiniMemory();
+  if (game === "tictactoe") startMiniTicTacToe();
+  if (game === "reaction") startMiniReaction();
+});
+
+function startMiniMemory() {
+  const values = ["🌟","🍀","🎈","🦋","🍉","🎸","🌟","🍀","🎈","🦋","🍉","🎸"];
+  values.sort(() => Math.random() - .5);
+  let first = null, lock = false, matched = 0;
+  showMiniGameStage("Memory Match", '<p class="mini-game-status" id="miniMemoryStatus">Find all 6 pairs.</p><div class="mini-memory-grid">' +
+    values.map((v,i)=>'<button type="button" class="mini-memory-card" data-index="'+i+'" data-value="'+v+'">?</button>').join("") +
+    '</div><button type="button" class="mini-game-restart" onclick="startMiniMemory()">↻ Restart</button>');
+  $("greedyMiniGameStage").querySelectorAll(".mini-memory-card").forEach(card => {
+    card.addEventListener("click", () => {
+      if (lock || card.disabled || card.textContent !== "?") return;
+      card.textContent = card.dataset.value;
+      card.classList.add("revealed");
+      if (!first) { first = card; return; }
+      if (first.dataset.value === card.dataset.value) {
+        first.disabled = true; card.disabled = true; matched += 2; first = null;
+        $("miniMemoryStatus").textContent = matched === 12 ? "🎉 Great job! All pairs found." : "Pairs found: " + (matched/2) + " / 6";
+      } else {
+        lock = true; const old = first; first = null;
+        setTimeout(() => { old.textContent = "?"; card.textContent = "?"; old.classList.remove("revealed"); card.classList.remove("revealed"); lock = false; }, 650);
+      }
+    });
+  });
+}
+function startMiniTicTacToe() {
+  let cells = Array(9).fill(""), turn = "X", done = false;
+  const draw = () => {
+    const win = [[0,1,2],[3,4,5],[6,7,8]].some(()=>false);
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const winner = lines.map(line => line.every(i=>cells[i] && cells[i]===cells[line[0]]) ? cells[line[0]] : "").find(Boolean);
+    const status = winner ? "🎉 Player " + winner + " wins!" : cells.every(Boolean) ? "It's a draw!" : "Player " + turn + "'s turn";
+    $("miniTicStatus").textContent = status;
+    if (winner || cells.every(Boolean)) done = true;
+    $("greedyMiniGameStage").querySelectorAll("[data-ttt-cell]").forEach((b,i)=>{ b.textContent=cells[i]; b.disabled=!!cells[i] || done; });
+  };
+  showMiniGameStage("Tic-Tac-Toe", '<p id="miniTicStatus" class="mini-game-status">Player X\'s turn</p><div class="mini-ttt-grid">' +
+    cells.map((_,i)=>'<button type="button" data-ttt-cell="'+i+'"></button>').join("") +
+    '</div><button type="button" class="mini-game-restart" id="miniTicRestart">↻ Restart</button>');
+  $("greedyMiniGameStage").querySelectorAll("[data-ttt-cell]").forEach((b,i)=>b.addEventListener("click",()=>{if(done||cells[i])return;cells[i]=turn;turn=turn==="X"?"O":"X";draw();}));
+  $("miniTicRestart").addEventListener("click",startMiniTicTacToe);
+}
+function startMiniReaction() {
+  showMiniGameStage("Quick Tap", '<p class="mini-game-status" id="miniReactionStatus">Press Start, then tap when the panel turns green.</p><button type="button" class="mini-reaction-target" id="miniReactionTarget">Start</button>');
+  const target = $("miniReactionTarget"), status = $("miniReactionStatus");
+  target.addEventListener("click", () => {
+    if (target.dataset.state === "waiting") {
+      clearTimeout(miniGameReactionTimer); target.dataset.state = "early"; target.textContent = "Too soon!";
+      status.textContent = "Wait for green next time. Press Restart.";
+      return;
+    }
+    if (target.dataset.state === "ready") {
+      const ms = Math.round(performance.now() - miniGameReactionStart);
+      target.dataset.state = "done"; target.textContent = ms + " ms";
+      status.textContent = "Your reaction time: " + ms + " ms";
+      return;
+    }
+    target.dataset.state = "waiting"; target.textContent = "Wait...";
+    status.textContent = "Get ready…";
+    miniGameReactionTimer = setTimeout(() => {
+      if (target.dataset.state !== "waiting") return;
+      miniGameReactionStart = performance.now(); target.dataset.state = "ready";
+      target.textContent = "TAP NOW!"; target.classList.add("is-ready");
+    }, 1200 + Math.random() * 2600);
+  });
+  const restart = document.createElement("button");
+  restart.type = "button"; restart.className = "mini-game-restart"; restart.textContent = "↻ Restart";
+  restart.addEventListener("click", startMiniReaction);
+  $("greedyMiniGameStage").appendChild(restart);
+}
