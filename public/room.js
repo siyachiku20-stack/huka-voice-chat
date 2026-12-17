@@ -42,6 +42,7 @@ let currentSettings = {};
 let currentCoins = 0;
 
 let selectedGift = "";
+let selectedGiftReceiver = "Everyone";
 let selectedTab = "all";
 
 let micStream = null;
@@ -745,28 +746,63 @@ row.addEventListener("click", () => {
 }
 
 function updateGiftReceivers() {
-  const select = $("giftReceiver");
+  const bar = $("giftRecipientUsers");
+  const allButton = $("giftAllButton");
+  if (!bar || !allButton) return;
 
-  if (!select) return;
+  bar.innerHTML = "";
 
-  const oldValue = select.value;
+  const seatedMembers = currentSeats
+    .filter(seat => seat && seat.socketId)
+    .map(seat => currentMembers.find(member =>
+      String(member.socketId) === String(seat.socketId)
+    ))
+    .filter(Boolean);
 
-  select.innerHTML =
-    '<option value="">Everyone</option>';
+  const setReceiver = (receiverId, button) => {
+    selectedGiftReceiver = receiverId;
+    document.querySelectorAll(".gift-recipient").forEach(item =>
+      item.classList.toggle("active", item === button)
+    );
+  };
 
-  currentMembers.forEach(member => {
-    if (member.id === userId) return;
+  allButton.onclick = () => setReceiver("Everyone", allButton);
+  allButton.classList.add("gift-recipient");
+  allButton.classList.toggle("active", selectedGiftReceiver === "Everyone");
 
-    const option = document.createElement("option");
+  seatedMembers.forEach(member => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "gift-recipient gift-recipient-user";
+    button.title = member.name || "Member";
+    button.setAttribute("aria-label", member.name || "Member");
+    button.dataset.receiver = String(member.id);
 
-    option.value = member.id;
-    option.textContent =
-      member.name + " (ID: " + member.id + ")";
+    const avatar = document.createElement("img");
+    avatar.src = member.avatar || "";
+    avatar.alt = "";
+    avatar.onerror = () => {
+      avatar.remove();
+      button.textContent = "👤";
+    };
+    if (member.avatar) button.appendChild(avatar);
+    else button.textContent = "👤";
 
-    select.appendChild(option);
+    button.classList.toggle(
+      "active",
+      String(selectedGiftReceiver) === String(member.id)
+    );
+    button.onclick = () => setReceiver(String(member.id), button);
+    bar.appendChild(button);
   });
 
-  select.value = oldValue;
+  if (
+    selectedGiftReceiver !== "Everyone" &&
+    !seatedMembers.some(member => String(member.id) === String(selectedGiftReceiver))
+  ) {
+    selectedGiftReceiver = "Everyone";
+    allButton.classList.add("active");
+  }
 }
 
 /* ==========================================
@@ -1287,6 +1323,7 @@ function closeBountyHunter() {
 }
 function openGiftPanel() {
   selectedGift = "";
+  selectedGiftReceiver = "Everyone";
   selectedGiftCategory = "All";
   if ($("giftCoins")) $("giftCoins").textContent = currentCoins;
   closeMemberProfile();
@@ -1489,7 +1526,7 @@ $("sendGiftButton").addEventListener("click", async () => {
     return;
   }
 
-  const receiver = $("giftReceiver").value || "Everyone";
+  const receiver = selectedGiftReceiver || "Everyone";
 
   const quantity = Number(
     $("giftQuantity")?.value || 1
