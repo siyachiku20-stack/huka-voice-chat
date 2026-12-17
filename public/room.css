@@ -4377,7 +4377,7 @@ body {
   border: 0 !important;
   border-radius: 0 !important;
   background: #000 !important;
-  pointer-events: none !important;
+  pointer-events: auto !important;
 }
 #liveGiftAnimation.huka-video-mode.hidden { display: none !important; }
 #liveGiftAnimation .live-gift-video {
