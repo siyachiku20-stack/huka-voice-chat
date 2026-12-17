@@ -4679,14 +4679,31 @@ img.greedy-game-icon-floating {
 }
 
 
-/* Force exactly five icons in every row */
+/* Four original artwork icons per row; show a thin border on selection */
 .greedy-games-panel #greedyGamesMenu.greedy-games-icon-grid {
   display:grid !important;
-  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
-  gap:8px !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:9px !important;
   width:100%;
 }
 .greedy-games-panel #greedyGamesMenu.greedy-games-icon-grid > .greedy-game-tile {
-  width:100%; min-width:0; min-height:0; aspect-ratio:1/1.12;
-  padding:0; margin:0; box-sizing:border-box;
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  aspect-ratio:1 / 1.12;
+  padding:0;
+  margin:0;
+  box-sizing:border-box;
+  border:1px solid transparent;
+  border-radius:10px;
+  outline:none;
+}
+.greedy-games-panel #greedyGamesMenu.greedy-games-icon-grid > .greedy-game-tile.is-selected {
+  border:2px solid #ff62bd;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.8);
+}
+.greedy-games-panel #greedyGamesMenu.greedy-games-icon-grid > .greedy-game-tile:focus-visible {
+  outline:1px solid #ffd6f2;
+  outline-offset:2px;
 }
