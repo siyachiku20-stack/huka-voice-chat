@@ -2404,33 +2404,34 @@ button:active {
 }
 
 .gift-quantity-row label {
-  font-size: 11px;
+  font-size: 9px;
   white-space: nowrap;
 }
 
 .gift-quantity-row select {
-  width: 48px;
-  min-width: 48px;
-  padding: 6px 3px;
-  font-size: 12px;
+  width: 40px;
+  min-width: 40px;
+  padding: 4px 2px;
+  font-size: 10px;
+  margin: 0;
 }
 
 .gift-coins {
   color: #ffd66b;
-  font-size: 12px;
+  font-size: 10px;
   white-space: nowrap;
   flex: 0 1 auto;
 }
 
 .gift-bottom-bar #sendGiftButton {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: 48px;
   max-width: none;
   margin: 0;
-  padding: 10px 7px;
-  font-size: 12px;
+  padding: 7px 10px;
+  font-size: 10px;
   white-space: nowrap;
-  border-radius: 12px;
+  border-radius: 9px;
   background: linear-gradient(135deg, #963cff, #ff4fa3);
 }
 
