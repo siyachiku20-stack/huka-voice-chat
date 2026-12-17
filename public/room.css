@@ -4631,3 +4631,12 @@ img.greedy-game-icon-floating {
   background-position:var(--icon-x) var(--icon-y);
   box-shadow:0 6px 16px rgba(0,0,0,.28);
 }
+
+
+/* Render the exact uploaded 12-icon image without cropping */
+.greedy-games-icon-grid { display:block; width:100%; }
+.greedy-games-icon-grid .greedy-games-sheet-image {
+  display:block; width:100%; height:auto; max-width:100%;
+  object-fit:contain; border:0; border-radius:0;
+  background:transparent;
+}
