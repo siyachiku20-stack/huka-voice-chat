@@ -4549,18 +4549,18 @@ body {
 }
 
 
-/* GREEDY GAME ICON ABOVE THE ROCKET */
-.greedy-game-icon {
+
+
+/* GREEDY GAME ICON - ABOVE ROCKET EVENT BUTTON ON ROOM SCREEN */
+.bottom-toolbar .greedy-game-icon-floating {
   position: absolute;
-  left: 50%;
-  top: 17%;
-  transform: translateX(-50%);
-  width: clamp(76px, 19vw, 112px);
-  height: auto;
-  max-height: 15%;
+  right: 8px;
+  bottom: 130px;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
-  z-index: 3;
+  display: block;
+  z-index: 26;
   pointer-events: none;
-  mix-blend-mode: screen;
-  filter: drop-shadow(0 0 10px rgba(255, 190, 70, 0.75));
+  filter: drop-shadow(0 0 8px rgba(255, 190, 70, 0.8));
 }
