@@ -4447,3 +4447,51 @@ body {
   margin-top:auto !important; margin-bottom:0 !important;
   padding-bottom:0 !important; flex:0 0 auto;
 }
+
+
+/* GIFT PANEL VISIBILITY FIX: keep recipients and Send row on-screen */
+#giftModal .modal-box {
+  height: 46dvh !important;
+  max-height: 46dvh !important;
+  overflow: hidden !important;
+  padding: 0 0 env(safe-area-inset-bottom) !important;
+}
+#giftModal .gift-recipient-bar {
+  flex: 0 0 48px !important;
+  min-height: 48px !important;
+}
+#giftModal .gift-grid {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 7px 3px !important;
+  overflow-y: auto !important;
+}
+#giftModal .gift-bottom-bar {
+  position: relative !important;
+  z-index: 5 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom)) !important;
+  background: #21143e !important;
+  box-sizing: border-box !important;
+}
+#giftModal .gift-bottom-bar #sendGiftButton {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 58px !important;
+  height: 34px !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+}
+#giftModal .gift-quantity-row label {
+  display: inline-block !important;
+  margin: 0 !important;
+}
