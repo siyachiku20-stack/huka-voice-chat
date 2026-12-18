@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#061b48">
   <title>Huka Voice Room</title>
-  <link rel="stylesheet" href="room.css?v=roomheadericons08">
+  <link rel="stylesheet" href="room.css?v=roomheadericons09">
 
 <style id="greedy-baby-80pct-live">
 /* Greedy Baby artwork: top 20% blank, artwork fills bottom 80%. */
@@ -103,16 +103,26 @@
     </div>
 
     <div class="header-actions" aria-label="Room actions">
-      <span class="online-count" aria-hidden="true">🟢 <b id="memberCount">0</b></span>
-      <button type="button" id="headerSettingsButton" class="header-icon-btn" title="Room Settings" aria-label="Room Settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.1a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Z"/><path d="M19.4 13.4a7.7 7.7 0 0 0 0-2.8l1.5-1.1-1.5-2.6-1.8.7a7.6 7.6 0 0 0-2.4-1.4L14.9 4h-3l-.3 2.2a7.6 7.6 0 0 0-2.4 1.4l-1.8-.7-1.5 2.6 1.5 1.1a7.7 7.7 0 0 0 0 2.8l-1.5 1.1 1.5 2.6 1.8-.7a7.6 7.6 0 0 0 2.4 1.4l.3 2.2h3l.3-2.2a7.6 7.6 0 0 0 2.4-1.4l1.8.7 1.5-2.6-1.5-1.1Z"/></svg>
+      <button type="button" id="headerMembersButton" class="header-icon-btn members-header-btn" title="Members" aria-label="Members">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7" r="4"/><path d="M18 8a3.5 3.5 0 0 1 0 6.8M22 20v-1.5a4 4 0 0 0-2.8-3.8"/></svg>
+        <span class="header-member-count" id="headerMemberCount">0</span>
       </button>
       <button type="button" id="shareButton" class="header-icon-btn" title="Share Room" aria-label="Share Room">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7"/><path d="M20 4 10 14"/><path d="M18 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
       </button>
-      <button type="button" id="exitButton" class="header-icon-btn" title="Exit Room" aria-label="Exit Room">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 17V7"/><path d="m7.8 11.2 4.2-4.2 4.2 4.2"/></svg>
+      <button type="button" id="roomActionsButton" class="header-icon-btn" title="Room options" aria-label="Room options" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
       </button>
+      <div class="room-actions-menu hidden" id="roomActionsMenu">
+        <button type="button" id="roomOffMenuButton" class="room-menu-item">
+          <span class="room-menu-icon room-off-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v16h5"/><path d="M9 12h12"/><path d="m16 7 5 5-5 5"/><path d="M9 4v16"/></svg></span>
+          <span>Room Off</span>
+        </button>
+        <button type="button" id="minimizeRoomMenuButton" class="room-menu-item">
+          <span class="room-menu-icon room-minimize-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path d="m3 3 6 6m12-6-6 6M3 21l6-6m12 6-6-6"/></svg></span>
+          <span>Minimize Room</span>
+        </button>
+      </div>
     </div>
 
   </header>
