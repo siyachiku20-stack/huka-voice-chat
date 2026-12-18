@@ -739,6 +739,9 @@ row.addEventListener("click", () => {
   if ($("memberCount")) {
     $("memberCount").textContent = currentMembers.length;
   }
+  if ($("headerMemberCount")) {
+    $("headerMemberCount").textContent = currentMembers.length;
+  }
 
   if ($("membersTotal")) {
     $("membersTotal").textContent = currentMembers.length;
