@@ -2,16 +2,13 @@
 <defs>
  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#21113f"/><stop offset=".52" stop-color="#7426a8"/><stop offset="1" stop-color="#ed4eaa"/></linearGradient>
  <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9bd7"/><stop offset="1" stop-color="#b9a0ff"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="512" height="512" rx="256" fill="url(#bg)"/>
 <circle cx="256" cy="256" r="211" fill="none" stroke="url(#ring)" stroke-width="9" opacity=".9"/>
 <circle cx="256" cy="256" r="184" fill="#1b1030" opacity=".42"/>
 <path d="M115 156 Q256 65 397 156" fill="none" stroke="#fff" stroke-width="4" opacity=".25"/>
-<g filter="url(#glow)" fill="none" stroke="#fff" stroke-width="23" stroke-linecap="round" stroke-linejoin="round">
- <path d="M164 177 V335 M164 256 H348 M348 177 V335"/>
-</g>
-<text x="256" y="405" text-anchor="middle" font-family="Arial, sans-serif" font-size="53" font-weight="800" letter-spacing="7" fill="#fff">HUKA</text>
+<text x="256" y="292" text-anchor="middle" font-family="Arial, sans-serif" font-size="108" font-weight="900" letter-spacing="1" fill="#fff" filter="url(#glow)">HUKA</text>
 <circle cx="256" cy="104" r="7" fill="#fff" opacity=".9"/>
 <circle cx="405" cy="256" r="5" fill="#ffd5f0"/>
 <circle cx="107" cy="256" r="5" fill="#ffd5f0"/>
