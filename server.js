@@ -4161,48 +4161,6 @@ socket.on("unequip-bag-item", (data, callback) => {
     reply(callback, result);
   });
 
-  /* =======================================
-     GREEDY BABY - DAILY NON-BETTING BONUS
-     Fixed bonus; no stake, wager or loss.
-  ======================================= */
-  socket.on("claim-greedy-baby-bonus", (data, callback) => {
-    const user = getUser(socket);
-    const profile = getProfile(socket);
-
-    if (!user || !profile) {
-      return reply(callback, { ok: false, message: "Register first." });
-    }
-
-    const today = getIndiaDate();
-    profile.greedyBabyBonusDate ||= "";
-
-    if (profile.greedyBabyBonusDate === today) {
-      return reply(callback, {
-        ok: false,
-        claimed: true,
-        message: "Aaj ka Greedy Baby bonus pehle hi mil chuka hai.",
-        coins: Number(profile.coins) || 0
-      });
-    }
-
-    const reward = 1000;
-    profile.coins = (Number(profile.coins) || 0) + reward;
-    profile.greedyBabyBonusDate = today;
-    addWalletHistory(profile, "reward", reward, "Greedy Baby daily game bonus");
-    user.coins = profile.coins;
-    saveDB();
-
-    socket.emit("profile-update", { id: user.id, coins: profile.coins });
-    return reply(callback, {
-      ok: true,
-      reward,
-      coins: profile.coins,
-      claimed: true,
-      date: today,
-      message: "Greedy Baby bonus mil gaya!"
-    });
-  });
-
   /* =========================================
      GREEDY BABY - READ-ONLY HUKA WALLET
      Shows the user's existing coin balance and
@@ -4246,6 +4204,20 @@ socket.on("unequip-bag-item", (data, callback) => {
     });
   });
 
+  socket.on("get-greedy-baby-leaderboard", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, { ok: false, message: "Register first." });
+    const leaderboard = Object.values(db.profiles || {})
+      .map(profile => ({
+        name: clean(profile.name || "Huka User", 30),
+        points: Math.max(0, Number(profile.greedyBabyPoints) || 0)
+      }))
+      .filter(profile => profile.points > 0)
+      .sort((a, b) => b.points - a.points)
+      .slice(0, 10);
+    return reply(callback, { ok: true, leaderboard });
+  });
+
   socket.on("play-greedy-baby-round", (data, callback) => {
     const user = getUser(socket);
     const profile = getProfile(socket);
@@ -4254,8 +4226,8 @@ socket.on("unequip-bag-item", (data, callback) => {
     }
 
     const options = [
-      "Vegetable", "Chicken", "Shrimp", "Mushroom",
-      "Meat", "Watermelon", "Carrot", "Burger"
+      "Green Pepper", "Pumpkin", "Shrimp", "Mushroom",
+      "Meat", "Watermelon", "Burger", "Carrot"
     ];
     const selectedOption = clean(data?.option, 30);
     const roundId = clean(data?.roundId, 80);
