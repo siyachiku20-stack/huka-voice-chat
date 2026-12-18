@@ -110,19 +110,12 @@
       <button type="button" id="shareButton" class="header-icon-btn" title="Share Room" aria-label="Share Room">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7"/><path d="M20 4 10 14"/><path d="M18 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
       </button>
-      <button type="button" id="roomActionsButton" class="header-icon-btn" title="Room options" aria-label="Room options" aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+      <button type="button" id="minimizeRoomMenuButton" class="header-icon-btn room-header-action" title="Minimize Room" aria-label="Minimize Room">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg>
       </button>
-      <div class="room-actions-menu hidden" id="roomActionsMenu">
-        <button type="button" id="roomOffMenuButton" class="room-menu-item">
-          <span class="room-menu-icon room-off-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v16h5"/><path d="M9 12h12"/><path d="m16 7 5 5-5 5"/><path d="M9 4v16"/></svg></span>
-          
-        </button>
-        <button type="button" id="minimizeRoomMenuButton" class="room-menu-item">
-          <span class="room-menu-icon room-minimize-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path d="m3 3 6 6m12-6-6 6M3 21l6-6m12 6-6-6"/></svg></span>
-          
-        </button>
-      </div>
+      <button type="button" id="roomOffMenuButton" class="header-icon-btn room-header-action room-off-header-btn" title="Room Off" aria-label="Room Off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v16h5"/><path d="M9 12h12"/><path d="m16 7 5 5-5 5"/></svg>
+      </button>
     </div>
 
   </header>
@@ -595,8 +588,9 @@
 <!-- PERSISTENT ROOM SHELL: HOME/PROFILE RUN INSIDE THIS PAGE -->
 <div id="hukaMiniRoomLayer" class="huka-mini-room-layer" aria-hidden="true">
   <iframe id="hukaMiniRoomFrame" title="Huka Home and Profile" src="about:blank"></iframe>
-  <button type="button" id="hukaMiniRoomRestore" class="huka-mini-room-restore" aria-label="Restore Huka Room">
-    <span class="mini-room-live-dot"></span><span>🎙️ Huka Room</span><b>↗</b>
+  <button type="button" id="hukaMiniRoomRestore" class="huka-mini-room-restore" aria-label="Restore Huka Room" title="Tap to reopen Room">
+    <img id="hukaMiniRoomDp" src="/assets/default-avatar.png" alt="Room DP">
+    <span class="mini-room-live-dot"></span>
   </button>
 </div>
 
