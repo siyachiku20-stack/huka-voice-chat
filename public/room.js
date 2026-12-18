@@ -2318,10 +2318,40 @@ $("roomOffMenuButton").addEventListener("click", () => {
   roomActionsMenu.classList.add("hidden");
   exitRoom();
 });
+function minimizeRoomToHome() {
+  const roomApp = document.querySelector(".room-app");
+  const layer = $("hukaMiniRoomLayer");
+  const frame = $("hukaMiniRoomFrame");
+  const restore = $("hukaMiniRoomRestore");
+  if (!roomApp || !layer || !frame || !restore) {
+    toast("Mini Room load nahi ho paya.");
+    return;
+  }
+  if (!frame.dataset.loaded) {
+    frame.src = "index.html";
+    frame.dataset.loaded = "true";
+  }
+  roomApp.style.display = "none";
+  layer.style.display = "block";
+  layer.setAttribute("aria-hidden", "false");
+  restore.style.display = "flex";
+}
+
+function restoreHukaRoom() {
+  const roomApp = document.querySelector(".room-app");
+  const layer = $("hukaMiniRoomLayer");
+  if (!roomApp || !layer) return;
+  layer.style.display = "none";
+  layer.setAttribute("aria-hidden", "true");
+  roomApp.style.display = "";
+}
+
 $("minimizeRoomMenuButton").addEventListener("click", () => {
   roomActionsMenu.classList.add("hidden");
-  toast("Mini Room ko Home aur Profile par chalu rakhne ka support abhi add hona baaki hai.");
+  minimizeRoomToHome();
 });
+
+$("hukaMiniRoomRestore")?.addEventListener("click", restoreHukaRoom);
 
 function updateRoomThemeControls() {
   const controls = $("roomThemeOwnerControls");
