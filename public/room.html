@@ -693,15 +693,16 @@
   <!-- GREEDY BABY FULL-SCREEN ARTWORK -->
   <section id="greedyBabyScreen" class="greedy-baby-screen hidden" aria-label="Greedy Baby">
     <img src="/assets/greedy-baby-screen.png?v=20261218" alt="Greedy Baby game screen" class="greedy-baby-art">
-    <div style="position:absolute;z-index:5;top:12px;right:12px;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:rgba(28,12,48,.92);color:#fff;font:600 13px Arial;box-shadow:0 3px 14px #0005">
-      <span>🪙 <span id="greedyBabyCoinBalance">0</span></span>
-      <button id="greedyBabyBonusButton" type="button" onclick="claimGreedyBabyBonus()" style="border:0;border-radius:10px;padding:8px 11px;background:linear-gradient(135deg,#ffcf38,#ff8a24);color:#321400;font-weight:800">Daily +1,000</button>
+    <div style="position:absolute;z-index:5;top:12px;right:12px;display:flex;flex-direction:column;gap:7px;padding:9px 12px;border-radius:14px;background:rgba(28,12,48,.94);color:#fff;font:700 13px Arial;box-shadow:0 3px 14px #0005">
+      <span>🪙 Huka Coins: <span id="greedyBabyCoinBalance">0</span></span>
+      <span>⭐ Game Points: <span id="greedyBabyPoints">0</span></span>
+      <button type="button" onclick="showGreedyBabyLeaderboard()" style="border:0;border-radius:9px;padding:7px 10px;background:linear-gradient(135deg,#b45cff,#ff62bd);color:white;font-weight:800">🏆 Leaderboard</button>
     </div>
 
 
     <div class="greedy-baby-hotspots" aria-label="Greedy Baby controls">
       <button class="gb-hotspot gb-back" onclick="closeGreedyBabyScreen()" aria-label="Back"></button>
-      <button class="gb-hotspot gb-record" onclick="showGreedyBabyInfo('Record','Your recent free-play rounds will appear here.')" aria-label="Record"></button>
+      <button class="gb-hotspot gb-record" onclick="showGreedyBabyRecord()" aria-label="Record"></button>
       <button class="gb-hotspot gb-music" onclick="toggleGreedyBabyMusic(this)" aria-label="Music on or off"></button>
       <button class="gb-hotspot gb-help" onclick="showGreedyBabyInfo('How to play','Choose one food, then tap the centre to reveal a result. A matching choice earns 10 free-play points. No Huka coins are used.')" aria-label="Help and rules"></button>
       <button class="gb-hotspot gb-food" style="--x:22%;--y:16%;--w:23%;--h:12%" onclick="selectGreedyBabyFood('Green Pepper')"> </button>
@@ -713,15 +714,15 @@
       <button class="gb-hotspot gb-food" style="--x:77%;--y:51%;--w:22%;--h:12%" onclick="selectGreedyBabyFood('Burger')"></button>
       <button class="gb-hotspot gb-food" style="--x:50%;--y:62%;--w:23%;--h:12%" onclick="selectGreedyBabyFood('Carrot')"></button>
       <button class="gb-hotspot gb-center" onclick="playGreedyBabyFreeRound()" aria-label="Start free-play round"></button>
-      <button class="gb-hotspot gb-salad" onclick="showGreedyBabyInfo('Salad','Salad collection selected. This is a display category only.')" aria-label="Salad"></button>
-      <button class="gb-hotspot gb-pizza" onclick="showGreedyBabyInfo('Pizza','Pizza collection selected. This is a display category only.')" aria-label="Pizza"></button>
+      <button class="gb-hotspot gb-salad" onclick="selectGreedyBabyCategory('Salad')" aria-label="Salad"></button>
+      <button class="gb-hotspot gb-pizza" onclick="selectGreedyBabyCategory('Pizza')" aria-label="Pizza"></button>
       <button class="gb-hotspot gb-tier" style="--x:22%" onclick="selectGreedyBabyGoal('100K')"></button>
       <button class="gb-hotspot gb-tier" style="--x:41%" onclick="selectGreedyBabyGoal('500K')"></button>
       <button class="gb-hotspot gb-tier" style="--x:60%" onclick="selectGreedyBabyGoal('1M')"></button>
       <button class="gb-hotspot gb-tier" style="--x:79%" onclick="selectGreedyBabyGoal('10M')"></button>
       <button class="gb-hotspot gb-plus" onclick="showGreedyBabyInfo('Huka Coins','Huka Coins are not used in Greedy Baby. Free-play points only.')" aria-label="Coin balance details"></button>
       <button class="gb-hotspot gb-revenue" onclick="showGreedyBabyInfo('Today’s Revenue','Revenue is disabled in this free-play version.')" aria-label="Revenue information"></button>
-      <button class="gb-hotspot gb-results" onclick="showGreedyBabyInfo('Results','Recent free-play results are shown in the game history.')" aria-label="Results history"></button>
+      <button class="gb-hotspot gb-results" onclick="showGreedyBabyResults()" aria-label="Results history"></button>
     </div>
     <div id="greedyBabyInfo" class="greedy-baby-info hidden" role="dialog" aria-modal="true">
       <div class="greedy-baby-info-card"><button onclick="closeGreedyBabyInfo()" aria-label="Close">×</button><h3 id="greedyBabyInfoTitle"></h3><p id="greedyBabyInfoText"></p></div>
