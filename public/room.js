@@ -3143,14 +3143,39 @@ function showSVIPEntryEffect(member) {
   if (level === 1) {
     const bikeVideo = effect.querySelector(".svip-bike-video");
     if (bikeVideo) {
-      bikeVideo.muted = false;
+      // Start muted so mobile browsers allow the actual video frames to play.
+      // Sound is enabled after the user's first interaction with the page.
+      bikeVideo.muted = true;
+      bikeVideo.defaultMuted = true;
       bikeVideo.volume = 1;
-      const tryPlayBike = () => bikeVideo.play().catch(() => {
-        document.addEventListener("pointerdown", () => bikeVideo.play().catch(() => {}), { once: true });
-      });
-      bikeVideo.addEventListener("canplay", tryPlayBike, { once: true });
-      if (bikeVideo.readyState >= 2) tryPlayBike();
+      bikeVideo.playsInline = true;
+
+      const startBikeVideo = () => {
+        bikeVideo.play().catch(error => {
+          console.warn("SVIP bike video autoplay was blocked:", error);
+        });
+      };
+
+      if (bikeVideo.readyState >= 2) {
+        startBikeVideo();
+      } else {
+        bikeVideo.addEventListener("canplay", startBikeVideo, { once: true });
+      }
+
+      const enableBikeEngineSound = () => {
+        bikeVideo.muted = false;
+        bikeVideo.volume = 1;
+        bikeVideo.play().catch(() => {
+          bikeVideo.muted = true;
+        });
+      };
+      document.addEventListener("pointerdown", enableBikeEngineSound, { once: true });
+
       bikeVideo.addEventListener("ended", () => effect.remove(), { once: true });
+      bikeVideo.addEventListener("error", () => {
+        console.error("SVIP bike video failed to load:", bikeVideo.currentSrc);
+        effect.remove();
+      }, { once: true });
     }
   }
 
