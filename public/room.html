@@ -76,7 +76,7 @@
 .greedy-baby-info{position:absolute;z-index:9;inset:20dvh 0 0;display:grid;place-items:center;background:#160d24aa;padding:20px}
 .greedy-baby-info.hidden{display:none}
 .greedy-baby-info-card{position:relative;width:min(88%,360px);padding:22px;border-radius:18px;background:#281541;color:white;box-shadow:0 10px 40px #0008;font:16px Arial}
-.greedy-baby-info-card h3{margin:0 36px 12px 0}.greedy-baby-info-card p{line-height:1.5}
+.greedy-baby-info-card h3{margin:0 36px 12px 0}.greedy-baby-info-card p{line-height:1.5;white-space:pre-line}.gb-hotspot.is-active{outline:3px solid #fff;outline-offset:-3px;background:rgba(255,255,255,.14)}
 .greedy-baby-info-card>button{position:absolute;right:12px;top:10px;border:0;border-radius:50%;width:32px;height:32px;font-size:22px}
 </style>
 
@@ -693,10 +693,10 @@
   <!-- GREEDY BABY FULL-SCREEN ARTWORK -->
   <section id="greedyBabyScreen" class="greedy-baby-screen hidden" aria-label="Greedy Baby">
     <img src="/assets/greedy-baby-screen.png?v=20261218" alt="Greedy Baby game screen" class="greedy-baby-art">
-    <div style="position:absolute;z-index:5;top:12px;right:12px;display:flex;flex-direction:column;gap:7px;padding:9px 12px;border-radius:14px;background:rgba(28,12,48,.94);color:#fff;font:700 13px Arial;box-shadow:0 3px 14px #0005">
+    <div style="position:absolute;z-index:5;top:12px;right:12px;display:flex;flex-direction:column;gap:7px;padding:9px 12px;border-radius:14px;background:rgba(28,12,48,.94);color:#fff;font:700 13px Arial;box-shadow:0 3px 14px #0005;pointer-events:none">
       <span>🪙 Huka Coins: <span id="greedyBabyCoinBalance">0</span></span>
       <span>⭐ Game Points: <span id="greedyBabyPoints">0</span></span>
-      <button type="button" onclick="showGreedyBabyLeaderboard()" style="border:0;border-radius:9px;padding:7px 10px;background:linear-gradient(135deg,#b45cff,#ff62bd);color:white;font-weight:800">🏆 Leaderboard</button>
+      <button type="button" onclick="showGreedyBabyLeaderboard()" style="border:0;border-radius:9px;padding:7px 10px;background:linear-gradient(135deg,#b45cff,#ff62bd);color:white;font-weight:800;pointer-events:auto">🏆 Leaderboard</button>
     </div>
 
 
