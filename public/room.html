@@ -333,12 +333,24 @@
         <button class="close-modal" data-close="musicModal">✕</button>
       </div>
       <p id="roomMusicStatus" class="room-music-status">No music playing</p>
+      <p id="roomOnlineMusicStatus" class="room-music-status">No online song shared</p>
+      <div id="roomOnlineYoutubeWrap" class="room-online-youtube-wrap hidden" style="width:100%;min-height:220px;">
+        <div id="roomOnlineYoutubePlayer" style="width:100%;height:220px;" aria-label="YouTube online song player"></div>
+        <button id="enableRoomOnlineMusicButton" type="button" class="primary-button hidden">🔊 Tap to listen</button>
+      </div>
       <div id="roomMusicAdminControls" class="room-music-admin hidden">
         <label for="roomMusicFile">Add offline song (MP3, M4A, AAC, WAV, OGG, WEBM)</label>
         <input id="roomMusicFile" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/ogg,audio/webm">
         <small>Maximum 15 MB per song · Up to 10 songs in a room</small>
         <button id="uploadRoomMusicButton" class="primary-button">＋ Upload Song</button>
-        <button id="connectSpotifyButton" type="button" class="primary-button" style="background:#1db954;color:#071b0d;margin-top:10px;">🟢 Connect Spotify</button>
+        <label for="roomOnlineMusicUrl">Share an online song (YouTube link)</label>
+        <input id="roomOnlineMusicUrl" type="url" placeholder="Paste YouTube song/video link">
+        <button id="shareRoomOnlineMusicButton" type="button" class="primary-button">🔗 Share Online Song</button>
+        <div class="room-music-controls">
+          <button id="playRoomOnlineMusicButton" type="button">▶ Play / Resume Online</button>
+          <button id="pauseRoomOnlineMusicButton" type="button">⏸ Pause Online</button>
+          <button id="stopRoomOnlineMusicButton" type="button">⏹ Stop Online</button>
+        </div>
         <div class="room-music-controls">
           <button id="pauseRoomMusicButton" type="button">⏸ Pause</button>
           <button id="resumeRoomMusicButton" type="button">▶ Resume</button>
