@@ -569,9 +569,24 @@ async function handleSeatClick(index) {
 ========================================== */
 
 function renderMembers() {
-  const list = $("membersList");
+  // Header count must update even if the Members panel is not mounted.
+  const memberTotal = Array.isArray(currentMembers) ? currentMembers.length : 0;
 
-  if (!list) return;
+  if ($("memberCount")) {
+    $("memberCount").textContent = String(memberTotal);
+  }
+  if ($("headerMemberCount")) {
+    $("headerMemberCount").textContent = String(memberTotal);
+  }
+  if ($("membersTotal")) {
+    $("membersTotal").textContent = String(memberTotal);
+  }
+
+  const list = $("membersList");
+  if (!list) {
+    updateGiftReceivers();
+    return;
+  }
 
   list.innerHTML = "";
 
@@ -735,17 +750,6 @@ row.addEventListener("click", () => {
      
     list.appendChild(row);
   });
-
-  if ($("memberCount")) {
-    $("memberCount").textContent = currentMembers.length;
-  }
-  if ($("headerMemberCount")) {
-    $("headerMemberCount").textContent = currentMembers.length;
-  }
-
-  if ($("membersTotal")) {
-    $("membersTotal").textContent = currentMembers.length;
-  }
 
   updateGiftReceivers();
 }
@@ -2734,9 +2738,8 @@ socket.on("connect_error", error => {
 });
 
 socket.on("members-update", data => {
-  const newMembers = data.members || [];
-
-  currentMembers = newMembers;
+  // Server sends the full live room member list after every join/leave.
+  currentMembers = Array.isArray(data?.members) ? data.members : [];
 
   renderMembers();
   renderSeats();
