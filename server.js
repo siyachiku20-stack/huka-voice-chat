@@ -1648,6 +1648,8 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
      
     admins: new Set(savedRoom.admins || []),
     members: new Set(),
+    kickedUsers: Array.isArray(savedRoom.kickedUsers) ? savedRoom.kickedUsers : [],
+    joinedHistory: Array.isArray(savedRoom.joinedHistory) ? savedRoom.joinedHistory : [],
     seats: Array(savedRoom.seats?.length || 9).fill(null),
     micStates: new Map(),
     messages: savedRoom.messages || [],
@@ -2849,6 +2851,8 @@ function updateRoom(room) {
     ownerId: room.ownerId,
     ownerName: room.ownerName,
     admins: [...room.admins],
+    kickedUsers: room.kickedUsers || [],
+    joinedHistory: room.joinedHistory || [],
     seats: room.seats,
     bountyFiveSeatDate: room.bountyFiveSeatDate || getIndiaDate(),
     bountyFiveSeatRemainderMs: Number(room.bountyFiveSeatRemainderMs) || 0,
@@ -2875,6 +2879,8 @@ function updateRoom(room) {
   io.to(room.id).emit("members-update", {
     members,
     seats: room.seats,
+    kickedUsers: room.kickedUsers || [],
+    joinedHistory: room.joinedHistory || [],
     room
   });
 
@@ -4334,6 +4340,8 @@ socket.on("create-room", (data, callback) => {
 
     admins: new Set(),
     members: new Set(),
+    kickedUsers: [],
+    joinedHistory: [],
 
     seats: Array(seatCount).fill(null),
     micStates: new Map(),
@@ -4371,6 +4379,8 @@ socket.on("create-room", (data, callback) => {
     ownerId: room.ownerId,
     ownerName: room.ownerName,
     admins: [],
+    kickedUsers: [],
+    joinedHistory: [],
     seats: room.seats,
     messages: [],
     giftRanking: [],
@@ -4422,6 +4432,11 @@ socket.on("create-room", (data, callback) => {
       });
     }
 
+    const activeKick = (room.kickedUsers || []).find(entry => String(entry.userId) === String(user.id));
+    if (activeKick) {
+      return reply(callback, { ok: false, message: "You are kicked from this room until an admin removes the kick." });
+    }
+
     if (room.settings.locked && !isAdmin(room, user)) {
       return reply(callback, {
         ok: false,
@@ -4437,6 +4452,16 @@ socket.on("create-room", (data, callback) => {
     socket.data.roomId = roomId;
 
     room.members.add(socket.id);
+
+    room.joinedHistory ||= [];
+    const joinedProfileForHistory = db.profiles[user.id] || {};
+    room.joinedHistory.push({
+      userId: String(user.id),
+      name: user.name || "User",
+      avatar: joinedProfileForHistory.avatar || user.avatar || "",
+      joinedAt: Date.now()
+    });
+    if (room.joinedHistory.length > 100) room.joinedHistory = room.joinedHistory.slice(-100);
      
 // BOUNTY HUNTER: ROOM SESSION START
 socket.data.bountyRoomId = roomId;
@@ -5795,31 +5820,58 @@ if (!micOn && socket.data.bountyMicStartedAt) {
       });
     }
 
-    let found = false;
+    const targetMember = [...room.members]
+      .map(socketId => ({ socketId, member: online.get(socketId) }))
+      .find(entry => String(entry.member?.id) === String(targetId));
 
-    for (const socketId of room.members) {
-      const member = online.get(socketId);
-
-      if (member?.id === targetId) {
-        const targetSocket = io.sockets.sockets.get(socketId);
-
-        if (targetSocket) {
-          targetSocket.emit("kicked-from-room", {
-            message: "You were removed from this room"
-          });
-
-          leaveRoom(targetSocket);
-        }
-
-        found = true;
-        break;
-      }
+    if (!targetMember) {
+      return reply(callback, { ok: false, message: "Member not found" });
     }
 
-    reply(callback, {
-      ok: found,
-      message: found ? "Member removed" : "Member not found"
+    if (room.admins.has(targetId) && !isOwner(room, user)) {
+      return reply(callback, { ok: false, message: "Only the owner can kick an admin" });
+    }
+
+    const targetProfile = db.profiles[targetId] || {};
+    room.kickedUsers ||= [];
+    room.kickedUsers = room.kickedUsers.filter(entry => String(entry.userId) !== String(targetId));
+    room.kickedUsers.push({
+      userId: String(targetId),
+      name: targetMember.member.name || "User",
+      avatar: targetProfile.avatar || targetMember.member.avatar || "",
+      kickedBy: String(user.id),
+      kickedByName: user.name || "Admin",
+      kickedAt: Date.now()
     });
+
+    const targetSocket = io.sockets.sockets.get(targetMember.socketId);
+    if (targetSocket) {
+      targetSocket.emit("kicked-from-room", { message: "You were removed from this room" });
+      leaveRoom(targetSocket);
+    }
+
+    updateRoom(room);
+    reply(callback, { ok: true, message: "Member kicked from room" });
+  });
+
+  socket.on("unkick-member", (data, callback) => {
+    const room = getRoom(socket);
+    const user = getUser(socket);
+    const targetId = clean(data?.userId, 20);
+
+    if (!room || !isAdmin(room, user)) {
+      return reply(callback, { ok: false, message: "Permission denied" });
+    }
+
+    room.kickedUsers ||= [];
+    const before = room.kickedUsers.length;
+    room.kickedUsers = room.kickedUsers.filter(entry => String(entry.userId) !== String(targetId));
+    if (room.kickedUsers.length === before) {
+      return reply(callback, { ok: false, message: "Kick record not found" });
+    }
+
+    updateRoom(room);
+    reply(callback, { ok: true, message: "Kick removed. User can join again." });
   });
 
   /* =======================================
