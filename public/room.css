@@ -5095,3 +5095,30 @@ img.greedy-game-icon-floating {
   position:relative;
   z-index:20;
 }
+
+
+/* Compact YouTube mini-player: keep the iframe in place to avoid playback stopping */
+#musicModal.huka-youtube-mini-active,
+#musicModal.huka-youtube-mini-active.hidden{
+  display:flex!important;position:fixed!important;inset:0!important;z-index:2147482000!important;
+  align-items:flex-end!important;justify-content:flex-end!important;padding:8px!important;
+  background:transparent!important;pointer-events:none!important;
+}
+#musicModal.huka-youtube-mini-active .room-music-box{
+  width:154px!important;max-width:154px!important;max-height:none!important;overflow:visible!important;
+  margin:0!important;padding:0!important;border:1px solid #a855f7!important;border-radius:9px!important;
+  background:#211333!important;box-shadow:0 4px 14px #0008!important;pointer-events:none!important;
+}
+#musicModal.huka-youtube-mini-active .room-music-box>*:not(#roomOnlineYoutubeWrap){display:none!important}
+#musicModal.huka-youtube-mini-active #roomOnlineYoutubeWrap{
+  display:block!important;width:150px!important;min-height:0!important;margin:0!important;padding:0!important;
+  border-radius:8px!important;overflow:hidden!important;pointer-events:auto!important;
+}
+#musicModal.huka-youtube-mini-active #roomOnlineYoutubePlayer,
+#musicModal.huka-youtube-mini-active #roomOnlineYoutubePlayer iframe{
+  display:block!important;width:150px!important;height:84px!important;min-height:84px!important;
+}
+#musicModal.huka-youtube-mini-active #enableRoomOnlineMusicButton{
+  display:block!important;width:calc(100% - 8px)!important;margin:4px!important;padding:5px!important;
+  font-size:10px!important;pointer-events:auto!important;
+}
