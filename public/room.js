@@ -112,7 +112,12 @@ function showModal(id) {
 function hideModal(id) {
   const modal = $(id);
   if (modal) modal.classList.add("hidden");
-  if (id === "musicModal") setRoomYoutubeMiniMode(true);
+  if (id === "musicModal") {
+    // Wait until the modal is hidden, then move the same YouTube player
+    // into the floating dock. This keeps the mini-player visible for Owner too.
+    requestAnimationFrame(() => setRoomYoutubeMiniMode(true));
+    setTimeout(() => setRoomYoutubeMiniMode(true), 120);
+  }
 }
 
 
@@ -127,14 +132,16 @@ function setRoomYoutubeMiniMode(mini) {
   if (openButton) openButton.hidden = !canControlRoomMusic();
   if (mini && roomOnlineMusicState?.videoId && roomOnlineMusicState.status !== "stopped") {
     dock.appendChild(wrap);
-    dock.style.display = "block";
+    dock.style.setProperty("display", "block", "important");
+    dock.style.visibility = "visible";
     wrap.classList.remove("hidden");
     wrap.style.minHeight = "0";
     const playerBox = $("roomOnlineYoutubePlayer");
     if (playerBox) playerBox.style.height = "158px";
     if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(260, 158);
   } else {
-    dock.style.display = "none";
+    dock.style.setProperty("display", "none", "important");
+    dock.style.visibility = "hidden";
     const status = $("roomOnlineMusicStatus");
     if (status && status.parentNode === musicBox) musicBox.insertBefore(wrap, status.nextSibling);
     wrap.style.minHeight = "220px";
