@@ -3924,7 +3924,13 @@ function selectGreedyBabyGoal(goal) {
 function toggleGreedyBabyMusic(button) {
   greedyBabyMusicOn = !greedyBabyMusicOn;
   button?.setAttribute("aria-pressed", String(greedyBabyMusicOn));
-  showGreedyBabyInfo("Music", greedyBabyMusicOn ? "Music setting ON." : "Music setting OFF.");
+  if (button) {
+    button.classList.toggle("is-active", greedyBabyMusicOn);
+    button.title = greedyBabyMusicOn ? "Music setting ON" : "Music setting OFF";
+  }
+  showGreedyBabyInfo("Music", greedyBabyMusicOn
+    ? "Music setting ON. Audio track abhi app mein connected nahi hai."
+    : "Music setting OFF.");
 }
 function showGreedyBabyRecord() {
   const lines = greedyBabyRoundHistory.slice(0,10).map((item,index) =>
@@ -3940,7 +3946,17 @@ function showGreedyBabyResults() {
 }
 function selectGreedyBabyCategory(category) {
   greedyBabyCategory = category;
-  showGreedyBabyInfo(category+" collection", category+" collection selected. Collection selection does not use Huka coins.");
+  const saladButton = document.querySelector("#greedyBabyScreen .gb-salad");
+  const pizzaButton = document.querySelector("#greedyBabyScreen .gb-pizza");
+  [[saladButton, "Salad"], [pizzaButton, "Pizza"]].forEach(([button, name]) => {
+    if (!button) return;
+    const active = name === category;
+    button.setAttribute("aria-pressed", String(active));
+    button.classList.toggle("is-active", active);
+    button.style.outline = active ? "3px solid #fff" : "none";
+    button.style.background = active ? "rgba(255,255,255,.16)" : "transparent";
+  });
+  toast(category + " collection selected.");
 }
 async function showGreedyBabyLeaderboard() {
   const result = await emitWithReply("get-greedy-baby-leaderboard");
