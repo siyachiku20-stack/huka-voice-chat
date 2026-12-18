@@ -4787,3 +4787,44 @@ img.greedy-game-icon-floating {
  .header-actions button.header-icon-btn svg { width:20px;height:20px; }
  .room-actions-menu { width:178px; }
 }
+
+
+/* FIX: Keep Huka room seats visible below the trophy row */
+#vipSeats {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  z-index: 3 !important;
+  width: 100% !important;
+  min-height: 210px !important;
+  height: auto !important;
+  overflow: visible !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  justify-items: center !important;
+}
+#vipSeats > .seat-card {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  min-height: 90px !important;
+}
+#vipSeats > .seat-card:first-child {
+  grid-column: 1 / -1 !important;
+  justify-self: center !important;
+}
+#vipSeats .seat-avatar {
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex-shrink: 0 !important;
+}
+#vipSeats .seat-card b,
+#vipSeats .seat-card small {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
