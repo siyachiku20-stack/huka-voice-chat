@@ -1664,7 +1664,8 @@ for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
     rocketLaunchedLevel: Number(savedRoom.rocketLaunchedLevel) || 0,
     rocketRewardedLevels: new Set(savedRoom.rocketRewardedLevels || []),
     musicPlaylist: Array.isArray(savedRoom.musicPlaylist) ? savedRoom.musicPlaylist : [],
-    musicState: savedRoom.musicState?.status === "playing" ? { ...savedRoom.musicState, status: "paused" } : (savedRoom.musicState || { status: "stopped", songId: "", currentTime: 0 })
+    musicState: savedRoom.musicState?.status === "playing" ? { ...savedRoom.musicState, status: "paused" } : (savedRoom.musicState || { status: "stopped", songId: "", currentTime: 0 }),
+    onlineMusicState: savedRoom.onlineMusicState?.status === "playing" ? { ...savedRoom.onlineMusicState, status: "paused" } : (savedRoom.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 })
   });
 }
 
@@ -2861,6 +2862,7 @@ function updateRoom(room) {
     rocketRewardedLevels: [...(room.rocketRewardedLevels || new Set())],
     musicPlaylist: room.musicPlaylist || [],
     musicState: room.musicState || { status: "stopped", songId: "", currentTime: 0 },
+    onlineMusicState: room.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 },
      
     settings: room.settings,
     createdAt: room.createdAt
@@ -2903,6 +2905,7 @@ function updateRoom(room) {
   io.to(room.id).emit("rocket-ranking", getRocketRanking(room));
   io.to(room.id).emit("room-music-playlist", room.musicPlaylist || []);
   io.to(room.id).emit("room-music-state", room.musicState || { status: "stopped", songId: "", currentTime: 0 });
+  io.to(room.id).emit("room-online-music-state", room.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 });
    
   for (const socketId of room.members) {
     const memberSocket = io.sockets.sockets.get(socketId);
@@ -4515,7 +4518,8 @@ for (const member of bountyMembers) {
       theme: room.settings?.theme || "",
       members: getMembers(room),
       musicPlaylist: room.musicPlaylist || [],
-      musicState: room.musicState || { status: "stopped", songId: "", currentTime: 0 }
+      musicState: room.musicState || { status: "stopped", songId: "", currentTime: 0 },
+      onlineMusicState: room.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 }
     });
 
     socket.to(roomId).emit("system-message", {
@@ -5587,6 +5591,44 @@ socket.on("send-cp-gift", (data, callback) => {
       return reply(callback, { ok: false, message: "Only Room Owner/Admin can control music." });
     room.musicState = { status: "stopped", songId: "", currentTime: 0 };
     updateRoom(room); reply(callback, { ok: true });
+  });
+
+  /* ONLINE SONG: official YouTube embeds play separately on each member device. */
+  socket.on("room-online-music-share", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket);
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user))return reply(callback,{ok:false,message:"Only Room Owner/Admin can share online songs."});
+    if(!room.settings.allowYoutube)return reply(callback,{ok:false,message:"YouTube sharing is disabled in this room."});
+    let url;try{url=new URL(clean(data?.url,500));}catch{return reply(callback,{ok:false,message:"Invalid YouTube link."});}
+    const hosts=["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com","youtu.be","www.youtu.be"];
+    if(url.protocol!=="https:"||!hosts.includes(url.hostname))return reply(callback,{ok:false,message:"Only YouTube links are allowed."});
+    let videoId="";
+    if(url.hostname.includes("youtu.be"))videoId=url.pathname.split("/").filter(Boolean)[0]||"";
+    else if(url.pathname==="/watch")videoId=url.searchParams.get("v")||"";
+    else{const p=url.pathname.split("/").filter(Boolean);if(["embed","shorts","live"].includes(p[0]))videoId=p[1]||"";}
+    if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return reply(callback,{ok:false,message:"YouTube video ID valid nahi hai."});
+    room.onlineMusicState={status:"ready",videoId,currentTime:0,startedAt:0,sharedBy:user.name,updatedAt:Date.now()};
+    updateRoom(room);reply(callback,{ok:true});
+  });
+  socket.on("room-online-music-play",(data,callback)=>{
+    const room=getRoom(socket),user=getUser(socket);
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user))return reply(callback,{ok:false,message:"Only Room Owner/Admin can control online music."});
+    const state=room.onlineMusicState||{};if(!state.videoId)return reply(callback,{ok:false,message:"Pehle online song share karo."});
+    state.status="playing";state.startedAt=Date.now()-(Math.max(0,Number(state.currentTime)||0)*1000);room.onlineMusicState=state;
+    updateRoom(room);reply(callback,{ok:true});
+  });
+  socket.on("room-online-music-pause",(data,callback)=>{
+    const room=getRoom(socket),user=getUser(socket);
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user))return reply(callback,{ok:false,message:"Only Room Owner/Admin can control online music."});
+    const state=room.onlineMusicState||{};
+    if(state.status==="playing")state.currentTime=Math.max(0,(Date.now()-Number(state.startedAt||Date.now()))/1000);
+    if(state.videoId)state.status="paused";room.onlineMusicState=state;
+    updateRoom(room);reply(callback,{ok:true});
+  });
+  socket.on("room-online-music-stop",(data,callback)=>{
+    const room=getRoom(socket),user=getUser(socket);
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user))return reply(callback,{ok:false,message:"Only Room Owner/Admin can control online music."});
+    room.onlineMusicState={status:"stopped",videoId:"",currentTime:0,startedAt:0};
+    updateRoom(room);reply(callback,{ok:true});
   });
 
   /* =======================================
