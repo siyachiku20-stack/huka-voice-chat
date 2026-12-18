@@ -3118,38 +3118,27 @@ socket.on("voice-peer-left", data => {
 ========================================== */
 
 function showSVIPEntryEffect(member) {
-  if (!member) return;
+  if (!member || !isMemberSVIPActive(member)) return;
 
   const level = Math.max(1, Math.min(11, Number(member.svipLevel || 1)));
-
-  const name = String(member.name || "SVIP User")
-    .replace(/[<>&"]/g, "");
-
+  const name = String(member.name || "SVIP User").replace(/[<>&"]/g, "");
   const vehicleNumber = String(level).padStart(2, "0");
-  const avatar = String(member.avatar || "/assets/default-avatar.png").replace(/[<>"']/g, "");
   const vehicleMarkup = level === 1
     ? '<div class="svip-bike-icon" aria-label="SVIP 1 Bike">🏍️</div>'
-    : '<img src="/assets/svip-vehicle-' + vehicleNumber + '.jpg" class="svip-vehicle-image" alt="SVIP ' + level + ' Vehicle">';
+    : '<img src="/assets/svip-vehicle-' + vehicleNumber + '.jpg" class="svip-vehicle-image" alt="">';
 
   const effect = document.createElement("div");
   effect.className = "svip-entry-effect";
-
   effect.innerHTML = `
-    <div class="svip-entry-card">
-      <div class="svip-entry-crown">👑</div>
-      <img class="svip-entry-avatar" src="${avatar}" alt="">
-      <div class="svip-entry-level">SVIP ${level} · ${name}</div>
-    </div>
     <div class="svip-vehicle-track">
       <div class="svip-vehicle svip-vehicle-${level} ${level === 1 ? "svip-bike-entry" : ""}">
         ${vehicleMarkup}
-        <div class="svip-vehicle-label">SVIP ${level} ${level === 1 ? "BIKE" : "VEHICLE"}</div>
+        <div class="svip-vehicle-label">${name}</div>
       </div>
     </div>
   `;
 
   document.body.appendChild(effect);
-
   setTimeout(() => effect.remove(), 5200);
 }
 
