@@ -4973,3 +4973,14 @@ img.greedy-game-icon-floating {
   background:#45f29a;
   box-shadow:0 0 9px #45f29a;
 }
+
+
+/* EXTRA SPACE BETWEEN MEMBER COUNT, SHARE AND ROOM MENU */
+.room-header .header-actions {
+  gap: 16px !important;
+}
+@media (max-width: 380px) {
+  .room-header .header-actions {
+    gap: 12px !important;
+  }
+}
