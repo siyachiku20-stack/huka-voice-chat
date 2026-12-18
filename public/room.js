@@ -3847,6 +3847,34 @@ function openGreedyBabyScreen() {
   $("greedyBabyScreen")?.classList.remove("hidden");
 }
 
+async function claimGreedyBabyBonus() {
+  const button = $("greedyBabyBonusButton");
+  if (button) button.disabled = true;
+
+  try {
+    const result = await emitWithReply("claim-greedy-baby-bonus");
+    if (result.ok) {
+      currentCoins = Number(result.coins || 0);
+      updateCoins();
+      if ($("greedyBabyCoinBalance")) {
+        $("greedyBabyCoinBalance").textContent = currentCoins.toLocaleString("en-IN");
+      }
+      toast(`+ ${Number(result.reward || 0).toLocaleString("en-IN")} Huka coins added!`);
+    } else {
+      if (result.coins !== undefined) {
+        currentCoins = Number(result.coins || 0);
+        updateCoins();
+      }
+      toast(result.message || "Bonus abhi claim nahi ho sakta.");
+    }
+  } catch (error) {
+    toast("Bonus claim nahi hua. Dobara try karein.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+window.claimGreedyBabyBonus = claimGreedyBabyBonus;
+
 function closeGreedyBabyScreen() {
   $("greedyBabyScreen")?.classList.add("hidden");
   $("greedyGamesMenu")?.classList.remove("hidden");
