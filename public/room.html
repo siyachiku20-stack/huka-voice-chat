@@ -673,6 +673,17 @@
       <span>🪙 <span id="greedyBabyCoinBalance">0</span></span>
       <button id="greedyBabyBonusButton" type="button" onclick="claimGreedyBabyBonus()" style="border:0;border-radius:10px;padding:8px 11px;background:linear-gradient(135deg,#ffcf38,#ff8a24);color:#321400;font-weight:800">Daily +1,000</button>
     </div>
+    <div style="position:absolute;z-index:5;left:10px;right:10px;bottom:12px;padding:12px;border-radius:16px;background:rgba(24,10,42,.94);color:#fff;font:600 13px Arial">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <span>🎮 Free Play Points: <b id="greedyBabyPoints">0</b></span>
+        <span style="font-size:11px;color:#ffd98a">Huka coins par bet nahi hoti</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+        <button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Vegetable',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Vegetable</button><button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Chicken',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Chicken</button><button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Shrimp',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Shrimp</button><button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Mushroom',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Mushroom</button><button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Meat',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Meat</button><button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Watermelon',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Watermelon</button><button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Carrot',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Carrot</button><button type="button" class="greedy-baby-option" onclick="playGreedyBabyOption('Burger',this)" style="border:1px solid #d9a7ff;border-radius:9px;padding:8px 3px;background:#45205f;color:#fff;font-weight:700;font-size:11px">Burger</button>
+      </div>
+      <div id="greedyBabyRoundResult" aria-live="polite" style="margin-top:8px;min-height:18px;color:#ffe49c">Option choose karein — free round.</div>
+      <div id="greedyBabyPointHistory" style="margin-top:5px;font-size:10px;color:#e6d6f5">No rounds yet</div>
+    </div>
     <button type="button" class="greedy-baby-back-hit" onclick="closeGreedyBabyScreen()" aria-label="Back"></button>
   </section>
 </div>
