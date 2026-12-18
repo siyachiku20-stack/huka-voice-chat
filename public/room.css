@@ -4764,3 +4764,26 @@ img.greedy-game-icon-floating {
  .header-actions button.header-icon-btn { width:27px;min-width:27px;height:31px; }
  .header-actions button.header-icon-btn svg { width:21px;height:21px; }
 }
+
+/* Huka room header: screenshot-style members/share/menu controls */
+.header-actions { position:relative; gap:10px; align-items:center; }
+.header-actions button.header-icon-btn { position:relative; width:34px;height:36px;min-width:34px;padding:4px;display:grid;place-items:center;color:#fff;border:0;border-radius:12px;background:linear-gradient(145deg,#ff3f8d,#c20d57);box-shadow:0 3px 12px #ff3f8d55;cursor:pointer; }
+.header-actions button#shareButton { background:linear-gradient(145deg,#26d9e9,#3459f2);box-shadow:0 3px 12px #278df255; }
+.header-actions button#roomActionsButton { background:linear-gradient(145deg,#6845ff,#164edc);box-shadow:0 3px 12px #5145ff66; }
+.header-actions button.header-icon-btn svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+.header-member-count { position:absolute;right:-5px;top:-5px;min-width:15px;height:15px;padding:0 3px;border-radius:10px;background:#fff;color:#342044;font-size:10px;line-height:15px;font-weight:800;text-align:center; }
+.room-actions-menu { position:absolute;z-index:1000;right:0;top:calc(100% + 12px);width:190px;padding:10px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#30263c,#171321);box-shadow:0 12px 35px #0009; }
+.room-actions-menu.hidden { display:none !important; }
+.room-menu-item { width:100%;display:flex;align-items:center;gap:12px;padding:8px;border:0;border-radius:12px;background:transparent;color:#fff;text-align:left;font-size:14px;cursor:pointer; }
+.room-menu-item + .room-menu-item { margin-top:4px; }
+.room-menu-item:active { background:#ffffff18; }
+.room-menu-icon { width:42px;height:42px;min-width:42px;border-radius:13px;display:grid;place-items:center;box-shadow:0 4px 12px #0005; }
+.room-menu-icon svg { width:25px;height:25px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+.room-off-icon { background:linear-gradient(145deg,#ff7a75,#e40055); }
+.room-minimize-icon { background:linear-gradient(145deg,#26d9e9,#3154f4); }
+@media(max-width:380px) {
+ .header-actions { gap:7px; }
+ .header-actions button.header-icon-btn { width:30px;height:32px;min-width:30px; }
+ .header-actions button.header-icon-btn svg { width:20px;height:20px; }
+ .room-actions-menu { width:178px; }
+}
