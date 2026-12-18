@@ -5158,3 +5158,32 @@ img.greedy-game-icon-floating {
   font-size:15px;
   padding:7px 12px;
 }
+
+
+/* SVIP 1 transparent bike video entry */
+.svip-bike-entry{
+  top:18px!important;
+  left:-420px!important;
+  width:auto!important;
+  min-width:0!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  text-align:left!important;
+}
+.svip-bike-video{
+  display:block!important;
+  width:clamp(210px,34vw,300px)!important;
+  height:160px!important;
+  object-fit:contain!important;
+  background:transparent!important;
+  border:0!important;
+  outline:0!important;
+  filter:drop-shadow(0 0 12px #b65cff);
+}
+.svip-bike-entry .svip-vehicle-label{
+  display:inline-block!important;
+  max-width:180px!important;
+  font-size:15px!important;
+  padding:7px 12px!important;
+}
