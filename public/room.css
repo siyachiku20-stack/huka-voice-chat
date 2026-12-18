@@ -4756,11 +4756,11 @@ img.greedy-game-icon-floating {
 /* Screenshot-matched top-right room action icons */
 .header-actions { gap: 12px; flex-shrink: 0; }
 .header-actions .online-count { display: none; }
-.header-actions button.header-icon-btn { width:36px;height:40px;min-width:36px;padding:4px;display:grid;place-items:center;color:#fff;border:0;border-radius:8px;background:transparent;cursor:pointer; }
-.header-actions button.header-icon-btn svg { width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round; }
+.header-actions button.header-icon-btn { width:30px;height:34px;min-width:30px;padding:3px;display:grid;place-items:center;color:#fff;border:0;border-radius:8px;background:transparent;cursor:pointer; }
+.header-actions button.header-icon-btn svg { width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round; }
 .header-actions button.header-icon-btn:active { opacity:.65;transform:scale(.96); }
 @media(max-width:380px) {
  .header-actions { gap:5px; }
- .header-actions button.header-icon-btn { width:31px;min-width:31px; }
- .header-actions button.header-icon-btn svg { width:25px;height:25px; }
+ .header-actions button.header-icon-btn { width:27px;min-width:27px;height:31px; }
+ .header-actions button.header-icon-btn svg { width:21px;height:21px; }
 }
