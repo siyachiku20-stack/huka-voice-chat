@@ -38,6 +38,9 @@ let username =
 let currentRoom = null;
 let currentMembers = [];
 let currentSeats = [];
+let roomKickedUsers = [];
+let roomJoinedHistory = [];
+let activeRoomMemberTab = "all";
 let currentSettings = {};
 let currentCoins = 0;
 
@@ -134,7 +137,18 @@ function setRoomYoutubeMiniMode(mini) {
   // Keep the YouTube iframe in its original DOM position. Re-parenting the iframe
   // can reload it and interrupt playback on some mobile browsers.
   modal.classList.toggle("huka-youtube-mini-active", miniActive);
-  if (miniActive) modal.classList.remove("hidden");
+  if (miniActive) {
+    modal.classList.remove("hidden");
+    const box = modal.querySelector(".room-music-box");
+    const saved = JSON.parse(localStorage.getItem("hukaRoomMusicMiniPosition") || "null");
+    if (box) {
+      box.style.position = "absolute";
+      box.style.left = (saved && Number.isFinite(saved.left) ? saved.left : Math.max(8, window.innerWidth - 164)) + "px";
+      box.style.top = (saved && Number.isFinite(saved.top) ? saved.top : Math.max(8, window.innerHeight - 126)) + "px";
+      box.style.right = "auto";
+      box.style.bottom = "auto";
+    }
+  }
   if (dock) dock.style.display = "none";
   if (miniActive) {
     wrap.classList.remove("hidden");
@@ -152,6 +166,34 @@ function setRoomYoutubeMiniMode(mini) {
 $("roomYoutubeMiniOpenButton")?.addEventListener("click", () => {
   if (canControlRoomMusic()) showModal("musicModal");
 });
+
+(function enableDraggableRoomMusicMini() {
+  const modal = $("musicModal");
+  const box = modal?.querySelector(".room-music-box");
+  const handle = modal?.querySelector(".modal-header");
+  if (!modal || !box || !handle) return;
+  let drag = null;
+  handle.style.cursor = "move";
+  handle.style.touchAction = "none";
+  handle.addEventListener("pointerdown", event => {
+    if (event.target.closest("button")) return;
+    const rect = box.getBoundingClientRect();
+    drag = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+    handle.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  });
+  handle.addEventListener("pointermove", event => {
+    if (!drag) return;
+    const left = Math.min(Math.max(0, window.innerWidth - box.offsetWidth), Math.max(0, drag.left + event.clientX - drag.x));
+    const top = Math.min(Math.max(0, window.innerHeight - box.offsetHeight), Math.max(0, drag.top + event.clientY - drag.y));
+    box.style.left = left + "px";
+    box.style.top = top + "px";
+    localStorage.setItem("hukaRoomMusicMiniPosition", JSON.stringify({ left, top }));
+  });
+  const stop = () => { drag = null; };
+  handle.addEventListener("pointerup", stop);
+  handle.addEventListener("pointercancel", stop);
+})();
 
 function emitWithReply(eventName, data = {}) {
   return new Promise(resolve => {
@@ -796,6 +838,70 @@ row.addEventListener("click", () => {
 
   updateGiftReceivers();
 }
+
+function renderRoomMemberDirectory() {
+  const list = $("roomMembersDirectory");
+  if (!list) return;
+  const canManage = String(currentRoom?.ownerId) === String(userId) ||
+    currentMembers.some(member => String(member.id) === String(userId) && (member.isAdmin || member.isOwner));
+  const tabs = {
+    all: currentMembers,
+    admins: currentMembers.filter(member => member.isOwner || member.isAdmin),
+    joined: [...roomJoinedHistory].reverse(),
+    kicked: [...roomKickedUsers].reverse()
+  };
+  list.innerHTML = "";
+  const entries = tabs[activeRoomMemberTab] || [];
+  if (!entries.length) {
+    list.innerHTML = '<div class="room-member-empty">No users in this list yet.</div>';
+    return;
+  }
+  entries.forEach(entry => {
+    const row = document.createElement("div");
+    row.className = "room-directory-row";
+    const avatar = document.createElement("img");
+    avatar.className = "room-directory-avatar";
+    avatar.src = entry.avatar || "/assets/default-avatar.png";
+    avatar.alt = "";
+    avatar.onerror = () => { avatar.src = "/assets/default-avatar.png"; };
+    const details = document.createElement("div");
+    details.className = "room-directory-details";
+    const name = document.createElement("b");
+    name.textContent = entry.name || "User";
+    const meta = document.createElement("small");
+    if (activeRoomMemberTab === "admins") meta.textContent = entry.isOwner ? "Room Owner" : "Room Admin";
+    else if (activeRoomMemberTab === "joined") meta.textContent = "Joined " + new Date(entry.joinedAt || Date.now()).toLocaleString();
+    else if (activeRoomMemberTab === "kicked") meta.textContent = "Kicked by " + (entry.kickedByName || "Admin");
+    else meta.textContent = entry.isOwner ? "Room Owner" : entry.isAdmin ? "Room Admin" : "Member";
+    details.append(name, meta);
+    row.append(avatar, details);
+    if (activeRoomMemberTab === "kicked" && canManage) {
+      const unkick = document.createElement("button");
+      unkick.type = "button";
+      unkick.className = "room-unkick-button";
+      unkick.textContent = "Unkick";
+      unkick.addEventListener("click", async event => {
+        event.stopPropagation();
+        const result = await emitWithReply("unkick-member", { userId: String(entry.userId) });
+        toast(result.message || (result.ok ? "Kick removed." : "Unable to remove kick."));
+      });
+      row.appendChild(unkick);
+    }
+    list.appendChild(row);
+  });
+}
+function openRoomMembers(tab = "all") {
+  activeRoomMemberTab = tab;
+  $("roomMembersModal")?.classList.remove("hidden");
+  document.querySelectorAll("[data-room-member-tab]").forEach(button => {
+    button.classList.toggle("active", button.dataset.roomMemberTab === tab);
+  });
+  renderRoomMemberDirectory();
+}
+document.querySelectorAll("[data-room-member-tab]").forEach(button => {
+  button.addEventListener("click", () => openRoomMembers(button.dataset.roomMemberTab));
+});
+$("roomMembersClose")?.addEventListener("click", () => $("roomMembersModal")?.classList.add("hidden"));
 
 function updateGiftReceivers() {
   const bar = $("giftRecipientUsers");
@@ -2204,10 +2310,7 @@ $("roomMusicButton").addEventListener("click", () => {
 
 $("membersButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
-
-  $("membersList").scrollIntoView({
-    behavior: "smooth"
-  });
+  openRoomMembers("all");
 });
 
 $("rankingButton").addEventListener("click", () => {
@@ -2345,7 +2448,7 @@ $("settingsButton").addEventListener("click", openRoomSettings);
 // Header member shortcut opens the existing Members section.
 $("headerMembersButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
-  $("membersButton").click();
+  openRoomMembers("all");
 });
 
 // Header controls: all four actions stay visible in one row.
@@ -2780,11 +2883,12 @@ socket.on("connect_error", error => {
 });
 
 socket.on("members-update", data => {
-  // Server sends the full live room member list after every join/leave.
   currentMembers = Array.isArray(data?.members) ? data.members : [];
-
+  roomKickedUsers = Array.isArray(data?.kickedUsers) ? data.kickedUsers : roomKickedUsers;
+  roomJoinedHistory = Array.isArray(data?.joinedHistory) ? data.joinedHistory : roomJoinedHistory;
   renderMembers();
   renderSeats();
+  if (!$("roomMembersModal")?.classList.contains("hidden")) renderRoomMemberDirectory();
 });
 
 socket.on("svip-entry", member => {
