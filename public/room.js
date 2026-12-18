@@ -3841,6 +3841,7 @@ document.addEventListener("click", event => {
 }, true);
 
 function openGreedyBabyScreen() {
+  loadGreedyBabyWallet();
   loadGreedyBabyPoints();
   $("greedyGamesMenu")?.classList.add("hidden");
   $("greedyIconSelection")?.classList.add("hidden");
@@ -3875,6 +3876,30 @@ async function claimGreedyBabyBonus() {
   }
 }
 window.claimGreedyBabyBonus = claimGreedyBabyBonus;
+
+async function loadGreedyBabyWallet() {
+  const result = await emitWithReply("get-greedy-baby-wallet");
+  if (!result?.ok) return;
+
+  currentCoins = Number(result.coins || 0);
+  updateCoins();
+
+  const balance = $("greedyBabyCoinBalance");
+  if (balance) balance.textContent = currentCoins.toLocaleString("en-IN");
+
+  const history = $("greedyBabyWalletHistory");
+  if (history) {
+    history.innerHTML = (result.history || []).slice(0, 8).map(item => {
+      const amount = Number(item.amount || 0);
+      const sign = amount > 0 ? "+" : "";
+      const date = item.date ? new Date(item.date).toLocaleDateString("en-IN") : "";
+      const row = document.createElement("div");
+      row.className = "greedy-baby-wallet-row";
+      row.textContent = `${item.note || item.type || "Wallet update"} · ${sign}${amount.toLocaleString("en-IN")} coins · ${date}`;
+      return row.outerHTML;
+    }).join("") || "<div>No wallet transactions yet.</div>";
+  }
+}
 
 async function loadGreedyBabyPoints() {
   const result = await emitWithReply("get-greedy-baby-points");
