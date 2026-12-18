@@ -2300,24 +2300,21 @@ $("headerMembersButton").addEventListener("click", () => {
   $("membersButton").click();
 });
 
-const roomActionsMenu = $("roomActionsMenu");
-const roomActionsButton = $("roomActionsButton");
-roomActionsButton.addEventListener("click", (event) => {
-  event.stopPropagation();
-  const opening = roomActionsMenu.classList.contains("hidden");
-  roomActionsMenu.classList.toggle("hidden", !opening);
-  roomActionsButton.setAttribute("aria-expanded", String(opening));
-});
-document.addEventListener("click", (event) => {
-  if (!roomActionsMenu.contains(event.target) && !roomActionsButton.contains(event.target)) {
-    roomActionsMenu.classList.add("hidden");
-    roomActionsButton.setAttribute("aria-expanded", "false");
-  }
-});
-$("roomOffMenuButton").addEventListener("click", () => {
-  roomActionsMenu.classList.add("hidden");
+// Header controls: all four actions stay visible in one row.
+$("roomOffMenuButton")?.addEventListener("click", () => {
   exitRoom();
 });
+
+function syncMiniRoomDp() {
+  const miniDp = $("hukaMiniRoomDp");
+  if (!miniDp) return;
+  const roomDp = currentRoom?.dp || currentSettings?.dp ||
+    $("roomHeaderDp")?.src || "";
+  miniDp.src = roomDp && !roomDp.endsWith("/null")
+    ? roomDp
+    : "/assets/default-avatar.png";
+}
+
 function minimizeRoomToHome() {
   const roomApp = document.querySelector(".room-app");
   const layer = $("hukaMiniRoomLayer");
@@ -2327,6 +2324,7 @@ function minimizeRoomToHome() {
     toast("Mini Room load nahi ho paya.");
     return;
   }
+  syncMiniRoomDp();
   if (!frame.dataset.loaded) {
     frame.src = "index.html";
     frame.dataset.loaded = "true";
@@ -2334,7 +2332,7 @@ function minimizeRoomToHome() {
   roomApp.style.display = "none";
   layer.style.display = "block";
   layer.setAttribute("aria-hidden", "false");
-  restore.style.display = "flex";
+  restore.style.display = "grid";
 }
 
 function restoreHukaRoom() {
@@ -2346,12 +2344,53 @@ function restoreHukaRoom() {
   roomApp.style.display = "";
 }
 
-$("minimizeRoomMenuButton").addEventListener("click", () => {
-  roomActionsMenu.classList.add("hidden");
-  minimizeRoomToHome();
-});
+$("minimizeRoomMenuButton")?.addEventListener("click", minimizeRoomToHome);
 
-$("hukaMiniRoomRestore")?.addEventListener("click", restoreHukaRoom);
+// Drag the floating Room DP anywhere; a tap restores the full Room.
+const miniRoomDpButton = $("hukaMiniRoomRestore");
+if (miniRoomDpButton) {
+  let miniDrag = null;
+  miniRoomDpButton.addEventListener("pointerdown", event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const rect = miniRoomDpButton.getBoundingClientRect();
+    miniDrag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: rect.left,
+      top: rect.top,
+      moved: false
+    };
+    miniRoomDpButton.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  });
+  miniRoomDpButton.addEventListener("pointermove", event => {
+    if (!miniDrag || miniDrag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - miniDrag.startX;
+    const dy = event.clientY - miniDrag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 6) miniDrag.moved = true;
+    if (!miniDrag.moved) return;
+    const maxLeft = Math.max(0, window.innerWidth - miniRoomDpButton.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - miniRoomDpButton.offsetHeight);
+    miniRoomDpButton.style.left = Math.min(maxLeft, Math.max(0, miniDrag.left + dx)) + "px";
+    miniRoomDpButton.style.top = Math.min(maxTop, Math.max(0, miniDrag.top + dy)) + "px";
+    miniRoomDpButton.style.right = "auto";
+    miniRoomDpButton.style.bottom = "auto";
+  });
+  const finishMiniDrag = event => {
+    if (!miniDrag || miniDrag.pointerId !== event.pointerId) return;
+    const wasDragged = miniDrag.moved;
+    miniDrag = null;
+    if (!wasDragged) restoreHukaRoom();
+  };
+  miniRoomDpButton.addEventListener("pointerup", finishMiniDrag);
+  miniRoomDpButton.addEventListener("pointercancel", event => {
+    if (miniDrag?.pointerId === event.pointerId) miniDrag = null;
+  });
+  miniRoomDpButton.addEventListener("click", event => {
+    if (event.detail === 0) restoreHukaRoom();
+  });
+}
 
 function updateRoomThemeControls() {
   const controls = $("roomThemeOwnerControls");
