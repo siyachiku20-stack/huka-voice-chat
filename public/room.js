@@ -123,6 +123,8 @@ function setRoomYoutubeMiniMode(mini) {
   const dock = $("hukaYoutubeMiniDock");
   const musicBox = document.querySelector("#musicModal .room-music-box");
   if (!wrap || !dock || !musicBox) return;
+  const openButton = $("roomYoutubeMiniOpenButton");
+  if (openButton) openButton.hidden = !canControlRoomMusic();
   if (mini && roomOnlineMusicState?.videoId && roomOnlineMusicState.status !== "stopped") {
     dock.appendChild(wrap);
     dock.style.display = "block";
@@ -141,7 +143,9 @@ function setRoomYoutubeMiniMode(mini) {
     if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(480, 220);
   }
 }
-$("roomYoutubeMiniOpenButton")?.addEventListener("click", () => showModal("musicModal"));
+$("roomYoutubeMiniOpenButton")?.addEventListener("click", () => {
+  if (canControlRoomMusic()) showModal("musicModal");
+});
 
 function emitWithReply(eventName, data = {}) {
   return new Promise(resolve => {
@@ -3940,7 +3944,7 @@ function createRoomYouTubePlayer() {
   if(roomYoutubePlayer || !window.YT?.Player || !$("roomOnlineYoutubePlayer")) return;
   roomYoutubePlayer=new YT.Player("roomOnlineYoutubePlayer",{
     width:"100%",height:"220",videoId:"",
-    playerVars:{controls:1,playsinline:1,rel:0,enablejsapi:1,origin:location.origin},
+    playerVars:{controls:1,fs:canControlRoomMusic()?1:0,playsinline:1,rel:0,enablejsapi:1,origin:location.origin},
     events:{
       onReady:()=>{roomYoutubePlayerReady=true;applyRoomOnlineMusicState(roomOnlineMusicState);},
       onError:()=>{$("roomOnlineMusicStatus").textContent="This YouTube video cannot be played here.";},
@@ -3969,7 +3973,8 @@ function applyRoomOnlineMusicState(state) {
   wrap.classList.remove("hidden");
   if(roomOnlineMusicLastModalVideoId!==state.videoId){
     roomOnlineMusicLastModalVideoId=state.videoId;
-    showModal("musicModal");
+    if (canControlRoomMusic()) showModal("musicModal");
+    else setRoomYoutubeMiniMode(true);
   }
   status.textContent="Online song shared by "+(state.sharedBy||"Room Admin")+(state.status==="paused"?" · Paused":state.status==="playing"?" · Playing":" · Ready");
   loadRoomYouTubeApi(); if(!roomYoutubePlayerReady)return;
