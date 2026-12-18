@@ -3849,106 +3849,36 @@ function openGreedyBabyScreen() {
   $("greedyBabyScreen")?.classList.remove("hidden");
 }
 
-async function claimGreedyBabyBonus() {
-  const button = $("greedyBabyBonusButton");
-  if (button) button.disabled = true;
-
-  try {
-    const result = await emitWithReply("claim-greedy-baby-bonus");
-    if (result.ok) {
-      currentCoins = Number(result.coins || 0);
-      updateCoins();
-      if ($("greedyBabyCoinBalance")) {
-        $("greedyBabyCoinBalance").textContent = currentCoins.toLocaleString("en-IN");
-      }
-      toast(`+ ${Number(result.reward || 0).toLocaleString("en-IN")} Huka coins added!`);
-    } else {
-      if (result.coins !== undefined) {
-        currentCoins = Number(result.coins || 0);
-        updateCoins();
-      }
-      toast(result.message || "Bonus abhi claim nahi ho sakta.");
-    }
-  } catch (error) {
-    toast("Bonus claim nahi hua. Dobara try karein.");
-  } finally {
-    if (button) button.disabled = false;
-  }
-}
-window.claimGreedyBabyBonus = claimGreedyBabyBonus;
-
 async function loadGreedyBabyWallet() {
   const result = await emitWithReply("get-greedy-baby-wallet");
   if (!result?.ok) return;
-
   currentCoins = Number(result.coins || 0);
   updateCoins();
-
   const balance = $("greedyBabyCoinBalance");
   if (balance) balance.textContent = currentCoins.toLocaleString("en-IN");
-
-  const history = $("greedyBabyWalletHistory");
-  if (history) {
-    history.innerHTML = (result.history || []).slice(0, 8).map(item => {
-      const amount = Number(item.amount || 0);
-      const sign = amount > 0 ? "+" : "";
-      const date = item.date ? new Date(item.date).toLocaleDateString("en-IN") : "";
-      const row = document.createElement("div");
-      row.className = "greedy-baby-wallet-row";
-      row.textContent = `${item.note || item.type || "Wallet update"} · ${sign}${amount.toLocaleString("en-IN")} coins · ${date}`;
-      return row.outerHTML;
-    }).join("") || "<div>No wallet transactions yet.</div>";
-  }
 }
 
 async function loadGreedyBabyPoints() {
   const result = await emitWithReply("get-greedy-baby-points");
   if (!result?.ok) return;
-  const points = $("greedyBabyPoints");
-  if (points) points.textContent = Number(result.points || 0).toLocaleString("en-IN");
-  const history = $("greedyBabyPointHistory");
-  if (history) history.textContent = (result.history || []).slice(0, 5).map(item =>
-    (item.outcome === "WON" ? "Won" : "Try again") + " · " +
-    item.winningOption + " · +" + Number(item.earnedPoints || 0) + " pts"
-  ).join(" | ") || "No rounds yet";
+  greedyBabyFreePoints = Number(result.points || 0);
+  greedyBabyRoundHistory = (result.history || []).map(item => ({
+    selected: item.selectedOption,
+    result: item.winningOption,
+    won: item.outcome === "WON",
+    time: new Date(item.date || Date.now()).toLocaleTimeString("en-IN", {hour:"2-digit",minute:"2-digit"})
+  }));
+  updateGreedyBabyPoints();
+  renderGreedyBabyHistory();
 }
-
-async function playGreedyBabyOption(option, button) {
-  document.querySelectorAll(".greedy-baby-option").forEach(el => {
-    el.disabled = true;
-    el.classList.toggle("selected", el === button);
-  });
-  const resultBox = $("greedyBabyRoundResult");
-  if (resultBox) resultBox.textContent = "Result aa raha hai…";
-  try {
-    const roundId = "gb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
-    const result = await emitWithReply("play-greedy-baby-round", { option, roundId });
-    if (!result?.ok) {
-      if (resultBox) resultBox.textContent = result?.message || "Round start nahi hua.";
-      return;
-    }
-    if (resultBox) resultBox.textContent =
-      "Result: " + result.winningOption + " · " +
-      (result.outcome === "WON" ? "+10 game points!" : "Is baar points nahi mile.");
-    await loadGreedyBabyPoints();
-  } catch (error) {
-    if (resultBox) resultBox.textContent = "Connection issue. Dobara try karein.";
-  } finally {
-    document.querySelectorAll(".greedy-baby-option").forEach(el => {
-      el.disabled = false;
-      el.classList.remove("selected");
-    });
-  }
-}
-window.playGreedyBabyOption = playGreedyBabyOption;
-
 
 let greedyBabySelectedFood = "";
 let greedyBabySelectedGoal = "100K";
-let greedyBabyFreePoints = Number(localStorage.getItem("hukaGreedyBabyFreePoints") || 0);
+let greedyBabyFreePoints = 0;
 let greedyBabyMusicOn = true;
 let greedyBabyRoundBusy = false;
-let greedyBabyRoundHistory = JSON.parse(localStorage.getItem("hukaGreedyBabyHistory") || "[]");
+let greedyBabyRoundHistory = [];
+let greedyBabyCategory = "Salad";
 
 function showGreedyBabyInfo(title, message) {
   const panel = $("greedyBabyInfo");
@@ -3960,19 +3890,17 @@ function showGreedyBabyInfo(title, message) {
 function closeGreedyBabyInfo() { $("greedyBabyInfo")?.classList.add("hidden"); }
 
 function updateGreedyBabyPoints() {
-  localStorage.setItem("hukaGreedyBabyFreePoints", String(greedyBabyFreePoints));
   const points = $("greedyBabyPoints");
   if (points) points.textContent = greedyBabyFreePoints.toLocaleString("en-IN");
 }
 function renderGreedyBabyHistory() {
-  const rows = greedyBabyRoundHistory.slice(0, 8).map(item =>
+  const rows = greedyBabyRoundHistory.slice(0, 10).map(item =>
     item.time + " · " + item.selected + " → " + item.result + " · " +
     (item.won ? "+10 points" : "0 points")
   );
   const history = $("greedyBabyPointHistory");
   if (history) history.textContent = rows.join("\\n") || "No rounds yet";
 }
-
 function selectGreedyBabyFood(food) {
   if (greedyBabyRoundBusy) return;
   greedyBabySelectedFood = food;
@@ -3982,7 +3910,7 @@ function selectGreedyBabyFood(food) {
     button.style.outline = selected ? "3px solid #fff" : "none";
     button.style.background = selected ? "rgba(255,255,255,.18)" : "transparent";
   });
-  toast(food + " selected. Centre button dabakar free round shuru karein.");
+  toast(food + " selected. Centre button dabakar round shuru karein.");
 }
 function selectGreedyBabyGoal(goal) {
   greedyBabySelectedGoal = goal;
@@ -3991,59 +3919,95 @@ function selectGreedyBabyGoal(goal) {
     button.setAttribute("aria-pressed", String(!!selected));
     button.style.outline = selected ? "2px solid #fff" : "none";
   });
-  toast(goal + " milestone select hua. Ye sirf score target hai; coins use nahi hote.");
+  toast(goal + " score milestone select hua.");
 }
 function toggleGreedyBabyMusic(button) {
   greedyBabyMusicOn = !greedyBabyMusicOn;
   button?.setAttribute("aria-pressed", String(greedyBabyMusicOn));
-  toast(greedyBabyMusicOn ? "Music on" : "Music off");
+  showGreedyBabyInfo("Music", greedyBabyMusicOn ? "Music setting ON." : "Music setting OFF.");
+}
+function showGreedyBabyRecord() {
+  const lines = greedyBabyRoundHistory.slice(0,10).map((item,index) =>
+    (index+1)+". "+item.time+" · "+item.selected+" → "+item.result+" · "+(item.won ? "+10 points" : "0 points")
+  );
+  showGreedyBabyInfo("Game Record", lines.join("\\n") || "Abhi koi round record nahi hai.");
+}
+function showGreedyBabyResults() {
+  showGreedyBabyInfo("Results",
+    "Total points: "+greedyBabyFreePoints.toLocaleString("en-IN")+
+    "\\nSelected milestone: "+greedyBabySelectedGoal+
+    "\\n\\n"+(greedyBabyRoundHistory.slice(0,5).map(item=>item.selected+" → "+item.result).join("\\n") || "No results yet."));
+}
+function selectGreedyBabyCategory(category) {
+  greedyBabyCategory = category;
+  showGreedyBabyInfo(category+" collection", category+" collection selected. Collection selection does not use Huka coins.");
+}
+async function showGreedyBabyLeaderboard() {
+  const result = await emitWithReply("get-greedy-baby-leaderboard");
+  if (!result?.ok) {
+    showGreedyBabyInfo("Leaderboard", result?.message || "Leaderboard load nahi hua.");
+    return;
+  }
+  const rows = (result.leaderboard || []).map((item,index) =>
+    (index+1)+". "+item.name+" — "+Number(item.points||0).toLocaleString("en-IN")+" pts"
+  );
+  showGreedyBabyInfo("Greedy Baby Leaderboard", rows.join("\\n") || "Abhi leaderboard khaali hai.");
 }
 async function playGreedyBabyFreeRound() {
   if (greedyBabyRoundBusy) return;
   if (!greedyBabySelectedFood) {
-    toast("Pehle wheel par ek food option select karein.");
+    toast("Pehle ek food option select karein.");
     return;
   }
   greedyBabyRoundBusy = true;
-  const foods = ["Green Pepper","Pumpkin","Shrimp","Mushroom","Meat","Watermelon","Burger","Carrot"];
   const selected = greedyBabySelectedFood;
   const foodButtons = document.querySelectorAll("#greedyBabyScreen .gb-food");
   foodButtons.forEach(button => button.disabled = true);
   const center = document.querySelector("#greedyBabyScreen .gb-center");
   if (center) center.disabled = true;
-
+  const resultBox = $("greedyBabyRoundResult");
+  if (resultBox) resultBox.textContent = "Round shuru ho raha hai…";
   try {
-    for (let seconds = 3; seconds > 0; seconds--) {
-      toast("Round starts in " + seconds + "…");
-      await new Promise(resolve => setTimeout(resolve, 700));
+    for (let seconds=3; seconds>0; seconds--) {
+      toast("Round starts in "+seconds+"…");
+      await new Promise(resolve=>setTimeout(resolve,650));
     }
-    const result = foods[Math.floor(Math.random() * foods.length)];
-    const won = result === selected;
-    if (won) greedyBabyFreePoints += 10;
+    const roundId = "gb_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);
+    const result = await emitWithReply("play-greedy-baby-round", {option:selected,roundId});
+    if (!result?.ok) {
+      showGreedyBabyInfo("Round", result?.message || "Round complete nahi hua.");
+      return;
+    }
+    greedyBabyFreePoints = Number(result.points || 0);
     greedyBabyRoundHistory.unshift({
-      selected, result, won,
-      time: new Date().toLocaleTimeString("en-IN", {hour:"2-digit", minute:"2-digit"})
+      selected: result.selectedOption,
+      result: result.winningOption,
+      won: result.outcome === "WON",
+      time: new Date(result.date || Date.now()).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})
     });
-    greedyBabyRoundHistory = greedyBabyRoundHistory.slice(0, 20);
-    localStorage.setItem("hukaGreedyBabyHistory", JSON.stringify(greedyBabyRoundHistory));
+    greedyBabyRoundHistory = greedyBabyRoundHistory.slice(0,50);
     updateGreedyBabyPoints();
     renderGreedyBabyHistory();
-    showGreedyBabyInfo("Round result",
-      "Aapki choice: " + selected + "\\nResult: " + result + "\\n" +
-      (won ? "+10 free-play points!" : "Is round mein points nahi mile.") +
-      "\\nTotal points: " + greedyBabyFreePoints.toLocaleString("en-IN") +
-      "\\nMilestone: " + greedyBabySelectedGoal +
-      "\\nHuka coins na kate, na badhe.");
+    const message = "Your choice: "+result.selectedOption+
+      "\\nResult: "+result.winningOption+
+      "\\n"+(result.outcome==="WON" ? "+10 free-play points!" : "Is round mein points nahi mile.")+
+      "\\nTotal points: "+greedyBabyFreePoints.toLocaleString("en-IN")+
+      "\\nMilestone: "+greedyBabySelectedGoal+
+      "\\nHuka coin balance gameplay se change nahi hota.";
+    if (resultBox) resultBox.textContent = message;
+    showGreedyBabyInfo("Round Result",message);
     greedyBabySelectedFood = "";
     document.querySelectorAll("#greedyBabyScreen .gb-food").forEach(button => {
-      button.style.outline = "none";
-      button.style.background = "transparent";
-      button.setAttribute("aria-pressed", "false");
+      button.style.outline="none";
+      button.style.background="transparent";
+      button.setAttribute("aria-pressed","false");
     });
+  } catch(error) {
+    showGreedyBabyInfo("Connection", "Server se connection nahi hua. Dobara try karein.");
   } finally {
-    greedyBabyRoundBusy = false;
-    foodButtons.forEach(button => button.disabled = false);
-    if (center) center.disabled = false;
+    greedyBabyRoundBusy=false;
+    foodButtons.forEach(button=>button.disabled=false);
+    if(center) center.disabled=false;
   }
 }
 window.showGreedyBabyInfo = showGreedyBabyInfo;
@@ -4052,6 +4016,10 @@ window.selectGreedyBabyFood = selectGreedyBabyFood;
 window.selectGreedyBabyGoal = selectGreedyBabyGoal;
 window.toggleGreedyBabyMusic = toggleGreedyBabyMusic;
 window.playGreedyBabyFreeRound = playGreedyBabyFreeRound;
+window.showGreedyBabyRecord = showGreedyBabyRecord;
+window.showGreedyBabyResults = showGreedyBabyResults;
+window.selectGreedyBabyCategory = selectGreedyBabyCategory;
+window.showGreedyBabyLeaderboard = showGreedyBabyLeaderboard;
 
 function closeGreedyBabyScreen() {
   $("greedyBabyScreen")?.classList.add("hidden");
