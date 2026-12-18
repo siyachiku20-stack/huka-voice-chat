@@ -3826,6 +3826,8 @@ document.addEventListener("click", event => {
   if (!button) return;
 
   if (button.dataset.greedyIcon === "Greedy Baby") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
     openGreedyBabyScreen();
     return;
   }
@@ -3836,7 +3838,7 @@ document.addEventListener("click", event => {
   });
   const status = $("greedyIconSelection");
   if (status) status.textContent = button.dataset.greedyIcon + " selected";
-});
+}, true);
 
 function openGreedyBabyScreen() {
   $("greedyGamesMenu")?.classList.add("hidden");
@@ -3851,6 +3853,7 @@ function closeGreedyBabyScreen() {
   $("greedyIconSelection")?.classList.remove("hidden");
 }
 
+window.openGreedyBabyScreen = openGreedyBabyScreen;
 window.closeGreedyBabyScreen = closeGreedyBabyScreen;
 
 function openGreedyGames() {
