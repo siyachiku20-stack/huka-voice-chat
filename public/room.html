@@ -56,6 +56,30 @@
 }
 </style>
 
+
+<style id="greedy-baby-click-controls">
+.greedy-baby-hotspots{position:absolute;z-index:4;top:20dvh;left:0;width:100%;height:80dvh;pointer-events:none}
+.gb-hotspot{position:absolute;display:block;border:0;background:transparent;padding:0;margin:0;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.gb-hotspot:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
+.gb-back{left:0;top:0;width:12%;height:9%}
+.gb-record{left:67%;top:0;width:12%;height:9%}
+.gb-music{left:77%;top:0;width:12%;height:9%}
+.gb-help{left:88%;top:0;width:12%;height:9%}
+.gb-food{left:calc(var(--x) - var(--w)/2);top:calc(var(--y) - var(--h)/2);width:var(--w);height:var(--h);border-radius:22px}
+.gb-center{left:37%;top:31%;width:26%;height:20%;border-radius:50%}
+.gb-salad{left:10%;top:58%;width:20%;height:9%}
+.gb-pizza{left:70%;top:58%;width:20%;height:9%}
+.gb-tier{left:calc(var(--x) - 8%);top:68%;width:16%;height:11%;border-radius:16px}
+.gb-plus{left:43%;top:82%;width:10%;height:7%;border-radius:50%}
+.gb-revenue{left:60%;top:81%;width:35%;height:8%}
+.gb-results{left:4%;top:91%;width:92%;height:9%}
+.greedy-baby-info{position:absolute;z-index:9;inset:20dvh 0 0;display:grid;place-items:center;background:#160d24aa;padding:20px}
+.greedy-baby-info.hidden{display:none}
+.greedy-baby-info-card{position:relative;width:min(88%,360px);padding:22px;border-radius:18px;background:#281541;color:white;box-shadow:0 10px 40px #0008;font:16px Arial}
+.greedy-baby-info-card h3{margin:0 36px 12px 0}.greedy-baby-info-card p{line-height:1.5}
+.greedy-baby-info-card>button{position:absolute;right:12px;top:10px;border:0;border-radius:50%;width:32px;height:32px;font-size:22px}
+</style>
+
 </head>
 
 <body>
@@ -672,6 +696,35 @@
     <div style="position:absolute;z-index:5;top:12px;right:12px;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:rgba(28,12,48,.92);color:#fff;font:600 13px Arial;box-shadow:0 3px 14px #0005">
       <span>🪙 <span id="greedyBabyCoinBalance">0</span></span>
       <button id="greedyBabyBonusButton" type="button" onclick="claimGreedyBabyBonus()" style="border:0;border-radius:10px;padding:8px 11px;background:linear-gradient(135deg,#ffcf38,#ff8a24);color:#321400;font-weight:800">Daily +1,000</button>
+    </div>
+
+
+    <div class="greedy-baby-hotspots" aria-label="Greedy Baby controls">
+      <button class="gb-hotspot gb-back" onclick="closeGreedyBabyScreen()" aria-label="Back"></button>
+      <button class="gb-hotspot gb-record" onclick="showGreedyBabyInfo('Record','Your recent free-play rounds will appear here.')" aria-label="Record"></button>
+      <button class="gb-hotspot gb-music" onclick="toggleGreedyBabyMusic(this)" aria-label="Music on or off"></button>
+      <button class="gb-hotspot gb-help" onclick="showGreedyBabyInfo('How to play','Choose one food, then tap the centre to reveal a result. A matching choice earns 10 free-play points. No Huka coins are used.')" aria-label="Help and rules"></button>
+      <button class="gb-hotspot gb-food" style="--x:22%;--y:16%;--w:23%;--h:12%" onclick="selectGreedyBabyFood('Green Pepper')"> </button>
+      <button class="gb-hotspot gb-food" style="--x:50%;--y:9%;--w:23%;--h:12%" onclick="selectGreedyBabyFood('Pumpkin')"></button>
+      <button class="gb-hotspot gb-food" style="--x:77%;--y:17%;--w:23%;--h:12%" onclick="selectGreedyBabyFood('Shrimp')"></button>
+      <button class="gb-hotspot gb-food" style="--x:17%;--y:34%;--w:22%;--h:12%" onclick="selectGreedyBabyFood('Mushroom')"></button>
+      <button class="gb-hotspot gb-food" style="--x:83%;--y:34%;--w:22%;--h:12%" onclick="selectGreedyBabyFood('Meat')"></button>
+      <button class="gb-hotspot gb-food" style="--x:24%;--y:51%;--w:22%;--h:12%" onclick="selectGreedyBabyFood('Watermelon')"></button>
+      <button class="gb-hotspot gb-food" style="--x:77%;--y:51%;--w:22%;--h:12%" onclick="selectGreedyBabyFood('Burger')"></button>
+      <button class="gb-hotspot gb-food" style="--x:50%;--y:62%;--w:23%;--h:12%" onclick="selectGreedyBabyFood('Carrot')"></button>
+      <button class="gb-hotspot gb-center" onclick="playGreedyBabyFreeRound()" aria-label="Start free-play round"></button>
+      <button class="gb-hotspot gb-salad" onclick="showGreedyBabyInfo('Salad','Salad collection selected. This is a display category only.')" aria-label="Salad"></button>
+      <button class="gb-hotspot gb-pizza" onclick="showGreedyBabyInfo('Pizza','Pizza collection selected. This is a display category only.')" aria-label="Pizza"></button>
+      <button class="gb-hotspot gb-tier" style="--x:22%" onclick="selectGreedyBabyGoal('100K')"></button>
+      <button class="gb-hotspot gb-tier" style="--x:41%" onclick="selectGreedyBabyGoal('500K')"></button>
+      <button class="gb-hotspot gb-tier" style="--x:60%" onclick="selectGreedyBabyGoal('1M')"></button>
+      <button class="gb-hotspot gb-tier" style="--x:79%" onclick="selectGreedyBabyGoal('10M')"></button>
+      <button class="gb-hotspot gb-plus" onclick="showGreedyBabyInfo('Huka Coins','Huka Coins are not used in Greedy Baby. Free-play points only.')" aria-label="Coin balance details"></button>
+      <button class="gb-hotspot gb-revenue" onclick="showGreedyBabyInfo('Today’s Revenue','Revenue is disabled in this free-play version.')" aria-label="Revenue information"></button>
+      <button class="gb-hotspot gb-results" onclick="showGreedyBabyInfo('Results','Recent free-play results are shown in the game history.')" aria-label="Results history"></button>
+    </div>
+    <div id="greedyBabyInfo" class="greedy-baby-info hidden" role="dialog" aria-modal="true">
+      <div class="greedy-baby-info-card"><button onclick="closeGreedyBabyInfo()" aria-label="Close">×</button><h3 id="greedyBabyInfoTitle"></h3><p id="greedyBabyInfoText"></p></div>
     </div>
 
     <button type="button" class="greedy-baby-back-hit" onclick="closeGreedyBabyScreen()" aria-label="Back"></button>
