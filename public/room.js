@@ -3945,8 +3945,11 @@ window.playGreedyBabyOption = playGreedyBabyOption;
 
 let greedyBabySelectedFood = "";
 let greedyBabySelectedGoal = "100K";
-let greedyBabyFreePoints = 0;
+let greedyBabyFreePoints = Number(localStorage.getItem("hukaGreedyBabyFreePoints") || 0);
 let greedyBabyMusicOn = true;
+let greedyBabyRoundBusy = false;
+let greedyBabyRoundHistory = JSON.parse(localStorage.getItem("hukaGreedyBabyHistory") || "[]");
+
 function showGreedyBabyInfo(title, message) {
   const panel = $("greedyBabyInfo");
   if (!panel) { toast(message); return; }
@@ -3955,30 +3958,93 @@ function showGreedyBabyInfo(title, message) {
   panel.classList.remove("hidden");
 }
 function closeGreedyBabyInfo() { $("greedyBabyInfo")?.classList.add("hidden"); }
+
+function updateGreedyBabyPoints() {
+  localStorage.setItem("hukaGreedyBabyFreePoints", String(greedyBabyFreePoints));
+  const points = $("greedyBabyPoints");
+  if (points) points.textContent = greedyBabyFreePoints.toLocaleString("en-IN");
+}
+function renderGreedyBabyHistory() {
+  const rows = greedyBabyRoundHistory.slice(0, 8).map(item =>
+    item.time + " · " + item.selected + " → " + item.result + " · " +
+    (item.won ? "+10 points" : "0 points")
+  );
+  const history = $("greedyBabyPointHistory");
+  if (history) history.textContent = rows.join("\\n") || "No rounds yet";
+}
+
 function selectGreedyBabyFood(food) {
+  if (greedyBabyRoundBusy) return;
   greedyBabySelectedFood = food;
-  toast(food + " selected. Centre par tap karke free round start karein.");
+  document.querySelectorAll("#greedyBabyScreen .gb-food").forEach(button => {
+    const selected = button.getAttribute("onclick")?.includes("'" + food + "'");
+    button.setAttribute("aria-pressed", String(!!selected));
+    button.style.outline = selected ? "3px solid #fff" : "none";
+    button.style.background = selected ? "rgba(255,255,255,.18)" : "transparent";
+  });
+  toast(food + " selected. Centre button dabakar free round shuru karein.");
 }
 function selectGreedyBabyGoal(goal) {
   greedyBabySelectedGoal = goal;
-  toast(goal + " score milestone selected — no coins or points deducted.");
+  document.querySelectorAll("#greedyBabyScreen .gb-tier").forEach(button => {
+    const selected = button.getAttribute("onclick")?.includes("'" + goal + "'");
+    button.setAttribute("aria-pressed", String(!!selected));
+    button.style.outline = selected ? "2px solid #fff" : "none";
+  });
+  toast(goal + " milestone select hua. Ye sirf score target hai; coins use nahi hote.");
 }
 function toggleGreedyBabyMusic(button) {
   greedyBabyMusicOn = !greedyBabyMusicOn;
   button?.setAttribute("aria-pressed", String(greedyBabyMusicOn));
   toast(greedyBabyMusicOn ? "Music on" : "Music off");
 }
-function playGreedyBabyFreeRound() {
+async function playGreedyBabyFreeRound() {
+  if (greedyBabyRoundBusy) return;
   if (!greedyBabySelectedFood) {
     toast("Pehle wheel par ek food option select karein.");
     return;
   }
+  greedyBabyRoundBusy = true;
   const foods = ["Green Pepper","Pumpkin","Shrimp","Mushroom","Meat","Watermelon","Burger","Carrot"];
-  const result = foods[Math.floor(Math.random() * foods.length)];
-  const won = result === greedyBabySelectedFood;
-  if (won) greedyBabyFreePoints += 10;
-  showGreedyBabyInfo("Round result", "Selected: " + greedyBabySelectedFood + "\nResult: " + result + "\n" + (won ? "+10 free-play points!" : "No points this round.") + "\nTotal free-play points: " + greedyBabyFreePoints.toLocaleString("en-IN"));
-  greedyBabySelectedFood = "";
+  const selected = greedyBabySelectedFood;
+  const foodButtons = document.querySelectorAll("#greedyBabyScreen .gb-food");
+  foodButtons.forEach(button => button.disabled = true);
+  const center = document.querySelector("#greedyBabyScreen .gb-center");
+  if (center) center.disabled = true;
+
+  try {
+    for (let seconds = 3; seconds > 0; seconds--) {
+      toast("Round starts in " + seconds + "…");
+      await new Promise(resolve => setTimeout(resolve, 700));
+    }
+    const result = foods[Math.floor(Math.random() * foods.length)];
+    const won = result === selected;
+    if (won) greedyBabyFreePoints += 10;
+    greedyBabyRoundHistory.unshift({
+      selected, result, won,
+      time: new Date().toLocaleTimeString("en-IN", {hour:"2-digit", minute:"2-digit"})
+    });
+    greedyBabyRoundHistory = greedyBabyRoundHistory.slice(0, 20);
+    localStorage.setItem("hukaGreedyBabyHistory", JSON.stringify(greedyBabyRoundHistory));
+    updateGreedyBabyPoints();
+    renderGreedyBabyHistory();
+    showGreedyBabyInfo("Round result",
+      "Aapki choice: " + selected + "\\nResult: " + result + "\\n" +
+      (won ? "+10 free-play points!" : "Is round mein points nahi mile.") +
+      "\\nTotal points: " + greedyBabyFreePoints.toLocaleString("en-IN") +
+      "\\nMilestone: " + greedyBabySelectedGoal +
+      "\\nHuka coins na kate, na badhe.");
+    greedyBabySelectedFood = "";
+    document.querySelectorAll("#greedyBabyScreen .gb-food").forEach(button => {
+      button.style.outline = "none";
+      button.style.background = "transparent";
+      button.setAttribute("aria-pressed", "false");
+    });
+  } finally {
+    greedyBabyRoundBusy = false;
+    foodButtons.forEach(button => button.disabled = false);
+    if (center) center.disabled = false;
+  }
 }
 window.showGreedyBabyInfo = showGreedyBabyInfo;
 window.closeGreedyBabyInfo = closeGreedyBabyInfo;
