@@ -124,26 +124,24 @@ function hideModal(id) {
 // Keep the official YouTube player visible in a floating mini-window
 // when Room Music is closed. Move the existing player instead of recreating it.
 function setRoomYoutubeMiniMode(mini) {
+  const modal = $("musicModal");
   const wrap = $("roomOnlineYoutubeWrap");
   const dock = $("hukaYoutubeMiniDock");
-  const musicBox = document.querySelector("#musicModal .room-music-box");
-  if (!wrap || !dock || !musicBox) return;
+  if (!modal || !wrap) return;
   const openButton = $("roomYoutubeMiniOpenButton");
   if (openButton) openButton.hidden = !canControlRoomMusic();
-  if (mini && roomOnlineMusicState?.videoId && roomOnlineMusicState.status !== "stopped") {
-    dock.appendChild(wrap);
-    dock.style.setProperty("display", "block", "important");
-    dock.style.visibility = "visible";
+  const miniActive = !!(mini && roomOnlineMusicState?.videoId && roomOnlineMusicState.status !== "stopped");
+  // Keep the YouTube iframe in its original DOM position. Re-parenting the iframe
+  // can reload it and interrupt playback on some mobile browsers.
+  modal.classList.toggle("huka-youtube-mini-active", miniActive);
+  if (dock) dock.style.display = "none";
+  if (miniActive) {
     wrap.classList.remove("hidden");
     wrap.style.minHeight = "0";
     const playerBox = $("roomOnlineYoutubePlayer");
-    if (playerBox) playerBox.style.height = "158px";
-    if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(260, 158);
+    if (playerBox) playerBox.style.height = "84px";
+    if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(150, 84);
   } else {
-    dock.style.setProperty("display", "none", "important");
-    dock.style.visibility = "hidden";
-    const status = $("roomOnlineMusicStatus");
-    if (status && status.parentNode === musicBox) musicBox.insertBefore(wrap, status.nextSibling);
     wrap.style.minHeight = "220px";
     const playerBox = $("roomOnlineYoutubePlayer");
     if (playerBox) playerBox.style.height = "220px";
