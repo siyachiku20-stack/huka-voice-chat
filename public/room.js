@@ -3841,6 +3841,7 @@ document.addEventListener("click", event => {
 }, true);
 
 function openGreedyBabyScreen() {
+  loadGreedyBabyPoints();
   $("greedyGamesMenu")?.classList.add("hidden");
   $("greedyIconSelection")?.classList.add("hidden");
   $("greedyMiniGameStage")?.classList.add("hidden");
@@ -3874,6 +3875,47 @@ async function claimGreedyBabyBonus() {
   }
 }
 window.claimGreedyBabyBonus = claimGreedyBabyBonus;
+
+async function loadGreedyBabyPoints() {
+  const result = await emitWithReply("get-greedy-baby-points");
+  if (!result?.ok) return;
+  const points = $("greedyBabyPoints");
+  if (points) points.textContent = Number(result.points || 0).toLocaleString("en-IN");
+  const history = $("greedyBabyPointHistory");
+  if (history) history.textContent = (result.history || []).slice(0, 5).map(item =>
+    (item.outcome === "WON" ? "Won" : "Try again") + " · " +
+    item.winningOption + " · +" + Number(item.earnedPoints || 0) + " pts"
+  ).join(" | ") || "No rounds yet";
+}
+
+async function playGreedyBabyOption(option, button) {
+  document.querySelectorAll(".greedy-baby-option").forEach(el => {
+    el.disabled = true;
+    el.classList.toggle("selected", el === button);
+  });
+  const resultBox = $("greedyBabyRoundResult");
+  if (resultBox) resultBox.textContent = "Result aa raha hai…";
+  try {
+    const roundId = "gb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+    const result = await emitWithReply("play-greedy-baby-round", { option, roundId });
+    if (!result?.ok) {
+      if (resultBox) resultBox.textContent = result?.message || "Round start nahi hua.";
+      return;
+    }
+    if (resultBox) resultBox.textContent =
+      "Result: " + result.winningOption + " · " +
+      (result.outcome === "WON" ? "+10 game points!" : "Is baar points nahi mile.");
+    await loadGreedyBabyPoints();
+  } catch (error) {
+    if (resultBox) resultBox.textContent = "Connection issue. Dobara try karein.";
+  } finally {
+    document.querySelectorAll(".greedy-baby-option").forEach(el => {
+      el.disabled = false;
+      el.classList.remove("selected");
+    });
+  }
+}
+window.playGreedyBabyOption = playGreedyBabyOption;
 
 function closeGreedyBabyScreen() {
   $("greedyBabyScreen")?.classList.add("hidden");
