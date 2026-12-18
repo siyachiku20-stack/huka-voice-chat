@@ -4707,3 +4707,22 @@ img.greedy-game-icon-floating {
   outline:1px solid #ffd6f2;
   outline-offset:2px;
 }
+
+
+/* GREEDY BABY FULL-SCREEN IMAGE PAGE */
+.greedy-baby-screen {
+  position:fixed; inset:0; z-index:2147483000; display:flex; flex-direction:column;
+  padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+  overflow:auto; background:#10091f; color:#fff;
+}
+.greedy-baby-screen.hidden { display:none !important; }
+.greedy-baby-header {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center;
+  gap:8px; min-height:48px; margin-bottom:10px;
+}
+.greedy-baby-header h2 { margin:0; text-align:center; color:#ffd6f2; font-size:19px; }
+.greedy-baby-header button {
+  min-height:42px; border:1px solid rgba(255,255,255,.2); border-radius:12px;
+  color:#fff; background:linear-gradient(135deg,#7137a9,#d63f9d); font-size:26px;
+}
+.greedy-baby-art { display:block; width:100%; height:auto; max-height:calc(100% - 58px); object-fit:contain; margin:auto; }
