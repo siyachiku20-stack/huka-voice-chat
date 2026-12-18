@@ -4903,3 +4903,24 @@ img.greedy-game-icon-floating {
   .bottom-toolbar > button { flex-basis:26px !important; width:26px !important; min-width:26px !important; font-size:16px !important; }
   .bottom-toolbar .gift-button { flex-basis:29px !important; width:29px !important; min-width:29px !important; }
 }
+
+
+/* HUKA HEADER SPACING + LARGER EVENT SHORTCUTS */
+.room-header .header-actions { gap:10px !important; }
+@media(max-width:380px) {
+  .room-header .header-actions { gap:8px !important; }
+}
+img.greedy-game-icon-floating {
+  width:58px !important;
+  height:58px !important;
+  max-width:58px !important;
+  max-height:58px !important;
+  right:9px !important;
+  bottom:158px !important;
+}
+.bottom-toolbar .rocket-event-button {
+  width:58px !important;
+  height:58px !important;
+  right:9px !important;
+  bottom:78px !important;
+}
