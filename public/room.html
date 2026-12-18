@@ -80,6 +80,18 @@
 .greedy-baby-info-card>button{position:absolute;right:12px;top:10px;border:0;border-radius:50%;width:32px;height:32px;font-size:22px}
 </style>
 
+
+<style id="huka-youtube-mini-player-style">
+#hukaYoutubeMiniDock{display:none;position:fixed;right:12px;bottom:88px;width:min(280px,calc(100vw - 24px));z-index:2147482000;background:#211333;border:1px solid #a855f7;border-radius:14px;overflow:hidden;box-shadow:0 8px 28px #0009;color:#fff}
+#hukaYoutubeMiniDock .huka-youtube-mini-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;font:600 13px Arial;background:#2b1742}
+#hukaYoutubeMiniDock .huka-youtube-mini-head button{border:0;border-radius:8px;padding:6px 9px;background:#9333ea;color:#fff;font-weight:700}
+#hukaYoutubeMiniDock #roomOnlineYoutubeWrap{display:block!important;width:100%!important;min-height:0!important;padding:0!important}
+#hukaYoutubeMiniDock #roomOnlineYoutubePlayer{width:100%!important;height:158px!important}
+#hukaYoutubeMiniDock #roomOnlineYoutubePlayer iframe{width:100%!important;height:158px!important}
+#hukaYoutubeMiniDock #enableRoomOnlineMusicButton{margin:6px;width:calc(100% - 12px)}
+.room-music-box #roomOnlineYoutubePlayer{width:100%!important;height:220px!important}
+.room-music-box #roomOnlineYoutubePlayer iframe{width:100%!important;height:220px!important}
+</style>
 </head>
 
 <body>
@@ -599,6 +611,14 @@
   </div>
 
 <!-- PERSISTENT ROOM SHELL: HOME/PROFILE RUN INSIDE THIS PAGE -->
+
+<div id="hukaYoutubeMiniDock" aria-label="Mini YouTube room music player">
+  <div class="huka-youtube-mini-head">
+    <span>▶ Room Music</span>
+    <button type="button" id="roomYoutubeMiniOpenButton">Open</button>
+  </div>
+</div>
+
 <div id="hukaMiniRoomLayer" class="huka-mini-room-layer" aria-hidden="true">
   <iframe id="hukaMiniRoomFrame" title="Huka Home and Profile" src="about:blank"></iframe>
   <button type="button" id="hukaMiniRoomRestore" class="huka-mini-room-restore" aria-label="Restore Huka Room" title="Tap to reopen Room">
@@ -610,7 +630,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="gift3d.js?v=huka3d05"></script>
-<script src="room.js?v=spotifyroom01"></script>
+<script src="room.js?v=roomyoutube-mini01"></script>
   
 <!-- HUKA HALF-SCREEN MEMBER PROFILE -->
 <div id="memberProfileOverlay" class="member-profile-overlay hidden">
