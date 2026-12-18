@@ -4203,6 +4203,81 @@ socket.on("unequip-bag-item", (data, callback) => {
     });
   });
 
+  /* =========================================
+     GREEDY BABY - FREE PLAY POINTS
+     No Huka coin stake, deduction, or cash value.
+  ========================================= */
+  socket.on("get-greedy-baby-points", (data, callback) => {
+    const user = getUser(socket);
+    const profile = getProfile(socket);
+    if (!user || !profile) {
+      return reply(callback, { ok: false, message: "Register first." });
+    }
+
+    profile.greedyBabyPoints = Math.max(0, Number(profile.greedyBabyPoints) || 0);
+    profile.greedyBabyHistory ||= [];
+    saveDB();
+
+    return reply(callback, {
+      ok: true,
+      points: profile.greedyBabyPoints,
+      history: profile.greedyBabyHistory.slice(0, 20)
+    });
+  });
+
+  socket.on("play-greedy-baby-round", (data, callback) => {
+    const user = getUser(socket);
+    const profile = getProfile(socket);
+    if (!user || !profile) {
+      return reply(callback, { ok: false, message: "Register first." });
+    }
+
+    const options = [
+      "Vegetable", "Chicken", "Shrimp", "Mushroom",
+      "Meat", "Watermelon", "Carrot", "Burger"
+    ];
+    const selectedOption = clean(data?.option, 30);
+    const roundId = clean(data?.roundId, 80);
+
+    if (!options.includes(selectedOption) || !roundId) {
+      return reply(callback, { ok: false, message: "Invalid game round." });
+    }
+
+    profile.greedyBabyPoints = Math.max(0, Number(profile.greedyBabyPoints) || 0);
+    profile.greedyBabyHistory ||= [];
+
+    // A round ID can only be scored once for this player.
+    if (profile.greedyBabyHistory.some(item => item.roundId === roundId)) {
+      return reply(callback, {
+        ok: false,
+        duplicate: true,
+        message: "This round was already played.",
+        points: profile.greedyBabyPoints
+      });
+    }
+
+    const winningOption = options[Math.floor(Math.random() * options.length)];
+    const won = selectedOption === winningOption;
+    const earnedPoints = won ? 10 : 0;
+
+    profile.greedyBabyPoints += earnedPoints;
+    const result = {
+      roundId,
+      selectedOption,
+      winningOption,
+      outcome: won ? "WON" : "TRY_AGAIN",
+      earnedPoints,
+      points: profile.greedyBabyPoints,
+      date: Date.now()
+    };
+
+    profile.greedyBabyHistory.unshift(result);
+    profile.greedyBabyHistory = profile.greedyBabyHistory.slice(0, 50);
+    saveDB();
+
+    return reply(callback, { ok: true, ...result });
+  });
+
   /* =======================================
      ROOM LIST
   ======================================= */
