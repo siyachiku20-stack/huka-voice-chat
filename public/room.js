@@ -154,9 +154,17 @@ function setRoomYoutubeMiniMode(mini) {
     wrap.classList.remove("hidden");
     wrap.style.minHeight = "0";
     const playerBox = $("roomOnlineYoutubePlayer");
-    if (playerBox) playerBox.style.height = "84px";
-    if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(150, 84);
+    if (playerBox) playerBox.style.height = "91px";
+    if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(162, 91);
   } else {
+    const box = modal.querySelector(".room-music-box");
+    if (box) {
+      box.style.position = "";
+      box.style.left = "";
+      box.style.top = "";
+      box.style.right = "";
+      box.style.bottom = "";
+    }
     wrap.style.minHeight = "220px";
     const playerBox = $("roomOnlineYoutubePlayer");
     if (playerBox) playerBox.style.height = "220px";
