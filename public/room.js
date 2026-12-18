@@ -3923,6 +3923,10 @@ function createRoomYouTubePlayer() {
     }
   });
 }
+function roomOnlineMusicOffsetSeconds(state = roomOnlineMusicState) {
+  if (state?.status !== "playing") return Math.max(0, Number(state?.currentTime) || 0);
+  return Math.max(0, (Date.now() - Number(state.startedAt || Date.now())) / 1000);
+}
 function applyRoomOnlineMusicState(state) {
   if(!state)return; roomOnlineMusicState=state;
   const wrap=$("roomOnlineYoutubeWrap"), status=$("roomOnlineMusicStatus"), enable=$("enableRoomOnlineMusicButton");
@@ -3934,7 +3938,13 @@ function applyRoomOnlineMusicState(state) {
   wrap.classList.remove("hidden");showModal("musicModal");
   status.textContent="Online song shared by "+(state.sharedBy||"Room Admin")+(state.status==="paused"?" · Paused":state.status==="playing"?" · Playing":" · Ready");
   loadRoomYouTubeApi(); if(!roomYoutubePlayerReady)return;
-  if(roomYoutubeLoadedVideoId!==state.videoId){roomYoutubeLoadedVideoId=state.videoId;roomYoutubePlayer.cueVideoById(state.videoId);}
+  const offset = roomOnlineMusicOffsetSeconds(state);
+  if(roomYoutubeLoadedVideoId!==state.videoId){
+    roomYoutubeLoadedVideoId=state.videoId;
+    roomYoutubePlayer.cueVideoById({videoId:state.videoId,startSeconds:offset});
+  } else if(state.status==="playing") {
+    roomYoutubePlayer.seekTo(offset,true);
+  }
   if(state.status==="playing"){roomYoutubePlayer.playVideo();enable?.classList.remove("hidden");}
   else if(state.status==="paused"){roomYoutubePlayer.pauseVideo();enable?.classList.add("hidden");}
   else enable?.classList.remove("hidden");
@@ -3948,7 +3958,7 @@ $("shareRoomOnlineMusicButton")?.addEventListener("click",async()=>{
 $("playRoomOnlineMusicButton")?.addEventListener("click",async()=>{const r=await emitWithReply("room-online-music-play");if(!r.ok)toast(r.message||"Online song play nahi hua.");});
 $("pauseRoomOnlineMusicButton")?.addEventListener("click",async()=>{const r=await emitWithReply("room-online-music-pause");if(!r.ok)toast(r.message||"Online song pause nahi hua.");});
 $("stopRoomOnlineMusicButton")?.addEventListener("click",async()=>{const r=await emitWithReply("room-online-music-stop");if(!r.ok)toast(r.message||"Online song stop nahi hua.");});
-$("enableRoomOnlineMusicButton")?.addEventListener("click",()=>{if(!roomYoutubePlayerReady)return loadRoomYouTubeApi();roomYoutubePlayer.playVideo();$("enableRoomOnlineMusicButton")?.classList.add("hidden");});
+$("enableRoomOnlineMusicButton")?.addEventListener("click",()=>{if(!roomYoutubePlayerReady)return loadRoomYouTubeApi();if(roomOnlineMusicState.status==="playing")roomYoutubePlayer.seekTo(roomOnlineMusicOffsetSeconds(),true);roomYoutubePlayer.playVideo();$("enableRoomOnlineMusicButton")?.classList.add("hidden");});
 socket.on("room-online-music-state",applyRoomOnlineMusicState);
 
 $("uploadRoomMusicButton")?.addEventListener("click", uploadRoomMusic);
