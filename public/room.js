@@ -3819,8 +3819,10 @@ let miniGameReactionStart = 0;
 let miniGameReactionReady = false;
 
 
-$("greedyGamesMenu")?.addEventListener("click", event => {
-  const button = event.target.closest("[data-greedy-icon]");
+// Delegate clicks from document because the Greedy Games HTML is
+// placed after this script in room.html.
+document.addEventListener("click", event => {
+  const button = event.target.closest("#greedyGamesMenu [data-greedy-icon]");
   if (!button) return;
 
   if (button.dataset.greedyIcon === "Greedy Baby") {
