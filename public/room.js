@@ -40,6 +40,7 @@ let currentMembers = [];
 let currentSeats = [];
 let roomKickedUsers = [];
 let roomJoinedHistory = [];
+let roomAdminsDirectory = [];
 let activeRoomMemberTab = "all";
 let currentSettings = {};
 let currentCoins = 0;
@@ -854,7 +855,7 @@ function renderRoomMemberDirectory() {
     currentMembers.some(member => String(member.id) === String(userId) && (member.isAdmin || member.isOwner));
   const tabs = {
     all: currentMembers,
-    admins: currentMembers.filter(member => member.isOwner || member.isAdmin),
+    admins: roomAdminsDirectory,
     joined: [...roomJoinedHistory].reverse(),
     kicked: [...roomKickedUsers].reverse()
   };
@@ -2894,6 +2895,7 @@ socket.on("members-update", data => {
   currentMembers = Array.isArray(data?.members) ? data.members : [];
   roomKickedUsers = Array.isArray(data?.kickedUsers) ? data.kickedUsers : roomKickedUsers;
   roomJoinedHistory = Array.isArray(data?.joinedHistory) ? data.joinedHistory : roomJoinedHistory;
+  roomAdminsDirectory = Array.isArray(data?.roomAdmins) ? data.roomAdmins : roomAdminsDirectory;
   renderMembers();
   renderSeats();
   if (!$("roomMembersModal")?.classList.contains("hidden")) renderRoomMemberDirectory();
