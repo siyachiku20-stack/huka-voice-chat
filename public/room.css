@@ -5070,3 +5070,28 @@ img.greedy-game-icon-floating {
   box-shadow:0 0 8px #45f29a;
   pointer-events:none;
 }
+
+
+/* RESTORE VISIBILITY OF THE ROOM SEATS AND BOTTOM MORE CONTROL */
+#vipSeats.vip-seats {
+  display:grid !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  position:relative;
+  z-index:5;
+  min-height:120px;
+}
+.room-app .bottom-toolbar #moreButton,
+.room-app #moreButton {
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 38px;
+  width:38px;
+  min-width:38px;
+  height:38px;
+  position:relative;
+  z-index:20;
+}
