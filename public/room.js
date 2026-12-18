@@ -2252,7 +2252,7 @@ function showYoutubeLink(event) {
    ROOM SETTINGS
 ========================================== */
 
-$("settingsButton").addEventListener("click", () => {
+function openRoomSettings() {
   $("morePanel").classList.add("hidden");
 
   updateRoomSettings(currentSettings);
@@ -2288,7 +2288,10 @@ $("settingsButton").addEventListener("click", () => {
   }
 
   showModal("settingsModal");
-});
+}
+
+$("settingsButton").addEventListener("click", openRoomSettings);
+$("headerSettingsButton").addEventListener("click", openRoomSettings);
 
 function updateRoomThemeControls() {
   const controls = $("roomThemeOwnerControls");
