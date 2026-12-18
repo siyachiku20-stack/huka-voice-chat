@@ -3094,7 +3094,7 @@ io.on("connection", socket => {
       profile = {
         id,
         name,
-        avatar: "/assets/default-avatar.png",
+        avatar: "/assets/huka-default-dp.svg",
         bio: "",
         country: "",
         gender: "",
@@ -3164,14 +3164,16 @@ io.on("connection", socket => {
       profile.feedback ||= [];
     }
 
-    profile.avatar ||= "/assets/default-avatar.png";
+    if (!profile.avatar || profile.avatar === "/assets/default-avatar.png") {
+      profile.avatar = "/assets/huka-default-dp.svg";
+    }
 
     socket.data.userId = id;
 
     const user = {
       id,
       name: profile.name,
-      avatar: profile.avatar || "/assets/default-avatar.png",
+      avatar: profile.avatar || "/assets/huka-default-dp.svg",
       coins: Number(profile.coins) || 0,
       diamonds: Number(profile.diamonds) || 0,
       level: Number(profile.level) || 1,
