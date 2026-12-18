@@ -105,23 +105,43 @@ function toast(message) {
 
 function showModal(id) {
   const modal = $(id);
-
-  if (modal) {
-    modal.classList.remove("hidden");
-  }
+  if (id === "musicModal") setRoomYoutubeMiniMode(false);
+  if (modal) modal.classList.remove("hidden");
 }
 
 function hideModal(id) {
   const modal = $(id);
+  if (modal) modal.classList.add("hidden");
+  if (id === "musicModal") setRoomYoutubeMiniMode(true);
+}
 
-  if (modal) {
-    modal.classList.add("hidden");
-  }
-  if (id === "musicModal" && roomYoutubePlayerReady) {
-    roomYoutubePlayer.pauseVideo();
-    roomYoutubeNeedsResync = true;
+
+// Keep the official YouTube player visible in a floating mini-window
+// when Room Music is closed. Move the existing player instead of recreating it.
+function setRoomYoutubeMiniMode(mini) {
+  const wrap = $("roomOnlineYoutubeWrap");
+  const dock = $("hukaYoutubeMiniDock");
+  const musicBox = document.querySelector("#musicModal .room-music-box");
+  if (!wrap || !dock || !musicBox) return;
+  if (mini && roomOnlineMusicState?.videoId && roomOnlineMusicState.status !== "stopped") {
+    dock.appendChild(wrap);
+    dock.style.display = "block";
+    wrap.classList.remove("hidden");
+    wrap.style.minHeight = "0";
+    const playerBox = $("roomOnlineYoutubePlayer");
+    if (playerBox) playerBox.style.height = "158px";
+    if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(260, 158);
+  } else {
+    dock.style.display = "none";
+    const status = $("roomOnlineMusicStatus");
+    if (status && status.parentNode === musicBox) musicBox.insertBefore(wrap, status.nextSibling);
+    wrap.style.minHeight = "220px";
+    const playerBox = $("roomOnlineYoutubePlayer");
+    if (playerBox) playerBox.style.height = "220px";
+    if (roomYoutubePlayerReady) roomYoutubePlayer.setSize?.(480, 220);
   }
 }
+$("roomYoutubeMiniOpenButton")?.addEventListener("click", () => showModal("musicModal"));
 
 function emitWithReply(eventName, data = {}) {
   return new Promise(resolve => {
@@ -2729,9 +2749,7 @@ document.querySelectorAll("[data-close]").forEach(button => {
 
 document.querySelectorAll(".modal").forEach(modal => {
   modal.addEventListener("click", event => {
-    if (event.target === modal) {
-      modal.classList.add("hidden");
-    }
+    if (event.target === modal) hideModal(modal.id);
   });
 });
 
@@ -3945,6 +3963,7 @@ function applyRoomOnlineMusicState(state) {
     roomOnlineMusicLastModalVideoId="";
     roomYoutubeLastStartedAt=0;
     roomYoutubeNeedsResync=true;
+    setRoomYoutubeMiniMode(false);
     return;
   }
   wrap.classList.remove("hidden");
@@ -3963,19 +3982,19 @@ function applyRoomOnlineMusicState(state) {
   }
   const musicModalVisible=!$("musicModal")?.classList.contains("hidden");
   if(state.status==="playing"){
-    if(musicModalVisible){
-      if(roomYoutubeNeedsResync||roomYoutubeLastStartedAt!==(Number(state.startedAt)||0)){
-        roomYoutubePlayer.seekTo(offset,true);
-        roomYoutubeLastStartedAt=Number(state.startedAt)||0;
-        roomYoutubeNeedsResync=false;
-      }
-      roomYoutubePlayer.playVideo();
+    if(roomYoutubeNeedsResync||roomYoutubeLastStartedAt!==(Number(state.startedAt)||0)){
+      roomYoutubePlayer.seekTo(offset,true);
+      roomYoutubeLastStartedAt=Number(state.startedAt)||0;
+      roomYoutubeNeedsResync=false;
     }
+    roomYoutubePlayer.playVideo();
+    if(!musicModalVisible) setRoomYoutubeMiniMode(true);
     enable?.classList.remove("hidden");
   } else if(state.status==="paused"){
     roomYoutubePlayer.pauseVideo();
     roomYoutubeNeedsResync=true;
     enable?.classList.add("hidden");
+    if(!musicModalVisible) setRoomYoutubeMiniMode(true);
   } else enable?.classList.remove("hidden");
 }
 $("shareRoomOnlineMusicButton")?.addEventListener("click",async()=>{
