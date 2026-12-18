@@ -3124,7 +3124,7 @@ function showSVIPEntryEffect(member) {
   const name = String(member.name || "SVIP User").replace(/[<>&"]/g, "");
   const vehicleNumber = String(level).padStart(2, "0");
   const vehicleMarkup = level === 1
-    ? '<div class="svip-bike-icon" aria-label="SVIP 1 Bike">🏍️</div>'
+    ? '<video class="svip-bike-video" src="/assets/svip-01-bike.webm" autoplay playsinline preload="auto" aria-label="SVIP 1 bike entry"></video>'
     : '<img src="/assets/svip-vehicle-' + vehicleNumber + '.jpg" class="svip-vehicle-image" alt="">';
 
   const effect = document.createElement("div");
@@ -3139,7 +3139,22 @@ function showSVIPEntryEffect(member) {
   `;
 
   document.body.appendChild(effect);
-  setTimeout(() => effect.remove(), 5200);
+
+  if (level === 1) {
+    const bikeVideo = effect.querySelector(".svip-bike-video");
+    if (bikeVideo) {
+      bikeVideo.muted = false;
+      bikeVideo.volume = 1;
+      const tryPlayBike = () => bikeVideo.play().catch(() => {
+        document.addEventListener("pointerdown", () => bikeVideo.play().catch(() => {}), { once: true });
+      });
+      bikeVideo.addEventListener("canplay", tryPlayBike, { once: true });
+      if (bikeVideo.readyState >= 2) tryPlayBike();
+      bikeVideo.addEventListener("ended", () => effect.remove(), { once: true });
+    }
+  }
+
+  setTimeout(() => effect.remove(), 8500);
 }
 
 /* ==========================================
