@@ -5140,3 +5140,21 @@ img.greedy-game-icon-floating {
 .svip-entry-avatar{display:block;width:58px;height:58px;margin:10px auto 0;border-radius:50%;object-fit:cover;border:2px solid #ffe18a;box-shadow:0 0 14px #e64bff}
 .svip-bike-entry{top:34px!important;width:auto!important;min-width:260px;display:flex!important;align-items:center;gap:12px}
 .svip-bike-icon{font-size:104px;line-height:1;filter:drop-shadow(0 0 16px #c084fc);animation:hukaVehicleBounce .28s ease-in-out infinite alternate}
+
+
+/* Vehicle-only SVIP entry: no popup/card or dimmed screen */
+.svip-entry-effect{
+  background:transparent!important;
+  align-items:initial!important;
+  justify-content:initial!important;
+}
+.svip-vehicle-label{
+  max-width:180px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-transform:none!important;
+}
+.svip-bike-entry .svip-vehicle-label{
+  font-size:15px;
+  padding:7px 12px;
+}
