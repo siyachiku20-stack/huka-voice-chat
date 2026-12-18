@@ -4204,6 +4204,27 @@ socket.on("unequip-bag-item", (data, callback) => {
   });
 
   /* =========================================
+     GREEDY BABY - READ-ONLY HUKA WALLET
+     Shows the user's existing coin balance and
+     transaction history. Gameplay does not debit
+     or wager Huka coins.
+  ========================================= */
+  socket.on("get-greedy-baby-wallet", (data, callback) => {
+    const user = getUser(socket);
+    const profile = getProfile(socket);
+    if (!user || !profile) {
+      return reply(callback, { ok: false, message: "Register first." });
+    }
+
+    profile.walletHistory ||= [];
+    return reply(callback, {
+      ok: true,
+      coins: Math.max(0, Number(profile.coins) || 0),
+      history: profile.walletHistory.slice(0, 10)
+    });
+  });
+
+  /* =========================================
      GREEDY BABY - FREE PLAY POINTS
      No Huka coin stake, deduction, or cash value.
   ========================================= */
