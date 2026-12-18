@@ -3094,7 +3094,7 @@ io.on("connection", socket => {
       profile = {
         id,
         name,
-        avatar: "",
+        avatar: "/assets/default-avatar.png",
         bio: "",
         country: "",
         gender: "",
@@ -3164,12 +3164,14 @@ io.on("connection", socket => {
       profile.feedback ||= [];
     }
 
+    profile.avatar ||= "/assets/default-avatar.png";
+
     socket.data.userId = id;
 
     const user = {
       id,
       name: profile.name,
-      avatar: profile.avatar || "",
+      avatar: profile.avatar || "/assets/default-avatar.png",
       coins: Number(profile.coins) || 0,
       diamonds: Number(profile.diamonds) || 0,
       level: Number(profile.level) || 1,
@@ -3585,7 +3587,7 @@ result.followers = String(user.id) === targetProfileId
     }
 
     if (data.avatar !== undefined) {
-      profile.avatar = clean(data.avatar, 500000);
+      profile.avatar = clean(data.avatar, 500000) || "/assets/default-avatar.png";
       user.avatar = profile.avatar;
     }
 
