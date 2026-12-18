@@ -2309,7 +2309,7 @@ function syncMiniRoomDp() {
   const miniDp = $("hukaMiniRoomDp");
   if (!miniDp) return;
   const roomDp = currentRoom?.dp || currentSettings?.dp ||
-    $("roomHeaderDp")?.src || "";
+    $("roomHeaderDp")?.getAttribute("src") || "";
   miniDp.src = roomDp && !roomDp.endsWith("/null")
     ? roomDp
     : "/assets/default-avatar.png";
