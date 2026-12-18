@@ -2625,7 +2625,8 @@ function exitRoom() {
   location.href = "index.html";
 }
 
-$("exitButton").addEventListener("click", exitRoom);
+// Header ka Room Off option exitRoom() chalata hai; legacy exitButton ab HTML mein nahi hai.
+$("exitButton")?.addEventListener("click", exitRoom);
 
 $("backButton").addEventListener("click", exitRoom);
 
