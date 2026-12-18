@@ -109,16 +109,25 @@ function toast(message) {
 
 function showModal(id) {
   const modal = $(id);
-  if (id === "musicModal") setRoomYoutubeMiniMode(false);
+  if (id === "musicModal") {
+    window.hukaRoomMusicMiniDismissed = false;
+    setRoomYoutubeMiniMode(false);
+  }
   if (modal) modal.classList.remove("hidden");
 }
 
 function hideModal(id) {
   const modal = $(id);
+  const closingMiniPlayer = id === "musicModal" && modal?.classList.contains("huka-youtube-mini-active");
   if (modal) modal.classList.add("hidden");
   if (id === "musicModal") {
-    // Wait until the modal is hidden, then move the same YouTube player
-    // into the floating dock. This keeps the mini-player visible for Owner too.
+    if (closingMiniPlayer) {
+      // The X on the floating mini-player dismisses it from the room.
+      window.hukaRoomMusicMiniDismissed = true;
+      setRoomYoutubeMiniMode(false);
+      return;
+    }
+    // Closing the full Room Music panel minimizes it as before.
     requestAnimationFrame(() => setRoomYoutubeMiniMode(true));
     setTimeout(() => setRoomYoutubeMiniMode(true), 120);
   }
@@ -134,7 +143,7 @@ function setRoomYoutubeMiniMode(mini) {
   if (!modal || !wrap) return;
   const openButton = $("roomYoutubeMiniOpenButton");
   if (openButton) openButton.hidden = !canControlRoomMusic();
-  const miniActive = !!(mini && roomOnlineMusicState?.videoId && roomOnlineMusicState.status !== "stopped");
+  const miniActive = !!(mini && !window.hukaRoomMusicMiniDismissed && roomOnlineMusicState?.videoId && roomOnlineMusicState.status !== "stopped");
   // Keep the YouTube iframe in its original DOM position. Re-parenting the iframe
   // can reload it and interrupt playback on some mobile browsers.
   modal.classList.toggle("huka-youtube-mini-active", miniActive);
