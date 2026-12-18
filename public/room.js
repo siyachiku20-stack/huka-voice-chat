@@ -3822,6 +3822,12 @@ let miniGameReactionReady = false;
 $("greedyGamesMenu")?.addEventListener("click", event => {
   const button = event.target.closest("[data-greedy-icon]");
   if (!button) return;
+
+  if (button.dataset.greedyIcon === "Greedy Baby") {
+    openGreedyBabyScreen();
+    return;
+  }
+
   $("greedyGamesMenu")?.querySelectorAll(".greedy-game-tile").forEach(tile => {
     tile.classList.toggle("is-selected", tile === button);
     tile.setAttribute("aria-pressed", tile === button ? "true" : "false");
@@ -3830,12 +3836,29 @@ $("greedyGamesMenu")?.addEventListener("click", event => {
   if (status) status.textContent = button.dataset.greedyIcon + " selected";
 });
 
+function openGreedyBabyScreen() {
+  $("greedyGamesMenu")?.classList.add("hidden");
+  $("greedyIconSelection")?.classList.add("hidden");
+  $("greedyMiniGameStage")?.classList.add("hidden");
+  $("greedyBabyScreen")?.classList.remove("hidden");
+}
+
+function closeGreedyBabyScreen() {
+  $("greedyBabyScreen")?.classList.add("hidden");
+  $("greedyGamesMenu")?.classList.remove("hidden");
+  $("greedyIconSelection")?.classList.remove("hidden");
+}
+
+window.closeGreedyBabyScreen = closeGreedyBabyScreen;
+
 function openGreedyGames() {
   const panel = $("greedyGamesPanel");
   if (!panel) return;
   panel.classList.remove("hidden");
   panel.setAttribute("aria-hidden", "false");
+  $("greedyBabyScreen")?.classList.add("hidden");
   $("greedyGamesMenu")?.classList.remove("hidden");
+  $("greedyIconSelection")?.classList.remove("hidden");
   $("greedyMiniGameStage")?.classList.add("hidden");
 }
 function closeGreedyGames() {
@@ -3843,6 +3866,7 @@ function closeGreedyGames() {
   if (!panel) return;
   panel.classList.add("hidden");
   panel.setAttribute("aria-hidden", "true");
+  $("greedyBabyScreen")?.classList.add("hidden");
   clearTimeout(miniGameReactionTimer);
 }
 function showMiniGameStage(title, content) {
