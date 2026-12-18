@@ -2910,11 +2910,6 @@ socket.on("members-update", data => {
   if (!$("roomMembersModal")?.classList.contains("hidden")) renderRoomMemberDirectory();
 });
 
-socket.on("svip-entry", member => {
-  if (!member) return;
-
-  showSVIPEntryEffect(member);
-});
 
 socket.on("seats-update", seats => {
   currentSeats = seats || [];
@@ -3113,74 +3108,6 @@ socket.on("voice-peer-left", data => {
   }
 });
 
-/* ==========================================
-   SVIP SPECIAL ROOM ENTRY EFFECT
-========================================== */
-
-function showSVIPEntryEffect(member) {
-  if (!member || !isMemberSVIPActive(member)) return;
-
-  const level = Math.max(1, Math.min(11, Number(member.svipLevel || 1)));
-  const name = String(member.name || "SVIP User").replace(/[<>&"]/g, "");
-  const vehicleNumber = String(level).padStart(2, "0");
-  const vehicleMarkup = level === 1
-    ? '<video class="svip-bike-video" src="/assets/svip-01-bike.webm" autoplay playsinline preload="auto" aria-label="SVIP 1 bike entry"></video>'
-    : '<img src="/assets/svip-vehicle-' + vehicleNumber + '.jpg" class="svip-vehicle-image" alt="">';
-
-  const effect = document.createElement("div");
-  effect.className = "svip-entry-effect";
-  effect.innerHTML = `
-    <div class="svip-vehicle-track">
-      <div class="svip-vehicle svip-vehicle-${level} ${level === 1 ? "svip-bike-entry" : ""}">
-        ${vehicleMarkup}
-        <div class="svip-vehicle-label">${name}</div>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(effect);
-
-  if (level === 1) {
-    const bikeVideo = effect.querySelector(".svip-bike-video");
-    if (bikeVideo) {
-      // Start muted so mobile browsers allow the actual video frames to play.
-      // Sound is enabled after the user's first interaction with the page.
-      bikeVideo.muted = true;
-      bikeVideo.defaultMuted = true;
-      bikeVideo.volume = 1;
-      bikeVideo.playsInline = true;
-
-      const startBikeVideo = () => {
-        bikeVideo.play().catch(error => {
-          console.warn("SVIP bike video autoplay was blocked:", error);
-        });
-      };
-
-      if (bikeVideo.readyState >= 2) {
-        startBikeVideo();
-      } else {
-        bikeVideo.addEventListener("canplay", startBikeVideo, { once: true });
-      }
-
-      const enableBikeEngineSound = () => {
-        bikeVideo.muted = false;
-        bikeVideo.volume = 1;
-        bikeVideo.play().catch(() => {
-          bikeVideo.muted = true;
-        });
-      };
-      document.addEventListener("pointerdown", enableBikeEngineSound, { once: true });
-
-      bikeVideo.addEventListener("ended", () => effect.remove(), { once: true });
-      bikeVideo.addEventListener("error", () => {
-        console.error("SVIP bike video failed to load:", bikeVideo.currentSrc);
-        effect.remove();
-      }, { once: true });
-    }
-  }
-
-  setTimeout(() => effect.remove(), 8500);
-}
 
 /* ==========================================
    CLEANUP
