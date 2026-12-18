@@ -2291,7 +2291,34 @@ function openRoomSettings() {
 }
 
 $("settingsButton").addEventListener("click", openRoomSettings);
-$("headerSettingsButton").addEventListener("click", openRoomSettings);
+// Header member shortcut opens the existing Members section.
+$("headerMembersButton").addEventListener("click", () => {
+  $("morePanel").classList.add("hidden");
+  $("membersButton").click();
+});
+
+const roomActionsMenu = $("roomActionsMenu");
+const roomActionsButton = $("roomActionsButton");
+roomActionsButton.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const opening = roomActionsMenu.classList.contains("hidden");
+  roomActionsMenu.classList.toggle("hidden", !opening);
+  roomActionsButton.setAttribute("aria-expanded", String(opening));
+});
+document.addEventListener("click", (event) => {
+  if (!roomActionsMenu.contains(event.target) && !roomActionsButton.contains(event.target)) {
+    roomActionsMenu.classList.add("hidden");
+    roomActionsButton.setAttribute("aria-expanded", "false");
+  }
+});
+$("roomOffMenuButton").addEventListener("click", () => {
+  roomActionsMenu.classList.add("hidden");
+  exitRoom();
+});
+$("minimizeRoomMenuButton").addEventListener("click", () => {
+  roomActionsMenu.classList.add("hidden");
+  toast("Mini Room ko Home aur Profile par chalu rakhne ka support abhi add hona baaki hai.");
+});
 
 function updateRoomThemeControls() {
   const controls = $("roomThemeOwnerControls");
