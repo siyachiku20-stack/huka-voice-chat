@@ -4162,6 +4162,48 @@ socket.on("unequip-bag-item", (data, callback) => {
   });
 
   /* =======================================
+     GREEDY BABY - DAILY NON-BETTING BONUS
+     Fixed bonus; no stake, wager or loss.
+  ======================================= */
+  socket.on("claim-greedy-baby-bonus", (data, callback) => {
+    const user = getUser(socket);
+    const profile = getProfile(socket);
+
+    if (!user || !profile) {
+      return reply(callback, { ok: false, message: "Register first." });
+    }
+
+    const today = getIndiaDate();
+    profile.greedyBabyBonusDate ||= "";
+
+    if (profile.greedyBabyBonusDate === today) {
+      return reply(callback, {
+        ok: false,
+        claimed: true,
+        message: "Aaj ka Greedy Baby bonus pehle hi mil chuka hai.",
+        coins: Number(profile.coins) || 0
+      });
+    }
+
+    const reward = 1000;
+    profile.coins = (Number(profile.coins) || 0) + reward;
+    profile.greedyBabyBonusDate = today;
+    addWalletHistory(profile, "reward", reward, "Greedy Baby daily game bonus");
+    user.coins = profile.coins;
+    saveDB();
+
+    socket.emit("profile-update", { id: user.id, coins: profile.coins });
+    return reply(callback, {
+      ok: true,
+      reward,
+      coins: profile.coins,
+      claimed: true,
+      date: today,
+      message: "Greedy Baby bonus mil gaya!"
+    });
+  });
+
+  /* =======================================
      ROOM LIST
   ======================================= */
 
