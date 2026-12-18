@@ -4325,6 +4325,7 @@ socket.on("create-room", (data, callback) => {
   const room = {
     id,
     name: clean(data?.name, 35) || `${user.name}'s Room`,
+    dp: "/assets/huka-default-dp.svg",
     ownerId: user.id,
     ownerName: user.name,
 
@@ -4363,6 +4364,7 @@ socket.on("create-room", (data, callback) => {
   db.rooms[id] = {
     id: room.id,
     name: room.name,
+    dp: room.dp,
     ownerId: room.ownerId,
     ownerName: room.ownerName,
     admins: [],
