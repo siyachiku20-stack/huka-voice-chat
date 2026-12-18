@@ -134,6 +134,7 @@ function setRoomYoutubeMiniMode(mini) {
   // Keep the YouTube iframe in its original DOM position. Re-parenting the iframe
   // can reload it and interrupt playback on some mobile browsers.
   modal.classList.toggle("huka-youtube-mini-active", miniActive);
+  if (miniActive) modal.classList.remove("hidden");
   if (dock) dock.style.display = "none";
   if (miniActive) {
     wrap.classList.remove("hidden");
