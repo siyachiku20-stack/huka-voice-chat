@@ -3942,6 +3942,51 @@ async function playGreedyBabyOption(option, button) {
 }
 window.playGreedyBabyOption = playGreedyBabyOption;
 
+
+let greedyBabySelectedFood = "";
+let greedyBabySelectedGoal = "100K";
+let greedyBabyFreePoints = 0;
+let greedyBabyMusicOn = true;
+function showGreedyBabyInfo(title, message) {
+  const panel = $("greedyBabyInfo");
+  if (!panel) { toast(message); return; }
+  $("greedyBabyInfoTitle").textContent = title;
+  $("greedyBabyInfoText").textContent = message;
+  panel.classList.remove("hidden");
+}
+function closeGreedyBabyInfo() { $("greedyBabyInfo")?.classList.add("hidden"); }
+function selectGreedyBabyFood(food) {
+  greedyBabySelectedFood = food;
+  toast(food + " selected. Centre par tap karke free round start karein.");
+}
+function selectGreedyBabyGoal(goal) {
+  greedyBabySelectedGoal = goal;
+  toast(goal + " score milestone selected — no coins or points deducted.");
+}
+function toggleGreedyBabyMusic(button) {
+  greedyBabyMusicOn = !greedyBabyMusicOn;
+  button?.setAttribute("aria-pressed", String(greedyBabyMusicOn));
+  toast(greedyBabyMusicOn ? "Music on" : "Music off");
+}
+function playGreedyBabyFreeRound() {
+  if (!greedyBabySelectedFood) {
+    toast("Pehle wheel par ek food option select karein.");
+    return;
+  }
+  const foods = ["Green Pepper","Pumpkin","Shrimp","Mushroom","Meat","Watermelon","Burger","Carrot"];
+  const result = foods[Math.floor(Math.random() * foods.length)];
+  const won = result === greedyBabySelectedFood;
+  if (won) greedyBabyFreePoints += 10;
+  showGreedyBabyInfo("Round result", "Selected: " + greedyBabySelectedFood + "\nResult: " + result + "\n" + (won ? "+10 free-play points!" : "No points this round.") + "\nTotal free-play points: " + greedyBabyFreePoints.toLocaleString("en-IN"));
+  greedyBabySelectedFood = "";
+}
+window.showGreedyBabyInfo = showGreedyBabyInfo;
+window.closeGreedyBabyInfo = closeGreedyBabyInfo;
+window.selectGreedyBabyFood = selectGreedyBabyFood;
+window.selectGreedyBabyGoal = selectGreedyBabyGoal;
+window.toggleGreedyBabyMusic = toggleGreedyBabyMusic;
+window.playGreedyBabyFreeRound = playGreedyBabyFreeRound;
+
 function closeGreedyBabyScreen() {
   $("greedyBabyScreen")?.classList.add("hidden");
   $("greedyGamesMenu")?.classList.remove("hidden");
