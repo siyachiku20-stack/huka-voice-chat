@@ -4924,3 +4924,52 @@ img.greedy-game-icon-floating {
   right:9px !important;
   bottom:78px !important;
 }
+
+
+/* HUKA MINIMIZED ROOM: keep the live room page and socket running */
+.huka-mini-room-layer {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:2147482000;
+  width:100vw;
+  height:100dvh;
+  background:#160d24;
+}
+#hukaMiniRoomFrame {
+  display:block;
+  width:100%;
+  height:100%;
+  border:0;
+  background:#160d24;
+}
+.huka-mini-room-restore {
+  display:none;
+  position:fixed;
+  z-index:2147483000;
+  left:50%;
+  bottom:max(16px, env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-width:156px;
+  min-height:48px;
+  padding:10px 16px;
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:28px;
+  color:#fff;
+  background:linear-gradient(135deg,#7738d5,#ec4cae);
+  box-shadow:0 5px 24px rgba(0,0,0,.45);
+  font-size:14px;
+  font-weight:800;
+}
+.huka-mini-room-restore b { font-size:18px; }
+.mini-room-live-dot {
+  width:9px;
+  height:9px;
+  flex:0 0 9px;
+  border-radius:50%;
+  background:#45f29a;
+  box-shadow:0 0 9px #45f29a;
+}
