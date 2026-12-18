@@ -2507,14 +2507,14 @@ function renderProfile() {
     // Profile DP
     if ($("profileAvatar")) {
         $("profileAvatar").src =
-            avatar || "https://placehold.co/200x200/e6eaff/6655aa?text=H";
+            avatar || "/assets/default-avatar.png";
     }
 
     // Edit DP Preview
     if ($("avatarPreview")) {
         $("avatarPreview").src =
             selectedAvatar || avatar ||
-            "https://placehold.co/200x200/e6eaff/6655aa?text=H";
+            "/assets/default-avatar.png";
     }
 
     // Active Frame
