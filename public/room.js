@@ -2151,6 +2151,15 @@ $("moreButton").addEventListener("click", () => {
   $("emojiPanel").classList.add("hidden");
 });
 
+$("connectSpotifyButton")?.addEventListener("click", () => {
+  if (!canControlRoomMusic()) {
+    toast("Only Room Owner/Admin can open Spotify controls.");
+    return;
+  }
+  const spotifyWindow = window.open("https://open.spotify.com/", "_blank", "noopener,noreferrer");
+  if (!spotifyWindow) toast("Spotify open nahi hua. Browser popup allow karein.");
+});
+
 $("roomMusicButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
   showModal("musicModal");
