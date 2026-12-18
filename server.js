@@ -2875,10 +2875,20 @@ function updateRoom(room) {
   saveDB();
 
   const members = getMembers(room);
+  const roomAdmins = [...new Set([String(room.ownerId), ...[...room.admins].map(String)])].map(id => {
+    const profile = db.profiles[id] || {};
+    return {
+      userId: id,
+      name: id === String(room.ownerId) ? (room.ownerName || profile.name || "Room Owner") : (profile.name || "User"),
+      avatar: profile.avatar || "",
+      isOwner: id === String(room.ownerId)
+    };
+  });
 
   io.to(room.id).emit("members-update", {
     members,
     seats: room.seats,
+    roomAdmins,
     kickedUsers: room.kickedUsers || [],
     joinedHistory: room.joinedHistory || [],
     room
