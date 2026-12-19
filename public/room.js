@@ -2924,29 +2924,32 @@ document.addEventListener("pointerdown", async () => {
 function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
   const until = Number(member?.svipUntil || 0);
-  if (level !== 1 || until <= Date.now()) return;
+  if (![1, 2].includes(level) || until <= Date.now()) return;
   if (hukaBikeEntryBusy || Date.now() - hukaLastBikeEntryAt < 9000) return;
+
+  const entryVideo = level === 1
+    ? "/assets/1000003020-transparent.webm"
+    : "/assets/1000003025-transparent.webm";
 
   hukaLastBikeEntryAt = Date.now();
   hukaBikeEntryBusy = true;
   const overlay = document.createElement("div");
   overlay.className = "huka-svip-bike-entry";
-  overlay.setAttribute("aria-label", "SVIP 1 bike entry");
+  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : "sports car"} entry`);
   const video = document.createElement("video");
   video.className = "huka-svip-bike-video";
-  video.src = "/assets/1000003020-transparent.webm";
+  video.src = entryVideo;
   video.autoplay = true;
   video.playsInline = true;
   video.preload = "auto";
-  // Keep the visual clip muted; play its audio track separately for reliable room-entry sound.
   video.muted = true;
   video.setAttribute("muted", "");
   if (hukaBikeSoundEnabled && hukaBikeAudioUnlocked) {
-    const bikeAudio = new Audio("/assets/1000003020-transparent.webm");
-    bikeAudio.volume = 1;
-    bikeAudio.currentTime = 0;
-    bikeAudio.play().catch(error => {
-      console.warn("Bike entry audio playback failed:", error);
+    const entryAudio = new Audio(entryVideo);
+    entryAudio.volume = 1;
+    entryAudio.currentTime = 0;
+    entryAudio.play().catch(error => {
+      console.warn(`SVIP ${level} entry audio playback failed:`, error);
     });
   }
   video.addEventListener("ended", release, { once: true });
@@ -2958,7 +2961,6 @@ function showHukaSvipBikeEntry(member) {
     hukaBikeEntryBusy = false;
   }
   video.play().catch(() => {
-    // Keep the entry animation visible if the browser blocks autoplay audio.
     video.muted = true;
     video.play().catch(release);
   });
