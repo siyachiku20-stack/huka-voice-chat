@@ -2919,7 +2919,8 @@ document.addEventListener("pointerdown", () => {
   hukaBikeAudioContext.resume().then(() => {
     hukaBikeAudioUnlocked = true;
     hukaActiveEntryVideos.forEach(video => {
-      video.muted = true;
+      video.muted = false;
+      video.play().catch(error => console.warn("SVIP entry video audio is unavailable:", error));
     });
     if (hukaPendingEntrySound) {
       hukaPendingEntrySound = false;
@@ -2970,9 +2971,13 @@ function playHukaSvipEntrySound() {
 }
 
 function playHukaSvipEntryVideoAudio(video) {
-  // Entry video stays muted; the dedicated synthesized cue supplies the sound.
-  video.muted = true;
   hukaActiveEntryVideos.add(video);
+  // SVIP 5 uses the horse clip's own audio after a viewer gesture.
+  if (video.classList.contains("huka-svip-bike-video--svip-5")) {
+    video.muted = !hukaBikeAudioUnlocked;
+    return;
+  }
+  video.muted = true;
   playHukaSvipEntrySound();
 }
 
@@ -3005,8 +3010,9 @@ function showHukaSvipBikeEntry(member) {
   video.autoplay = true;
   video.playsInline = true;
   video.preload = "auto";
-  video.muted = true;
-  video.setAttribute("muted", "");
+  video.muted = level === 5 ? !hukaBikeAudioUnlocked : true;
+  if (video.muted) video.setAttribute("muted", "");
+  else video.removeAttribute("muted");
   playHukaSvipEntryVideoAudio(video);
   video.addEventListener("ended", release, { once: true });
   video.addEventListener("error", release, { once: true });
