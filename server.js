@@ -4627,6 +4627,27 @@ socket.on("create-room", (data, callback) => {
     });
   }
 
+  // Each user may own only one permanent room.
+  // Return the saved room instead of creating another one.
+  db.rooms ||= {};
+  const existingOwnedRoom = Object.values(db.rooms).find(
+    savedRoom => String(savedRoom.ownerId) === String(user.id)
+  );
+  if (existingOwnedRoom) {
+    return reply(callback, {
+      ok: false,
+      code: "ROOM_ALREADY_EXISTS",
+      message: "You already have a permanent room. Open your existing room.",
+      room: {
+        id: String(existingOwnedRoom.id),
+        name: existingOwnedRoom.name || `${user.name}'s Room`,
+        dp: existingOwnedRoom.dp || "",
+        owner: existingOwnedRoom.ownerName || user.name,
+        ownerId: String(user.id)
+      }
+    });
+  }
+
   if (socket.data.roomId) {
     leaveRoom(socket);
   }
