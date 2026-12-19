@@ -2973,7 +2973,7 @@ function playHukaSvipEntrySound() {
 function playHukaSvipEntryVideoAudio(video) {
   hukaActiveEntryVideos.add(video);
   // SVIP 5 uses the horse clip's own audio after a viewer gesture.
-  if (video.classList.contains("huka-svip-bike-video--svip-5")) {
+  if (video.classList.contains("huka-svip-bike-video--svip-5") || video.classList.contains("huka-svip-bike-video--svip-6")) {
     video.muted = !hukaBikeAudioUnlocked;
     return;
   }
@@ -2984,7 +2984,7 @@ function playHukaSvipEntryVideoAudio(video) {
 function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
   const until = Number(member?.svipUntil || 0);
-  if (![1, 2, 3, 4, 5].includes(level) || until <= Date.now()) return;
+  if (![1, 2, 3, 4, 5, 6].includes(level) || until <= Date.now()) return;
   if (hukaSvipEntryShownForRoom) return;
   if (hukaBikeEntryBusy || Date.now() - hukaLastBikeEntryAt < 9000) return;
   hukaSvipEntryShownForRoom = true;
@@ -2997,13 +2997,15 @@ function showHukaSvipBikeEntry(member) {
         ? "/assets/1000003029-transparent.webm"
         : level === 4
           ? "/assets/1000003031.webm"
-          : "/assets/1000003035.webm";
+          : level === 5
+            ? "/assets/1000003035.webm"
+            : "/assets/SVIP6_Golden_Eagle_10s_sound_hover.mp4";
 
   hukaLastBikeEntryAt = Date.now();
   hukaBikeEntryBusy = true;
   const overlay = document.createElement("div");
   overlay.className = "huka-svip-bike-entry";
-  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : level === 3 ? "helicopter" : level === 4 ? "private jet" : "royal horse"} entry`);
+  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : level === 3 ? "helicopter" : level === 4 ? "private jet" : level === 5 ? "royal horse" : "golden eagle"} entry`);
   const video = document.createElement("video");
   video.className = `huka-svip-bike-video huka-svip-bike-video--svip-${level}`;
   video.src = entryVideo;
