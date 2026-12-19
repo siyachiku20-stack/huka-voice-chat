@@ -2914,7 +2914,8 @@ socket.on("connect_error", error => {
 /* HUKA SVIP 1 BIKE ENTRY EFFECT + SOUND CONTROL */
 let hukaBikeEntryBusy = false;
 let hukaLastBikeEntryAt = 0;
-let hukaSvipEntryShownForRoom = false;
+const hukaSvipEntryShownMembers = new Set();
+const hukaSvipEntryPendingMembers = new Set();
 let hukaBikeSoundEnabled = localStorage.getItem("hukaBikeEntrySound") !== "off";
 let hukaBikeAudioUnlocked = false;
 let hukaBikeAudioContext = null;
@@ -2995,10 +2996,26 @@ function playHukaSvipEntryVideoAudio(video) {
 function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
   const until = Number(member?.svipUntil || 0);
-  if (![1, 2, 3, 4, 5, 6].includes(level) || until <= Date.now()) return;
-  if (hukaSvipEntryShownForRoom) return;
-  if (hukaBikeEntryBusy || Date.now() - hukaLastBikeEntryAt < 9000) return;
-  hukaSvipEntryShownForRoom = true;
+  const memberId = String(member?.id ?? member?.userId ?? member?.profileId ?? "");
+  if (![1, 2, 3, 4, 5, 6].includes(level) || until <= Date.now() || !memberId) return;
+
+  // Track entries per member, not once per room. Queue entries if another
+  // member's animation is currently playing so SVIP 6 cannot be skipped.
+  if (hukaSvipEntryShownMembers.has(memberId) || hukaSvipEntryPendingMembers.has(memberId)) return;
+  hukaSvipEntryPendingMembers.add(memberId);
+
+  const startEntry = () => {
+    if (hukaBikeEntryBusy) {
+      window.setTimeout(startEntry, 500);
+      return;
+    }
+    const wait = 9000 - (Date.now() - hukaLastBikeEntryAt);
+    if (wait > 0) {
+      window.setTimeout(startEntry, wait);
+      return;
+    }
+    hukaSvipEntryPendingMembers.delete(memberId);
+    hukaSvipEntryShownMembers.add(memberId);
 
   const entryVideo = level === 1
     ? "/assets/1000003020-transparent.webm"
@@ -3042,6 +3059,8 @@ function showHukaSvipBikeEntry(member) {
   });
   // SVIP 6 is a 10-second clip; leave a small buffer so it can finish.
   window.setTimeout(release, level === 6 ? 12000 : 9000);
+  };
+  startEntry();
 }
 
 socket.on("svip-entry", member => {
@@ -3052,7 +3071,7 @@ socket.on("members-update", data => {
   currentMembers = Array.isArray(data?.members) ? data.members : [];
 
   // Fallback: play the joining user's SVIP entry from the room member snapshot.
-  if (!hukaSvipEntryShownForRoom && Array.isArray(currentMembers)) {
+  if (Array.isArray(currentMembers)) {
     const mySvipMember = currentMembers.find(member =>
       String(member?.id ?? member?.userId ?? member?.profileId ?? "") === String(userId)
     );
