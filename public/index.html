@@ -526,14 +526,22 @@ function toggleMineRooms(){
 
 function openMyRoom(){
   if(!currentUser){toast('Please wait for profile connection.');return;}
-  const room=allRooms.find(r=>String(r.ownerId)===String(currentUser.id));
-  if(room){joinRoom(room.id);return;}
-  const createSection=document.querySelector('.create');
-  if(createSection){
-    createSection.scrollIntoView({behavior:'smooth',block:'center'});
-    $('newRoomName')?.focus();
-    toast('Create your room here. After creating it, 🏠 will open your room.');
-  }
+  if(!socket.connected){toast('Connecting to Huka. Please try again.');return;}
+
+  // Ask the server's persistent database, not only the currently visible room list.
+  socket.emit('get-my-room',{},res=>{
+    if(res?.ok && res.room?.id){
+      joinRoom(res.room.id);
+      return;
+    }
+
+    const createSection=document.querySelector('.create');
+    if(createSection){
+      createSection.scrollIntoView({behavior:'smooth',block:'center'});
+      $('newRoomName')?.focus();
+      toast('You do not have a room yet. Create your room once here.');
+    }
+  });
 }
 
 function roomMatches(r){
