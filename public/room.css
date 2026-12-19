@@ -5024,9 +5024,10 @@ img.greedy-game-icon-floating {
   mix-blend-mode:screen;
 }
 
-/* SVIP 5 horse enters from the right and travels to the left. */
-.huka-svip-bike-video--svip-5 {
-  animation:hukaSvipHorseTraverse 7.5s linear both;
+/* SVIP 5 horse and SVIP 6 golden eagle enter from the right and travel to the left. */
+.huka-svip-bike-video--svip-5,
+.huka-svip-bike-video--svip-6 {
+  animation:hukaSvipHorseTraverse 10s linear both;
 }
 @keyframes hukaSvipHorseTraverse {
   0% { transform:translateX(130vw); }
