@@ -4992,3 +4992,34 @@ img.greedy-game-icon-floating {
 }
 
 
+
+
+/* HUKA SVIP 1 BIKE ENTRY EFFECT */
+.huka-svip-bike-entry {
+  position:fixed;
+  z-index:2147483500;
+  left:0;
+  right:0;
+  bottom:12vh;
+  width:100vw;
+  height:min(58vh,520px);
+  overflow:hidden;
+  pointer-events:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  animation:hukaBikeEntryFade 8.2s ease-out both;
+}
+.huka-svip-bike-video {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+}
+@keyframes hukaBikeEntryFade {
+  0% { opacity:0; }
+  5% { opacity:1; }
+  88% { opacity:1; }
+  100% { opacity:0; }
+}
