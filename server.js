@@ -366,7 +366,7 @@ function ownerKeyMatches(candidate) {
 }
 
 function requireHukaOwner(req, res, next) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const session = hukaOwnerSessions.get(token);
   if (!session || session.expiresAt <= Date.now()) {
     if (token) hukaOwnerSessions.delete(token);
@@ -404,7 +404,7 @@ app.post("/api/owner/login", (req, res) => {
 });
 
 app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   hukaOwnerSessions.delete(token);
   res.json({ ok: true });
 });
