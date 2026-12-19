@@ -137,8 +137,20 @@ body{
 }
 
 .huka-home-tabs .me-link{
+  appearance:none;
+  border:0;
+  padding:0;
+  margin:0;
+  background:transparent;
+  box-shadow:none;
+  font:inherit;
   font-size:18px;
   color:#777;
+  cursor:pointer;
+}
+.huka-home-tabs .me-link.active{
+  color:#171717;
+  font-weight:700;
 }
 
 .huka-home-tabs h1{
@@ -516,7 +528,12 @@ function openMyRoom(){
   if(!currentUser){toast('Please wait for profile connection.');return;}
   const room=allRooms.find(r=>String(r.ownerId)===String(currentUser.id));
   if(room){joinRoom(room.id);return;}
-  toast('Your room was not found. Create your room first.');
+  const createSection=document.querySelector('.create');
+  if(createSection){
+    createSection.scrollIntoView({behavior:'smooth',block:'center'});
+    $('newRoomName')?.focus();
+    toast('Create your room here. After creating it, 🏠 will open your room.');
+  }
 }
 
 function roomMatches(r){
@@ -536,6 +553,8 @@ function renderRooms(){
     return (b.members||0)-(a.members||0);
   });
   $('roomCount').textContent=rooms.length+' rooms';
+  const heading=document.querySelector('#roomsHeading h3');
+  if(heading)heading.textContent=showVisitedOnly?'Rooms You Visited':'Hottest Voice Rooms';
 
   const featured=$('featuredRooms');
   featured.innerHTML='';
