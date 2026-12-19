@@ -4595,6 +4595,14 @@ socket.on("unequip-bag-item", (data, callback) => {
      ROOM LIST
   ======================================= */
 
+  socket.on("get-visited-rooms", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, { ok: false, rooms: [], message: "Register first" });
+    const profile = db.profiles[String(user.id)] || {};
+    const roomsVisited = Array.isArray(profile.visitedRoomCards) ? profile.visitedRoomCards : [];
+    reply(callback, { ok: true, rooms: roomsVisited });
+  });
+
   socket.on("get-rooms", (data, callback) => {
     const roomList = getRoomList();
     socket.emit("room-list", roomList);
@@ -4806,6 +4814,22 @@ if (String(room.ownerId) === String(user.id)) {
     room.micStates.set(socket.id, true);
 
     const joinedProfile = db.profiles[user.id];
+
+    // Persist every room this user has visited, including a snapshot for rooms that later go offline.
+    joinedProfile.visitedRoomCards ||= [];
+    const savedVisit = joinedProfile.visitedRoomCards.find(item => String(item.id) === String(roomId));
+    const visitCard = {
+      id: String(room.id),
+      name: room.name || "Huka Room",
+      dp: room.dp || "",
+      owner: room.ownerName || user.name || "Room Host",
+      ownerId: String(room.ownerId || ""),
+      lastVisitedAt: Date.now()
+    };
+    if (savedVisit) Object.assign(savedVisit, visitCard);
+    else joinedProfile.visitedRoomCards.unshift(visitCard);
+    joinedProfile.visitedRoomCards = joinedProfile.visitedRoomCards.slice(0, 200);
+    saveDB();
 
     joinedProfile.roomJoins =
       (Number(joinedProfile.roomJoins) || 0) + 1;
