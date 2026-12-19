@@ -2906,21 +2906,37 @@ let hukaLastBikeEntryAt = 0;
 let hukaSvipEntryShownForRoom = false;
 let hukaBikeSoundEnabled = localStorage.getItem("hukaBikeEntrySound") !== "off";
 let hukaBikeAudioUnlocked = false;
+let hukaPendingEntrySound = "";
 
-// No visible sound button: unlock playback on the user's first normal room interaction.
-document.addEventListener("pointerdown", async () => {
-  if (hukaBikeAudioUnlocked || !hukaBikeSoundEnabled) return;
-  try {
-    const unlock = new Audio("/assets/1000003020-transparent.webm");
-    unlock.volume = 0;
-    await unlock.play();
-    unlock.pause();
-    unlock.currentTime = 0;
-    hukaBikeAudioUnlocked = true;
-  } catch (error) {
-    console.warn("Bike sound still needs a user interaction:", error);
+// Browsers require a user gesture before a page may play audible media.
+// If an entry arrives first, keep its sound queued until the user's first room tap.
+document.addEventListener("pointerdown", () => {
+  if (!hukaBikeSoundEnabled) return;
+  hukaBikeAudioUnlocked = true;
+  if (hukaPendingEntrySound) {
+    const pending = hukaPendingEntrySound;
+    hukaPendingEntrySound = "";
+    const audio = new Audio(pending);
+    audio.volume = 1;
+    audio.play().catch(error => {
+      console.warn("SVIP entry sound playback failed:", error);
+    });
   }
-}, { once: true, capture: true });
+}, { capture: true });
+
+function playHukaSvipEntrySound(src) {
+  if (!hukaBikeSoundEnabled) return;
+  if (!hukaBikeAudioUnlocked) {
+    hukaPendingEntrySound = src;
+    return;
+  }
+  const audio = new Audio(src);
+  audio.volume = 1;
+  audio.play().catch(error => {
+    hukaPendingEntrySound = src;
+    console.warn("SVIP entry sound playback failed:", error);
+  });
+}
 
 function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
@@ -2951,14 +2967,7 @@ function showHukaSvipBikeEntry(member) {
   video.preload = "auto";
   video.muted = true;
   video.setAttribute("muted", "");
-  if (hukaBikeSoundEnabled && hukaBikeAudioUnlocked) {
-    const entryAudio = new Audio(entryVideo);
-    entryAudio.volume = 1;
-    entryAudio.currentTime = 0;
-    entryAudio.play().catch(error => {
-      console.warn(`SVIP ${level} entry audio playback failed:`, error);
-    });
-  }
+  playHukaSvipEntrySound(entryVideo);
   video.addEventListener("ended", release, { once: true });
   video.addEventListener("error", release, { once: true });
   overlay.appendChild(video);
