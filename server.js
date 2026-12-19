@@ -150,20 +150,188 @@ try {
   console.error("Database load error:", error.message);
 }
 
+const FIRESTORE_MAPS = [
+  "profiles",
+  "rooms",
+  "inbox",
+  "blockedUsers",
+  "families",
+  "cpRequests",
+  "cdKeys",
+  "googleAccounts",
+  "adminCoinGrants"
+];
+
+const FIRESTORE_ROOT = "huka_voice_chat";
+let firestore = null;
+let firestoreSaveTimer = null;
+let firestoreSaveQueue = Promise.resolve();
+let firestoreCache = new Map();
+
+if (firebaseReady) {
+  try {
+    firestore = admin.firestore();
+    console.log("Firestore persistence enabled");
+  } catch (error) {
+    firebaseReady = false;
+    console.error("Firestore initialization failed:", error.message);
+  }
+}
+
+function cloneForFirestore(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function firestoreDocId(key) {
+  return Buffer.from(String(key), "utf8").toString("base64url");
+}
+
+async function loadFirestoreDB() {
+  if (!firestore) return;
+
+  const rootRef = firestore.collection(FIRESTORE_ROOT).doc("state");
+  const rootSnapshot = await rootRef.get();
+  const remote = {};
+  let remoteDocumentCount = 0;
+
+  for (const mapName of FIRESTORE_MAPS) {
+    const snapshot = await rootRef.collection(mapName).get();
+    const map = {};
+    const cache = new Map();
+
+    for (const document of snapshot.docs) {
+      const stored = document.data() || {};
+      const key = String(stored.__hukaKey ?? document.id);
+      const value = { ...stored };
+      delete value.__hukaKey;
+      map[key] = value;
+      cache.set(document.id, JSON.stringify(stored));
+      remoteDocumentCount++;
+    }
+
+    remote[mapName] = map;
+    firestoreCache.set(mapName, cache);
+  }
+
+  if (rootSnapshot.exists) {
+    const metadata = rootSnapshot.data() || {};
+    if (Number.isFinite(Number(metadata.nextUserId))) {
+      remote.nextUserId = Number(metadata.nextUserId);
+    }
+    if (Number.isFinite(Number(metadata.nextRoomId))) {
+      remote.nextRoomId = Number(metadata.nextRoomId);
+    }
+  }
+
+  if (remoteDocumentCount > 0 || rootSnapshot.exists) {
+    db = {
+      ...db,
+      ...remote,
+      profiles: remote.profiles || {},
+      rooms: remote.rooms || {},
+      inbox: remote.inbox || {},
+      blockedUsers: remote.blockedUsers || {},
+      families: remote.families || {},
+      cpRequests: remote.cpRequests || {},
+      cdKeys: remote.cdKeys || db.cdKeys,
+      googleAccounts: remote.googleAccounts || {},
+      adminCoinGrants: remote.adminCoinGrants || {}
+    };
+    console.log("Firestore database loaded:", remoteDocumentCount, "records");
+  } else {
+    console.log("Firestore is empty; migrating existing local database");
+    await persistFirestoreSnapshot();
+  }
+}
+
+async function persistFirestoreSnapshot() {
+  if (!firestore) return;
+
+  const rootRef = firestore.collection(FIRESTORE_ROOT).doc("state");
+  const metadata = {
+    nextUserId: Number(db.nextUserId) || 100001,
+    nextRoomId: Number(db.nextRoomId) || 100001,
+    updatedAt: Date.now(),
+    schemaVersion: 1
+  };
+
+  await rootRef.set(metadata, { merge: true });
+
+  for (const mapName of FIRESTORE_MAPS) {
+    const source = db[mapName] && typeof db[mapName] === "object"
+      ? db[mapName]
+      : {};
+    const previous = firestoreCache.get(mapName) || new Map();
+    const next = new Map();
+    const writes = [];
+
+    for (const [key, value] of Object.entries(source)) {
+      const docId = firestoreDocId(key);
+      const stored = {
+        ...cloneForFirestore(value),
+        __hukaKey: String(key)
+      };
+      const serialized = JSON.stringify(stored);
+      next.set(docId, serialized);
+
+      if (previous.get(docId) !== serialized) {
+        writes.push({ type: "set", docId, stored });
+      }
+    }
+
+    for (const docId of previous.keys()) {
+      if (!next.has(docId)) writes.push({ type: "delete", docId });
+    }
+
+    for (let offset = 0; offset < writes.length; offset += 400) {
+      const batch = firestore.batch();
+      for (const item of writes.slice(offset, offset + 400)) {
+        const ref = rootRef.collection(mapName).doc(item.docId);
+        if (item.type === "delete") batch.delete(ref);
+        else batch.set(ref, item.stored);
+      }
+      await batch.commit();
+    }
+
+    firestoreCache.set(mapName, next);
+  }
+
+  console.log("Firestore database saved");
+}
+
 function saveDB() {
   try {
     const temp = DB_FILE + ".tmp";
-
-    fs.writeFileSync(
-      temp,
-      JSON.stringify(db, null, 2)
-    );
-
+    fs.writeFileSync(temp, JSON.stringify(db, null, 2));
     fs.renameSync(temp, DB_FILE);
   } catch (error) {
-    console.error("Database save error:", error.message);
+    console.error("Local database save error:", error.message);
+  }
+
+  if (firestore) {
+    clearTimeout(firestoreSaveTimer);
+    firestoreSaveTimer = setTimeout(() => {
+      const snapshot = cloneForFirestore(db);
+      firestoreSaveQueue = firestoreSaveQueue
+        .then(() => persistFirestoreSnapshotFrom(snapshot))
+        .catch(error => {
+          console.error("Firestore database save error:", error.message);
+        });
+    }, 500);
   }
 }
+
+async function persistFirestoreSnapshotFrom(snapshot) {
+  if (!firestore) return;
+  const liveDB = db;
+  db = snapshot;
+  try {
+    await persistFirestoreSnapshot();
+  } finally {
+    db = liveDB;
+  }
+}
+
 
 
 app.get("/admin-test-coins", (req, res) => {
@@ -7761,12 +7929,28 @@ setInterval(() => {
    START SERVER
 ========================================= */
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log("=================================");
-  console.log("HUKA VOICE CHAT SERVER STARTED");
-  console.log("Port:", PORT);
-  console.log("Public folder:", PUBLIC_DIR);
-  console.log("Gifts:", GIFTS.length);
-  console.log("Frames:", FRAMES.length);
-  console.log("=================================");
-});
+async function startServer() {
+  if (firestore) {
+    try {
+      await loadFirestoreDB();
+    } catch (error) {
+      console.error("Firestore startup load failed:", error.message);
+      console.error("Server will not start to avoid using unsaved local-only data.");
+      process.exit(1);
+      return;
+    }
+  }
+
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log("=================================");
+    console.log("HUKA VOICE CHAT SERVER STARTED");
+    console.log("Port:", PORT);
+    console.log("Public folder:", PUBLIC_DIR);
+    console.log("Gifts:", GIFTS.length);
+    console.log("Frames:", FRAMES.length);
+    console.log("Firestore:", firestore ? "enabled" : "disabled");
+    console.log("=================================");
+  });
+}
+
+startServer();
