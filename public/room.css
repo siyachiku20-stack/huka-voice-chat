@@ -5023,3 +5023,21 @@ img.greedy-game-icon-floating {
   88% { opacity:1; }
   100% { opacity:0; }
 }
+
+
+/* SVIP BIKE ENTRY SOUND TOGGLE */
+.huka-bike-sound-toggle {
+  position: fixed;
+  right: 12px;
+  bottom: 18px;
+  z-index: 2147483600;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 22px;
+  padding: 9px 13px;
+  color: #fff;
+  background: linear-gradient(135deg,#7626c7,#e83f9d);
+  box-shadow: 0 4px 16px rgba(0,0,0,.28);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
