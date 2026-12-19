@@ -240,17 +240,17 @@ async function loadFirestoreDB() {
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
     console.log("Firestore is empty; migrating existing local database");
-    await persistFirestoreSnapshot();
+    await persistFirestoreSnapshot(db);
   }
 }
 
-async function persistFirestoreSnapshot() {
+async function persistFirestoreSnapshot(snapshot) {
   if (!firestore) return;
 
   const rootRef = firestore.collection(FIRESTORE_ROOT).doc("state");
   const metadata = {
-    nextUserId: Number(db.nextUserId) || 100001,
-    nextRoomId: Number(db.nextRoomId) || 100001,
+    nextUserId: Number(snapshot.nextUserId) || 100001,
+    nextRoomId: Number(snapshot.nextRoomId) || 100001,
     updatedAt: Date.now(),
     schemaVersion: 1
   };
@@ -258,8 +258,8 @@ async function persistFirestoreSnapshot() {
   await rootRef.set(metadata, { merge: true });
 
   for (const mapName of FIRESTORE_MAPS) {
-    const source = db[mapName] && typeof db[mapName] === "object"
-      ? db[mapName]
+    const source = snapshot[mapName] && typeof snapshot[mapName] === "object"
+      ? snapshot[mapName]
       : {};
     const previous = firestoreCache.get(mapName) || new Map();
     const next = new Map();
@@ -313,7 +313,7 @@ function saveDB() {
     firestoreSaveTimer = setTimeout(() => {
       const snapshot = cloneForFirestore(db);
       firestoreSaveQueue = firestoreSaveQueue
-        .then(() => persistFirestoreSnapshotFrom(snapshot))
+        .then(() => persistFirestoreSnapshot(snapshot))
         .catch(error => {
           console.error("Firestore database save error:", error.message);
         });
@@ -321,16 +321,6 @@ function saveDB() {
   }
 }
 
-async function persistFirestoreSnapshotFrom(snapshot) {
-  if (!firestore) return;
-  const liveDB = db;
-  db = snapshot;
-  try {
-    await persistFirestoreSnapshot();
-  } finally {
-    db = liveDB;
-  }
-}
 
 
 
