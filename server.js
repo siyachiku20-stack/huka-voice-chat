@@ -2050,9 +2050,13 @@ function addWalletHistory(profile, type, amount, note) {
 
 function updateLevel(profile) {
   const earned = Math.max(0, Number(profile.totalExperience) || 0);
-  profile.level = Math.max(1, Math.floor(Math.sqrt(earned / 100)) + 1);
+  const levelFromXP = Math.max(1, Math.floor(Math.sqrt(earned / 100)) + 1);
+  const savedLevel = Math.max(1, Math.floor(Number(profile.level) || 1));
+
+  // Never downgrade a saved profile level because XP data is incomplete.
+  profile.level = Math.max(savedLevel, levelFromXP);
   return profile.level;
-     }
+}
 
 /* =========================================
    LEVEL XP PROGRESS SYSTEM
