@@ -132,6 +132,39 @@ button {
   font-size: 12px;
   color: #858c9a;
 }
+.profile-id-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+  font-weight: 700;
+}
+.profile-id-part, .profile-level-part {
+  white-space: nowrap;
+}
+.profile-meta-separator {
+  color: #a78bfa;
+  opacity: .8;
+}
+.profile-svip-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .25px;
+  background: linear-gradient(110deg,#6d28d9,#db2777,#f59e0b);
+  border: 1px solid rgba(255,230,160,.9);
+  box-shadow: 0 0 10px rgba(219,39,119,.38), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.profile-svip-crown {
+  filter: drop-shadow(0 0 3px rgba(255,220,100,.8));
+}
+.profile-svip-expiry { display:none !important; }
   
 /* HUKA SVIP PROFILE USERNAME COLORS */
 
@@ -813,16 +846,14 @@ button {
 
     <div class="profile-details">
       <h1 id="profileName">Huka User</h1>
-      <div class="profile-id">
-        ID: <span id="profileId">Loading...</span>
-      </div>
-      <div class="level-badge">
-        💎 Lv.<span id="profileLevel">1</span>
-      </div>
-      
-      <div id="profileSVIPBadge" class="profile-svip-badge" style="display:none;">
-        👑 SVIP <span id="profileSVIPLevel">1</span>
-        <small id="profileSVIPExpiry"></small>
+      <div class="profile-id profile-id-line">
+        <span class="profile-id-part">ID: <span id="profileId">Loading...</span></span>
+        <span class="profile-meta-separator">·</span>
+        <span class="profile-level-part">💎 Lv.<span id="profileLevel">1</span></span>
+        <span id="profileSVIPBadge" class="profile-svip-inline" style="display:none;">
+          <span class="profile-svip-crown">👑</span> SVIP<span id="profileSVIPLevel">1</span>
+        </span>
+        <small id="profileSVIPExpiry" class="profile-svip-expiry" style="display:none;"></small>
       </div>
       
       <div class="level-progress">
@@ -2363,9 +2394,8 @@ function updateProfileSVIP(svip) {
     }
 
     if (expiryText) {
-        expiryText.textContent =
-            "Valid Until: " +
-            new Date(expiry).toLocaleDateString("en-IN");
+        expiryText.textContent = "";
+        expiryText.style.display = "none";
     }
 
     if (badge) badge.style.display = "inline-flex";
