@@ -4752,7 +4752,34 @@ socket.on("create-room", (data, callback) => {
   socket.on("join-room", (data, callback) => {
     const user = getUser(socket);
     const roomId = clean(data?.roomId, 20);
-    const room = rooms.get(roomId);
+    let room = rooms.get(roomId);
+
+    // Reopen an offline room from its persistent database record when a user joins it.
+    if (!room && db.rooms && db.rooms[roomId]) {
+      const savedRoom = db.rooms[roomId];
+      room = {
+        ...savedRoom,
+        admins: new Set(savedRoom.admins || []),
+        members: new Set(),
+        kickedUsers: Array.isArray(savedRoom.kickedUsers) ? savedRoom.kickedUsers : [],
+        joinedHistory: Array.isArray(savedRoom.joinedHistory) ? savedRoom.joinedHistory : [],
+        seats: Array(savedRoom.seats?.length || 9).fill(null),
+        micStates: new Map(),
+        messages: Array.isArray(savedRoom.messages) ? savedRoom.messages : [],
+        giftRanking: new Map(savedRoom.giftRanking || []),
+        trophyScore: Number(savedRoom.trophyScore) || 0,
+        rocketRanking: new Map(savedRoom.rocketRanking || []),
+        rocketPoints: Number(savedRoom.rocketPoints) || 0,
+        rocketLaunchedLevel: Number(savedRoom.rocketLaunchedLevel) || 0,
+        rocketRewardedLevels: new Set(savedRoom.rocketRewardedLevels || []),
+        musicPlaylist: Array.isArray(savedRoom.musicPlaylist) ? savedRoom.musicPlaylist : [],
+        musicState: savedRoom.musicState?.status === "playing" ? { ...savedRoom.musicState, status: "paused" } : (savedRoom.musicState || { status: "stopped", songId: "", currentTime: 0 }),
+        onlineMusicState: savedRoom.onlineMusicState?.status === "playing" ? { ...savedRoom.onlineMusicState, status: "paused" } : (savedRoom.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 }),
+        settings: savedRoom.settings || { locked: false, allowYoutube: true, description: "" }
+      };
+      rooms.set(roomId, room);
+      updateRooms();
+    }
 
     if (!user) {
       return reply(callback, {
