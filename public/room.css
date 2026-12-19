@@ -5017,6 +5017,12 @@ img.greedy-game-icon-floating {
   object-position:center;
   animation:hukaSvipScreenTraverse 7.5s linear both;
 }
+
+/* Blend dark matte pixels on SVIP 2/3 vehicle clips into the room. */
+.huka-svip-bike-video--svip-2,
+.huka-svip-bike-video--svip-3 {
+  mix-blend-mode:screen;
+}
 @keyframes hukaSvipScreenTraverse {
   0% { transform:translateX(-115%); }
   40% { transform:translateX(0); }
