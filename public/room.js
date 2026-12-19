@@ -313,6 +313,17 @@ function joinRoom() {
 
     currentSeats = response.seats || [];
     currentMembers = response.members || [];
+
+    // Reliable SVIP entry fallback: use the joined-room snapshot directly.
+    // The separate socket event can arrive before the room UI is ready.
+    const joinedSvipMember = currentMembers.find(member =>
+      String(member?.id ?? member?.userId ?? member?.profileId ?? "") === String(userId)
+    );
+    if (joinedSvipMember && Number(joinedSvipMember.svipLevel) >= 1 &&
+        Number(joinedSvipMember.svipLevel) <= 11 &&
+        Number(joinedSvipMember.svipUntil) > Date.now()) {
+      window.setTimeout(() => showHukaSvipBikeEntry(joinedSvipMember), 500);
+    }
     currentSettings = response.settings || {};
     roomThemeIsOwner = String(currentRoom.ownerId) === String(userId);
     applyRoomTheme(currentSettings.theme || response.theme || "");
