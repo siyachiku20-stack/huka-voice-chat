@@ -302,6 +302,27 @@ async function persistFirestoreSnapshot(snapshot) {
   console.log("Firestore database saved");
 }
 
+
+/* UNIQUE SEQUENTIAL IDS
+   Keep numeric IDs increasing and never overwrite an existing profile or room. */
+function allocateSequentialId(mapName, counterName) {
+  db[mapName] ||= {};
+  let candidate = Math.max(100001, Number(db[counterName]) || 100001);
+
+  for (const key of Object.keys(db[mapName])) {
+    if (/^\d+$/.test(String(key))) {
+      candidate = Math.max(candidate, Number(key) + 1);
+    }
+  }
+
+  while (Object.prototype.hasOwnProperty.call(db[mapName], String(candidate))) {
+    candidate++;
+  }
+
+  db[counterName] = candidate + 1;
+  return String(candidate);
+}
+
 function saveDB() {
   try {
     const temp = DB_FILE + ".tmp";
@@ -3383,7 +3404,7 @@ io.on("connection", socket => {
     let isNewUser = false;
 
     if (!profile) {
-      id = String(db.nextUserId++);
+      id = allocateSequentialId("profiles", "nextUserId");
       isNewUser = true;
 
       profile = {
@@ -4610,7 +4631,7 @@ socket.on("create-room", (data, callback) => {
     leaveRoom(socket);
   }
 
-  const id = String(db.nextRoomId++);
+  const id = allocateSequentialId("rooms", "nextRoomId");
 
   const requestedSeats = Number(data?.seats);
   const seatCount = ALLOWED_SEATS.includes(requestedSeats)
