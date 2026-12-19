@@ -166,6 +166,39 @@ function saveDB() {
 }
 
 
+app.get("/admin-test-coins", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.type("html").send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huka Test Coins</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#160d24;color:#fff;font:16px Arial}
+main{width:min(90%,420px);padding:24px;border-radius:18px;background:#211333;box-sizing:border-box}
+h2{color:#ff62bd}input,button{box-sizing:border-box;width:100%;padding:14px;margin:10px 0;border-radius:10px;border:0;font-size:16px}
+button{background:#d946a6;color:#fff;font-weight:bold}small{color:#d8c8e6}#result{white-space:pre-wrap}
+</style></head><body><main><h2>Huka — Test Coin Grant</h2>
+<p>One-time test grant: <b>300,000,000 coins</b> to profile ID <b>100001</b> only.</p>
+<p><small>Enter the private key you set in Render. Do not share it. This action cannot be repeated.</small></p>
+<form id="grantForm"><input id="secret" type="password" autocomplete="off" placeholder="Private admin key" required>
+<button type="submit">Grant test coins</button></form><p id="result" role="status"></p>
+<script>
+document.getElementById("grantForm").addEventListener("submit", async function(e){
+ e.preventDefault();
+ if(!confirm("Grant 300,000,000 test coins to profile 100001 once?")) return;
+ const key=document.getElementById("secret").value;
+ const out=document.getElementById("result");
+ out.textContent="Processing...";
+ try{
+  const r=await fetch("/api/admin/grant-test-coins",{method:"POST",headers:{"x-huka-admin-key":key}});
+  const data=await r.json();
+  out.textContent=data.ok
+   ? "Success! Profile ID: "+data.profileId+"\\nCoins granted: "+Number(data.granted).toLocaleString("en-IN")+"\\nTotal coins: "+Number(data.coins).toLocaleString("en-IN")
+   : "Not completed: "+(data.message||"Request failed");
+  if(data.ok){document.getElementById("secret").value="";document.querySelector("button").disabled=true;}
+ }catch(err){out.textContent="Network error. Please check the site and try again.";}
+});
+</script></main></body></html>`);
+});
+
 /* TEMPORARY ONE-TIME TEST COIN GRANT
    Fixed target: profile 100001 only.
    Remove this route and HUKA_ADMIN_COIN_KEY after use. */
