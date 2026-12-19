@@ -2906,30 +2906,74 @@ let hukaLastBikeEntryAt = 0;
 let hukaSvipEntryShownForRoom = false;
 let hukaBikeSoundEnabled = localStorage.getItem("hukaBikeEntrySound") !== "off";
 let hukaBikeAudioUnlocked = false;
+let hukaBikeAudioContext = null;
+let hukaPendingEntrySound = false;
 const hukaActiveEntryVideos = new Set();
 
-// Browsers block audible autoplay until that viewer interacts with the room.
-// Keep the entry animation running muted, then enable its own audio on the first tap.
+// Browsers require a viewer gesture before room-entry audio can play.
 document.addEventListener("pointerdown", () => {
   if (!hukaBikeSoundEnabled) return;
-  hukaBikeAudioUnlocked = true;
-  hukaActiveEntryVideos.forEach(video => {
-    video.muted = false;
-    video.volume = 1;
-    video.play().catch(error => {
-      console.warn("SVIP entry audio is still blocked:", error);
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  hukaBikeAudioContext ||= new AudioContextClass();
+  hukaBikeAudioContext.resume().then(() => {
+    hukaBikeAudioUnlocked = true;
+    hukaActiveEntryVideos.forEach(video => {
+      video.muted = true;
     });
-  });
+    if (hukaPendingEntrySound) {
+      hukaPendingEntrySound = false;
+      playHukaSvipEntrySound();
+    }
+  }).catch(error => console.warn("SVIP entry audio is unavailable:", error));
 }, { capture: true });
 
-function playHukaSvipEntrySound(video) {
-  if (!hukaBikeSoundEnabled) {
-    video.muted = true;
+// Original synthesized engine-rev + whoosh cue; no external audio file needed.
+function playHukaSvipEntrySound() {
+  if (!hukaBikeSoundEnabled) return;
+  if (!hukaBikeAudioUnlocked || !hukaBikeAudioContext) {
+    hukaPendingEntrySound = true;
     return;
   }
-  video.muted = !hukaBikeAudioUnlocked;
-  video.volume = 1;
+  const ctx = hukaBikeAudioContext;
+  const now = ctx.currentTime;
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.exponentialRampToValueAtTime(0.22, now + 0.06);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+  master.connect(ctx.destination);
+
+  const engine = ctx.createOscillator();
+  const engineGain = ctx.createGain();
+  engine.type = "sawtooth";
+  engine.frequency.setValueAtTime(75, now);
+  engine.frequency.exponentialRampToValueAtTime(210, now + 0.48);
+  engine.frequency.exponentialRampToValueAtTime(95, now + 1.45);
+  engineGain.gain.setValueAtTime(0.0001, now);
+  engineGain.gain.linearRampToValueAtTime(0.34, now + 0.08);
+  engineGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+  engine.connect(engineGain).connect(master);
+  engine.start(now);
+  engine.stop(now + 1.55);
+
+  const tone = ctx.createOscillator();
+  const toneGain = ctx.createGain();
+  tone.type = "triangle";
+  tone.frequency.setValueAtTime(520, now + 0.02);
+  tone.frequency.exponentialRampToValueAtTime(180, now + 0.75);
+  toneGain.gain.setValueAtTime(0.0001, now);
+  toneGain.gain.linearRampToValueAtTime(0.2, now + 0.05);
+  toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.82);
+  tone.connect(toneGain).connect(master);
+  tone.start(now);
+  tone.stop(now + 0.85);
+}
+
+function playHukaSvipEntryVideoAudio(video) {
+  // Entry video stays muted; the dedicated synthesized cue supplies the sound.
+  video.muted = true;
   hukaActiveEntryVideos.add(video);
+  playHukaSvipEntrySound();
 }
 
 function showHukaSvipBikeEntry(member) {
@@ -2961,7 +3005,7 @@ function showHukaSvipBikeEntry(member) {
   video.preload = "auto";
   video.muted = true;
   video.setAttribute("muted", "");
-  playHukaSvipEntrySound(video);
+  playHukaSvipEntryVideoAudio(video);
   video.addEventListener("ended", release, { once: true });
   video.addEventListener("error", release, { once: true });
   overlay.appendChild(video);
