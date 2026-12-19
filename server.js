@@ -165,6 +165,84 @@ function saveDB() {
   }
 }
 
+
+/* TEMPORARY ONE-TIME TEST COIN GRANT
+   Fixed target: profile 100001 only.
+   Remove this route and HUKA_ADMIN_COIN_KEY after use. */
+app.post("/api/admin/grant-test-coins", (req, res) => {
+  const configuredKey = process.env.HUKA_ADMIN_COIN_KEY || "";
+  const suppliedKey = req.get("x-huka-admin-key") || "";
+
+  if (!configuredKey || !suppliedKey) {
+    return res.status(401).json({ ok: false, message: "Unauthorized" });
+  }
+
+  const expected = Buffer.from(configuredKey);
+  const supplied = Buffer.from(suppliedKey);
+
+  if (
+    expected.length !== supplied.length ||
+    !crypto.timingSafeEqual(expected, supplied)
+  ) {
+    return res.status(401).json({ ok: false, message: "Unauthorized" });
+  }
+
+  const grantId = "test-gift-svip-100001-300000000";
+  db.adminCoinGrants ||= {};
+
+  if (db.adminCoinGrants[grantId]) {
+    return res.status(409).json({
+      ok: false,
+      message: "This one-time test grant has already been used"
+    });
+  }
+
+  const profile = db.profiles["100001"];
+
+  if (!profile || String(profile.id) !== "100001") {
+    return res.status(404).json({
+      ok: false,
+      message: "Profile 100001 was not found; no coins were changed"
+    });
+  }
+
+  const amount = 300000000;
+  profile.coins = (Number(profile.coins) || 0) + amount;
+  profile.walletHistory ||= [];
+  profile.walletHistory.unshift({
+    type: "admin_test_grant",
+    amount,
+    description: "One-time gift and SVIP testing coins",
+    date: Date.now()
+  });
+  profile.walletHistory = profile.walletHistory.slice(0, 100);
+
+  db.adminCoinGrants[grantId] = {
+    profileId: "100001",
+    amount,
+    grantedAt: Date.now()
+  };
+
+  saveDB();
+
+  for (const [socketId, user] of online.entries()) {
+    if (String(user.id) === "100001") {
+      user.coins = profile.coins;
+      io.to(socketId).emit("profile-update", {
+        id: "100001",
+        coins: profile.coins
+      });
+    }
+  }
+
+  return res.json({
+    ok: true,
+    profileId: "100001",
+    granted: amount,
+    coins: profile.coins
+  });
+});
+
 const ALLOWED_SEATS = [9, 11, 15, 20];
 
 /* =========================================
