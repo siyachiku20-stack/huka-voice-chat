@@ -2939,7 +2939,7 @@ function showHukaSvipBikeEntry(member) {
   overlay.className = "huka-svip-bike-entry";
   overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : "helicopter"} entry`);
   const video = document.createElement("video");
-  video.className = "huka-svip-bike-video";
+  video.className = `huka-svip-bike-video huka-svip-bike-video--svip-${level}`;
   video.src = entryVideo;
   video.autoplay = true;
   video.playsInline = true;
