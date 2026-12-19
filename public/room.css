@@ -5023,6 +5023,18 @@ img.greedy-game-icon-floating {
 .huka-svip-bike-video--svip-3 {
   mix-blend-mode:screen;
 }
+
+/* SVIP 5 horse enters from the right and travels to the left. */
+.huka-svip-bike-video--svip-5 {
+  animation:hukaSvipHorseTraverse 7.5s linear both;
+}
+@keyframes hukaSvipHorseTraverse {
+  0% { transform:translateX(130vw); }
+  40% { transform:translateX(0); }
+  70% { transform:translateX(0); }
+  100% { transform:translateX(-115%); }
+}
+
 @keyframes hukaSvipScreenTraverse {
   0% { transform:translateX(-115%); }
   40% { transform:translateX(0); }
