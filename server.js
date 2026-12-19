@@ -348,6 +348,95 @@ function saveDB() {
 
 
 
+
+/* =========================================
+   SECURE OWNER PANEL FOUNDATION
+   Configure HUKA_OWNER_KEY in Render Environment.
+========================================= */
+const hukaOwnerSessions = new Map();
+const hukaOwnerLoginAttempts = new Map();
+
+function ownerKeyMatches(candidate) {
+  const expected = String(process.env.HUKA_OWNER_KEY || "");
+  const supplied = String(candidate || "");
+  if (!expected || !supplied) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(supplied);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function requireHukaOwner(req, res, next) {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const session = hukaOwnerSessions.get(token);
+  if (!session || session.expiresAt <= Date.now()) {
+    if (token) hukaOwnerSessions.delete(token);
+    return res.status(401).json({ ok: false, message: "Owner login required." });
+  }
+  session.expiresAt = Date.now() + 4 * 60 * 60 * 1000;
+  next();
+}
+
+app.get("/owner", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.sendFile(path.join(PUBLIC_DIR, "owner.html"));
+});
+
+app.post("/api/owner/login", (req, res) => {
+  const ip = String(req.ip || req.socket.remoteAddress || "unknown");
+  const attempt = hukaOwnerLoginAttempts.get(ip) || { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
+  if (attempt.resetAt <= Date.now()) { attempt.count = 0; attempt.resetAt = Date.now() + 15 * 60 * 1000; }
+  if (attempt.count >= 8) return res.status(429).json({ ok: false, message: "Too many attempts. Try again later." });
+  attempt.count += 1;
+  hukaOwnerLoginAttempts.set(ip, attempt);
+
+  if (!process.env.HUKA_OWNER_KEY) {
+    return res.status(503).json({ ok: false, message: "Owner key is not configured on the server yet." });
+  }
+  if (!ownerKeyMatches(req.body?.key)) {
+    return res.status(401).json({ ok: false, message: "Incorrect owner key." });
+  }
+
+  hukaOwnerLoginAttempts.delete(ip);
+  const token = crypto.randomBytes(32).toString("hex");
+  hukaOwnerSessions.set(token, { expiresAt: Date.now() + 4 * 60 * 60 * 1000 });
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, token, expiresIn: 14400 });
+});
+
+app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  hukaOwnerSessions.delete(token);
+  res.json({ ok: true });
+});
+
+app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
+  const profiles = Object.values(db.profiles || {});
+  const roomRecords = Object.values(db.rooms || {});
+  res.set("Cache-Control", "no-store");
+  res.json({
+    ok: true,
+    stats: {
+      users: profiles.length,
+      online: online.size,
+      rooms: roomRecords.length,
+      activeRooms: [...rooms.values()].filter(room => room.members && room.members.size > 0).length,
+      gifts: Array.isArray(GIFTS) ? GIFTS.length : 0,
+      families: Object.keys(db.families || {}).length
+    },
+    modules: [
+      { id: "users", name: "Users & Accounts", status: "planned" },
+      { id: "wallet", name: "Coins & Wallet", status: "planned" },
+      { id: "svip", name: "SVIP 1–11", status: "planned" },
+      { id: "rooms", name: "Rooms & Moderation", status: "planned" },
+      { id: "gifts", name: "Gifts & Store", status: "planned" },
+      { id: "events", name: "Events & Games", status: "planned" },
+      { id: "social", name: "Social & Families", status: "planned" },
+      { id: "settings", name: "App Settings & Notices", status: "planned" },
+      { id: "audit", name: "Owner Activity & Backups", status: "planned" }
+    ]
+  });
+});
+
 app.get("/admin-test-coins", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.type("html").send(`<!doctype html>
