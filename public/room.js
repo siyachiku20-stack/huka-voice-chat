@@ -2900,8 +2900,60 @@ socket.on("connect_error", error => {
   console.error("Socket error:", error);
 });
 
+/* HUKA SVIP 1 BIKE ENTRY EFFECT */
+let hukaKnownRoomMemberIds = new Set();
+let hukaBikeEntryBusy = false;
+
+function showHukaSvipBikeEntry(member) {
+  if (hukaBikeEntryBusy || !member) return;
+  const level = Number(member.svipLevel || 0);
+  const until = Number(member.svipUntil || 0);
+  if (level !== 1 || until <= Date.now()) return;
+
+  const overlay = document.createElement("div");
+  overlay.className = "huka-svip-bike-entry";
+  overlay.setAttribute("aria-label", "SVIP 1 bike entry");
+  const video = document.createElement("video");
+  video.className = "huka-svip-bike-video";
+  video.src = "/assets/1000003020-transparent.webm";
+  video.autoplay = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.muted = false;
+  video.volume = 1;
+  video.addEventListener("ended", () => overlay.remove(), { once: true });
+  video.addEventListener("error", () => overlay.remove(), { once: true });
+  overlay.appendChild(video);
+  document.body.appendChild(overlay);
+  hukaBikeEntryBusy = true;
+  const release = () => {
+    overlay.remove();
+    hukaBikeEntryBusy = false;
+  };
+  video.addEventListener("ended", release, { once: true });
+  video.addEventListener("error", release, { once: true });
+  const playAttempt = video.play();
+  if (playAttempt && typeof playAttempt.catch === "function") {
+    playAttempt.catch(() => {
+      video.muted = true;
+      video.play().catch(release);
+    });
+  }
+  window.setTimeout(release, 9500);
+}
+
 socket.on("members-update", data => {
-  currentMembers = Array.isArray(data?.members) ? data.members : [];
+  const nextMembers = Array.isArray(data?.members) ? data.members : [];
+  const nextIds = new Set(nextMembers.map(member => String(member.id || member.userId || "")));
+  if (hukaKnownRoomMemberIds.size) {
+    const joinedMember = nextMembers.find(member => {
+      const id = String(member.id || member.userId || "");
+      return id && !hukaKnownRoomMemberIds.has(id);
+    });
+    if (joinedMember) showHukaSvipBikeEntry(joinedMember);
+  }
+  hukaKnownRoomMemberIds = nextIds;
+  currentMembers = nextMembers;
   roomKickedUsers = Array.isArray(data?.kickedUsers) ? data.kickedUsers : roomKickedUsers;
   roomJoinedHistory = Array.isArray(data?.joinedHistory) ? data.joinedHistory : roomJoinedHistory;
   roomAdminsDirectory = Array.isArray(data?.roomAdmins) ? data.roomAdmins : roomAdminsDirectory;
