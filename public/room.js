@@ -2933,7 +2933,7 @@ function showHukaSvipBikeEntry(member) {
       ? "/assets/1000003025-transparent.webm"
       : level === 3
         ? "/assets/1000003029-transparent.webm"
-        : "/assets/1000003031.mp4";
+        : "/assets/1000003031.webm";
 
   hukaLastBikeEntryAt = Date.now();
   hukaBikeEntryBusy = true;
