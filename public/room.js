@@ -2924,18 +2924,20 @@ document.addEventListener("pointerdown", async () => {
 function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
   const until = Number(member?.svipUntil || 0);
-  if (![1, 2].includes(level) || until <= Date.now()) return;
+  if (![1, 2, 3].includes(level) || until <= Date.now()) return;
   if (hukaBikeEntryBusy || Date.now() - hukaLastBikeEntryAt < 9000) return;
 
   const entryVideo = level === 1
     ? "/assets/1000003020-transparent.webm"
-    : "/assets/1000003025-transparent.webm";
+    : level === 2
+      ? "/assets/1000003025-transparent.webm"
+      : "/assets/1000003029-transparent.webm";
 
   hukaLastBikeEntryAt = Date.now();
   hukaBikeEntryBusy = true;
   const overlay = document.createElement("div");
   overlay.className = "huka-svip-bike-entry";
-  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : "sports car"} entry`);
+  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : "helicopter"} entry`);
   const video = document.createElement("video");
   video.className = "huka-svip-bike-video";
   video.src = entryVideo;
