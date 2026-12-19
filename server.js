@@ -4598,9 +4598,62 @@ socket.on("unequip-bag-item", (data, callback) => {
   socket.on("get-visited-rooms", (data, callback) => {
     const user = getUser(socket);
     if (!user) return reply(callback, { ok: false, rooms: [], message: "Register first" });
+
     const profile = db.profiles[String(user.id)] || {};
-    const roomsVisited = Array.isArray(profile.visitedRoomCards) ? profile.visitedRoomCards : [];
+    const roomsVisited = Array.isArray(profile.visitedRoomCards)
+      ? profile.visitedRoomCards.map(item => ({ ...item }))
+      : [];
+
+    // Always include the user's permanent room in Mine, even if they have not
+    // visited it during this session or it is currently offline.
+    const ownRoom = Object.values(db.rooms || {}).find(
+      savedRoom => String(savedRoom.ownerId) === String(user.id)
+    );
+
+    if (ownRoom && !roomsVisited.some(item => String(item.id) === String(ownRoom.id))) {
+      roomsVisited.unshift({
+        id: String(ownRoom.id),
+        name: ownRoom.name || `${user.name}'s Room`,
+        dp: ownRoom.dp || "",
+        owner: ownRoom.ownerName || user.name || "Room Host",
+        ownerId: String(ownRoom.ownerId),
+        lastVisitedAt: Number(ownRoom.createdAt) || Date.now(),
+        isOwnRoom: true
+      });
+    } else if (ownRoom) {
+      const ownCard = roomsVisited.find(item => String(item.id) === String(ownRoom.id));
+      Object.assign(ownCard, {
+        name: ownRoom.name || ownCard.name,
+        dp: ownRoom.dp || ownCard.dp || "",
+        owner: ownRoom.ownerName || ownCard.owner || user.name,
+        ownerId: String(ownRoom.ownerId),
+        isOwnRoom: true
+      });
+    }
+
     reply(callback, { ok: true, rooms: roomsVisited });
+  });
+
+  socket.on("get-my-room", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, { ok: false, message: "Register first" });
+
+    const ownRoom = Object.values(db.rooms || {}).find(
+      savedRoom => String(savedRoom.ownerId) === String(user.id)
+    );
+
+    if (!ownRoom) return reply(callback, { ok: true, room: null });
+
+    reply(callback, {
+      ok: true,
+      room: {
+        id: String(ownRoom.id),
+        name: ownRoom.name || `${user.name}'s Room`,
+        dp: ownRoom.dp || "",
+        owner: ownRoom.ownerName || user.name,
+        ownerId: String(ownRoom.ownerId)
+      }
+    });
   });
 
   socket.on("get-rooms", (data, callback) => {
