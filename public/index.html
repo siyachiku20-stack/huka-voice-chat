@@ -369,7 +369,7 @@ body{
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket=io();
-let currentUser=null,allRooms=[],activeCountry='All',bannerIndex=0,managerUrl='',showVisitedOnly=false;
+let currentUser=null,allRooms=[],visitedRoomCards=[],activeCountry='All',bannerIndex=0,managerUrl='',showVisitedOnly=false;
 const $=id=>document.getElementById(id);
 
 function status(t){$('status').textContent=t}
@@ -437,6 +437,10 @@ function register(){
     }
 
     socket.emit('get-rooms');
+    socket.emit('get-visited-rooms',res=>{
+      visitedRoomCards=Array.isArray(res?.rooms)?res.rooms:[];
+      if(showVisitedOnly)renderRooms();
+    });
     loadDailyTask();
   });
 }
@@ -497,9 +501,7 @@ function filterCountry(c,btn){
 }
 
 function getVisitedRoomIds(){
-  if(!currentUser)return [];
-  try{return JSON.parse(localStorage.getItem('hukaVisitedRooms_'+currentUser.id)||'[]').map(String);}
-  catch(_){return [];}
+  return visitedRoomCards.map(room=>String(room.id));
 }
 
 function toggleMineRooms(){
@@ -525,7 +527,8 @@ function roomMatches(r){
 }
 
 function renderRooms(){
-  const rooms=allRooms.filter(roomMatches).sort((a,b)=>{
+  const sourceRooms=showVisitedOnly?visitedRoomCards:allRooms;
+  const rooms=sourceRooms.filter(roomMatches).sort((a,b)=>{
     const aMine=currentUser && String(a.ownerId)===String(currentUser.id);
     const bMine=currentUser && String(b.ownerId)===String(currentUser.id);
     if(aMine&&!bMine)return -1;
@@ -579,14 +582,18 @@ if (!r.dp) {
   });
 
   if(!rooms.length){
-    featured.innerHTML='<div class="empty">No live rooms yet. Create the first Huka room!</div>';
+    featured.innerHTML=showVisitedOnly
+      ? '<div class="empty">You have not visited any rooms yet.</div>'
+      : '<div class="empty">No live rooms yet. Create the first Huka room!</div>';
   }
 
   const list=$('roomsList');
   list.innerHTML='';
 
   if(!rooms.length){
-    list.innerHTML='<div class="empty">No rooms found. Create a room and invite friends!</div>';
+    list.innerHTML=showVisitedOnly
+      ? '<div class="empty">You have not visited any rooms yet.</div>'
+      : '<div class="empty">No rooms found. Create a room and invite friends!</div>';
     return;
   }
 
@@ -637,12 +644,6 @@ if (!r.dp) {
 
 function joinRoom(id){
   if(!id)return;
-  if(currentUser){
-    const visited=getVisitedRoomIds();
-    const roomId=String(id);
-    if(!visited.includes(roomId))visited.push(roomId);
-    localStorage.setItem('hukaVisitedRooms_'+currentUser.id,JSON.stringify(visited));
-  }
   location.href='room.html?room='+encodeURIComponent(id);
 }
 
