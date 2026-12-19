@@ -223,7 +223,8 @@ async function loadFirestoreDB() {
     }
   }
 
-  if (remoteDocumentCount > 0 || rootSnapshot.exists) {
+  const rootData = rootSnapshot.exists ? (rootSnapshot.data() || {}) : {};
+  if (rootData.initialized === true) {
     db = {
       ...db,
       ...remote,
@@ -239,7 +240,7 @@ async function loadFirestoreDB() {
     };
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
-    console.log("Firestore is empty; migrating existing local database");
+    console.log("Firestore has no completed migration; preserving local database and syncing it");
     await persistFirestoreSnapshot(db);
   }
 }
@@ -252,7 +253,8 @@ async function persistFirestoreSnapshot(snapshot) {
     nextUserId: Number(snapshot.nextUserId) || 100001,
     nextRoomId: Number(snapshot.nextRoomId) || 100001,
     updatedAt: Date.now(),
-    schemaVersion: 1
+    schemaVersion: 1,
+    initialized: false
   };
 
   await rootRef.set(metadata, { merge: true });
@@ -296,6 +298,7 @@ async function persistFirestoreSnapshot(snapshot) {
     firestoreCache.set(mapName, next);
   }
 
+  await rootRef.set({ initialized: true, updatedAt: Date.now() }, { merge: true });
   console.log("Firestore database saved");
 }
 
