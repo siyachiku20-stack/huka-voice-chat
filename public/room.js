@@ -2900,9 +2900,34 @@ socket.on("connect_error", error => {
   console.error("Socket error:", error);
 });
 
-/* HUKA SVIP 1 BIKE ENTRY EFFECT */
+/* HUKA SVIP 1 BIKE ENTRY EFFECT + SOUND CONTROL */
 let hukaBikeEntryBusy = false;
 let hukaLastBikeEntryAt = 0;
+let hukaBikeSoundEnabled = localStorage.getItem("hukaBikeEntrySound") === "on";
+
+function addHukaBikeSoundToggle() {
+  if (document.getElementById("hukaBikeSoundToggle")) return;
+  const button = document.createElement("button");
+  button.id = "hukaBikeSoundToggle";
+  button.type = "button";
+  button.className = "huka-bike-sound-toggle";
+  const updateLabel = () => {
+    button.textContent = hukaBikeSoundEnabled ? "🔊 Bike sound ON" : "🔇 Enable bike sound";
+    button.setAttribute("aria-pressed", String(hukaBikeSoundEnabled));
+  };
+  updateLabel();
+  button.addEventListener("click", () => {
+    hukaBikeSoundEnabled = !hukaBikeSoundEnabled;
+    localStorage.setItem("hukaBikeEntrySound", hukaBikeSoundEnabled ? "on" : "off");
+    updateLabel();
+  });
+  document.body.appendChild(button);
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", addHukaBikeSoundToggle, { once: true });
+} else {
+  addHukaBikeSoundToggle();
+}
 
 function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
@@ -2921,8 +2946,9 @@ function showHukaSvipBikeEntry(member) {
   video.autoplay = true;
   video.playsInline = true;
   video.preload = "auto";
-  video.muted = true;
-  video.setAttribute("muted", "");
+  video.muted = !hukaBikeSoundEnabled;
+  if (video.muted) video.setAttribute("muted", "");
+  else video.removeAttribute("muted");
   video.addEventListener("ended", release, { once: true });
   video.addEventListener("error", release, { once: true });
   overlay.appendChild(video);
@@ -2931,7 +2957,11 @@ function showHukaSvipBikeEntry(member) {
     overlay.remove();
     hukaBikeEntryBusy = false;
   }
-  video.play().catch(release);
+  video.play().catch(() => {
+    // Keep the entry animation visible if the browser blocks autoplay audio.
+    video.muted = true;
+    video.play().catch(release);
+  });
   window.setTimeout(release, 9000);
 }
 
