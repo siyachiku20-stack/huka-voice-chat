@@ -193,12 +193,12 @@ body{
 <header class="top huka-home-header">
 
   <button class="icon-btn home-btn"
-    onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    onclick="openMyRoom()">
     🏠
   </button>
 
   <div class="huka-home-tabs">
-    <a href="profile.html" class="me-link">Mine</a>
+    <button type="button" class="me-link" id="mineRoomsButton" onclick="toggleMineRooms()">Mine</button>
     <h1>Popular</h1>
   </div>
 
@@ -369,7 +369,7 @@ body{
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket=io();
-let currentUser=null,allRooms=[],activeCountry='All',bannerIndex=0,managerUrl='';
+let currentUser=null,allRooms=[],activeCountry='All',bannerIndex=0,managerUrl='',showVisitedOnly=false;
 const $=id=>document.getElementById(id);
 
 function status(t){$('status').textContent=t}
@@ -496,7 +496,29 @@ function filterCountry(c,btn){
   renderRooms();
 }
 
+function getVisitedRoomIds(){
+  if(!currentUser)return [];
+  try{return JSON.parse(localStorage.getItem('hukaVisitedRooms_'+currentUser.id)||'[]').map(String);}
+  catch(_){return [];}
+}
+
+function toggleMineRooms(){
+  showVisitedOnly=!showVisitedOnly;
+  const button=$('mineRoomsButton');
+  if(button)button.classList.toggle('active',showVisitedOnly);
+  renderRooms();
+  toast(showVisitedOnly?'Showing rooms you have visited.':'Showing all rooms.');
+}
+
+function openMyRoom(){
+  if(!currentUser){toast('Please wait for profile connection.');return;}
+  const room=allRooms.find(r=>String(r.ownerId)===String(currentUser.id));
+  if(room){joinRoom(room.id);return;}
+  toast('Your room was not found. Create your room first.');
+}
+
 function roomMatches(r){
+  if(showVisitedOnly)return getVisitedRoomIds().includes(String(r.id));
   if(currentUser && String(r.ownerId)===String(currentUser.id))return true;
   if(activeCountry==='All')return true;
   return String(r.country||'').toLowerCase()===activeCountry.toLowerCase();
@@ -541,7 +563,7 @@ if (!r.dp) {
     ribbon.textContent=i===0?'🔥 HOTTEST ROOM TOP 1':'✨ HOTTEST ROOM TOP 2';
 
     const name=document.createElement('b');
-    name.textContent=(isMyRoom?'⭐ MY PERMANENT ROOM · ':'')+(r.name||'Huka Room');
+    name.textContent=((currentUser && String(r.ownerId)===String(currentUser.id))?'⭐ MY PERMANENT ROOM · ':'')+(r.name||'Huka Room');
 
     const owner=document.createElement('small');
     owner.textContent='👑 '+(r.owner||'Room Host');
@@ -614,7 +636,14 @@ if (!r.dp) {
 }
 
 function joinRoom(id){
-  if(id)location.href='room.html?room='+encodeURIComponent(id);
+  if(!id)return;
+  if(currentUser){
+    const visited=getVisitedRoomIds();
+    const roomId=String(id);
+    if(!visited.includes(roomId))visited.push(roomId);
+    localStorage.setItem('hukaVisitedRooms_'+currentUser.id,JSON.stringify(visited));
+  }
+  location.href='room.html?room='+encodeURIComponent(id);
 }
 
 function createRoom(){
