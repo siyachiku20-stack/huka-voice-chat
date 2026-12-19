@@ -2906,36 +2906,30 @@ let hukaLastBikeEntryAt = 0;
 let hukaSvipEntryShownForRoom = false;
 let hukaBikeSoundEnabled = localStorage.getItem("hukaBikeEntrySound") !== "off";
 let hukaBikeAudioUnlocked = false;
-let hukaPendingEntrySound = "";
+const hukaActiveEntryVideos = new Set();
 
-// Browsers require a user gesture before a page may play audible media.
-// If an entry arrives first, keep its sound queued until the user's first room tap.
+// Browsers block audible autoplay until that viewer interacts with the room.
+// Keep the entry animation running muted, then enable its own audio on the first tap.
 document.addEventListener("pointerdown", () => {
   if (!hukaBikeSoundEnabled) return;
   hukaBikeAudioUnlocked = true;
-  if (hukaPendingEntrySound) {
-    const pending = hukaPendingEntrySound;
-    hukaPendingEntrySound = "";
-    const audio = new Audio(pending);
-    audio.volume = 1;
-    audio.play().catch(error => {
-      console.warn("SVIP entry sound playback failed:", error);
+  hukaActiveEntryVideos.forEach(video => {
+    video.muted = false;
+    video.volume = 1;
+    video.play().catch(error => {
+      console.warn("SVIP entry audio is still blocked:", error);
     });
-  }
+  });
 }, { capture: true });
 
-function playHukaSvipEntrySound(src) {
-  if (!hukaBikeSoundEnabled) return;
-  if (!hukaBikeAudioUnlocked) {
-    hukaPendingEntrySound = src;
+function playHukaSvipEntrySound(video) {
+  if (!hukaBikeSoundEnabled) {
+    video.muted = true;
     return;
   }
-  const audio = new Audio(src);
-  audio.volume = 1;
-  audio.play().catch(error => {
-    hukaPendingEntrySound = src;
-    console.warn("SVIP entry sound playback failed:", error);
-  });
+  video.muted = !hukaBikeAudioUnlocked;
+  video.volume = 1;
+  hukaActiveEntryVideos.add(video);
 }
 
 function showHukaSvipBikeEntry(member) {
@@ -2967,13 +2961,14 @@ function showHukaSvipBikeEntry(member) {
   video.preload = "auto";
   video.muted = true;
   video.setAttribute("muted", "");
-  playHukaSvipEntrySound(entryVideo);
+  playHukaSvipEntrySound(video);
   video.addEventListener("ended", release, { once: true });
   video.addEventListener("error", release, { once: true });
   overlay.appendChild(video);
   document.body.appendChild(overlay);
   function release() {
     overlay.remove();
+    hukaActiveEntryVideos.delete(video);
     hukaBikeEntryBusy = false;
   }
   video.play().catch(() => {
