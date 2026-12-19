@@ -3012,7 +3012,7 @@ function showHukaSvipBikeEntry(member) {
   video.autoplay = true;
   video.playsInline = true;
   video.preload = "auto";
-  video.muted = level === 5 ? !hukaBikeAudioUnlocked : true;
+  video.muted = level === 5 || level === 6 ? !hukaBikeAudioUnlocked : true;
   if (video.muted) video.setAttribute("muted", "");
   else video.removeAttribute("muted");
   playHukaSvipEntryVideoAudio(video);
@@ -3029,7 +3029,8 @@ function showHukaSvipBikeEntry(member) {
     video.muted = true;
     video.play().catch(release);
   });
-  window.setTimeout(release, 9000);
+  // SVIP 6 is a 10-second clip; leave a small buffer so it can finish.
+  window.setTimeout(release, level === 6 ? 12000 : 9000);
 }
 
 socket.on("svip-entry", member => {
