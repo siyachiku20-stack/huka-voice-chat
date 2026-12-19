@@ -2979,7 +2979,7 @@ function playHukaSvipEntryVideoAudio(video) {
 function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
   const until = Number(member?.svipUntil || 0);
-  if (![1, 2, 3, 4].includes(level) || until <= Date.now()) return;
+  if (![1, 2, 3, 4, 5].includes(level) || until <= Date.now()) return;
   if (hukaSvipEntryShownForRoom) return;
   if (hukaBikeEntryBusy || Date.now() - hukaLastBikeEntryAt < 9000) return;
   hukaSvipEntryShownForRoom = true;
@@ -2990,13 +2990,15 @@ function showHukaSvipBikeEntry(member) {
       ? "/assets/1000003025-transparent.webm"
       : level === 3
         ? "/assets/1000003029-transparent.webm"
-        : "/assets/1000003031.webm";
+        : level === 4
+          ? "/assets/1000003031.webm"
+          : "/assets/1000003035.webm";
 
   hukaLastBikeEntryAt = Date.now();
   hukaBikeEntryBusy = true;
   const overlay = document.createElement("div");
   overlay.className = "huka-svip-bike-entry";
-  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : level === 3 ? "helicopter" : "SVIP 4 vehicle"} entry`);
+  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : level === 3 ? "helicopter" : level === 4 ? "private jet" : "royal horse"} entry`);
   const video = document.createElement("video");
   video.className = `huka-svip-bike-video huka-svip-bike-video--svip-${level}`;
   video.src = entryVideo;
