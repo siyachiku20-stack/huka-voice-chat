@@ -65,7 +65,7 @@ body{margin:0;background:#f3f5fb;color:var(--ink);font-family:Arial,sans-serif;p
 .feature-info small{font-size:11px;color:#9aa3b3;display:block;margin-top:9px}
 .room-count{font-size:11px;color:#477ce4;white-space:nowrap}
 .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.room-card{background:linear-gradient(145deg,#fff,#fff9e9);border:2px solid #e9bd59;border-radius:17px;padding:10px;box-shadow:0 4px 12px #d9a83b25;min-width:0;overflow:hidden}
+.room-card{background:linear-gradient(145deg,#fff,#fff9e9);border:2px solid #e9bd59;border-radius:17px;padding:10px;box-shadow:0 4px 12px #d9a83b25;min-width:0;overflow:hidden}.room-card.huka-my-room{border-color:#ec4eaa;background:linear-gradient(145deg,#fff,#fff0fa);box-shadow:0 5px 16px #ec4eaa2b}.room-card.huka-my-room .room-name{color:#9c2872}
 .room-art{height:110px;width:100%;object-fit:cover;border:2px solid #f1cf7b;border-radius:13px;background:linear-gradient(135deg,#273d8e,#a84aab);display:grid;place-items:center;font-size:35px;margin-bottom:9px}
 .room-name{font-size:14px;font-weight:800;color:#49351b;overflow-wrap:anywhere;margin-top:3px}
 .room-meta{font-size:11px;color:#8b6b31;margin-top:7px;font-weight:600;line-height:1.5}
@@ -497,12 +497,19 @@ function filterCountry(c,btn){
 }
 
 function roomMatches(r){
+  if(currentUser && String(r.ownerId)===String(currentUser.id))return true;
   if(activeCountry==='All')return true;
   return String(r.country||'').toLowerCase()===activeCountry.toLowerCase();
 }
 
 function renderRooms(){
-  const rooms=allRooms.filter(roomMatches).sort((a,b)=>(b.members||0)-(a.members||0));
+  const rooms=allRooms.filter(roomMatches).sort((a,b)=>{
+    const aMine=currentUser && String(a.ownerId)===String(currentUser.id);
+    const bMine=currentUser && String(b.ownerId)===String(currentUser.id);
+    if(aMine&&!bMine)return -1;
+    if(bMine&&!aMine)return 1;
+    return (b.members||0)-(a.members||0);
+  });
   $('roomCount').textContent=rooms.length+' rooms';
 
   const featured=$('featuredRooms');
@@ -534,7 +541,7 @@ if (!r.dp) {
     ribbon.textContent=i===0?'🔥 HOTTEST ROOM TOP 1':'✨ HOTTEST ROOM TOP 2';
 
     const name=document.createElement('b');
-    name.textContent=r.name||'Huka Room';
+    name.textContent=(isMyRoom?'⭐ MY PERMANENT ROOM · ':'')+(r.name||'Huka Room');
 
     const owner=document.createElement('small');
     owner.textContent='👑 '+(r.owner||'Room Host');
@@ -563,7 +570,8 @@ if (!r.dp) {
 
   rooms.forEach((r,i)=>{
     const card=document.createElement('article');
-    card.className='room-card';
+    const isMyRoom=!!(currentUser && String(r.ownerId)===String(currentUser.id));
+    card.className='room-card'+(isMyRoom?' huka-my-room':'');
 
 const art=document.createElement('img');
 art.className='room-art';
@@ -626,7 +634,13 @@ function createRoom(){
     seats:Number($('seatCount').value)
   },res=>{
     if(!res||!res.ok){
-      toast(res?.error||'Could not create room.');
+      if(res?.code==='ROOM_ALREADY_EXISTS' && res.room?.id){
+        toast('Your permanent room is already created. Opening it...');
+        loadRooms();
+        location.href='room.html?room='+encodeURIComponent(res.room.id);
+        return;
+      }
+      toast(res?.message||res?.error||'Could not create room.');
       return;
     }
     location.href='room.html?room='+encodeURIComponent(res.id);
