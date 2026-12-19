@@ -2916,10 +2916,23 @@ function addHukaBikeSoundToggle() {
     button.setAttribute("aria-pressed", String(hukaBikeSoundEnabled));
   };
   updateLabel();
-  button.addEventListener("click", () => {
+  button.addEventListener("click", async () => {
     hukaBikeSoundEnabled = !hukaBikeSoundEnabled;
     localStorage.setItem("hukaBikeEntrySound", hukaBikeSoundEnabled ? "on" : "off");
     updateLabel();
+    if (hukaBikeSoundEnabled) {
+      try {
+        const unlock = new Audio("/assets/1000003020-transparent.webm");
+        unlock.volume = 0.01;
+        await unlock.play();
+        unlock.pause();
+        unlock.currentTime = 0;
+        window.hukaBikeAudioUnlocked = true;
+      } catch (error) {
+        window.hukaBikeAudioUnlocked = false;
+        console.warn("Bike sound permission could not be enabled:", error);
+      }
+    }
   });
   document.body.appendChild(button);
 }
@@ -2946,9 +2959,17 @@ function showHukaSvipBikeEntry(member) {
   video.autoplay = true;
   video.playsInline = true;
   video.preload = "auto";
-  video.muted = !hukaBikeSoundEnabled;
-  if (video.muted) video.setAttribute("muted", "");
-  else video.removeAttribute("muted");
+  // Keep the visual clip muted; play its audio track separately for reliable room-entry sound.
+  video.muted = true;
+  video.setAttribute("muted", "");
+  if (hukaBikeSoundEnabled && window.hukaBikeAudioUnlocked) {
+    const bikeAudio = new Audio("/assets/1000003020-transparent.webm");
+    bikeAudio.volume = 1;
+    bikeAudio.currentTime = 0;
+    bikeAudio.play().catch(error => {
+      console.warn("Bike entry audio playback failed:", error);
+    });
+  }
   video.addEventListener("ended", release, { once: true });
   video.addEventListener("error", release, { once: true });
   overlay.appendChild(video);
