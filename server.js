@@ -1683,6 +1683,21 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   saveDB();
   res.json({ ok: true, message: "Backup restored. Database save has been started.", restoredAt: Date.now(), users: Object.keys(db.profiles).length, rooms: Object.keys(db.rooms).length });
 });
+app.get("/api/owner/complaints", requireHukaOwner, (req,res)=>{
+ const search=String(req.query.search||"").trim().toLowerCase().slice(0,80);
+ const tickets=Object.values(db.supportTickets||{}).map(t=>({kind:"ticket",id:String(t.id),userId:String(t.userId||""),userName:String(t.userName||"Huka User"),subject:String(t.subject||"Support request"),message:String(t.message||""),status:String(t.status||"pending"),createdAt:Number(t.createdAt)||0,replies:Array.isArray(t.replies)?t.replies:[]}));
+ const feedback=[];for(const [uid,p] of Object.entries(db.profiles||{})){if(uid==="100001")continue;(Array.isArray(p.feedback)?p.feedback:[]).forEach((v,i)=>feedback.push({kind:"feedback",id:"feedback:"+uid+":"+i,userId:uid,userName:String(p.name||"Huka User"),subject:"Profile feedback",message:String(v.message||""),status:String(v.status||"new"),createdAt:Number(v.date)||0}));}
+ const items=[...tickets,...feedback].filter(x=>!search||[x.id,x.userId,x.userName,x.subject,x.message,x.status].some(v=>String(v||"").toLowerCase().includes(search))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,250);
+ res.set("Cache-Control","no-store");res.json({ok:true,total:items.length,items});
+});
+app.post("/api/owner/complaints/update", requireHukaOwner, (req,res)=>{
+ const kind=String(req.body?.kind||""),id=String(req.body?.id||"").trim(),status=String(req.body?.status||"");
+ if(!["ticket","feedback"].includes(kind)||!id)return res.status(400).json({ok:false,message:"Invalid record."});
+ if(!["pending","in_progress","resolved","reviewed"].includes(status))return res.status(400).json({ok:false,message:"Invalid status."});
+ if(kind==="ticket"){const t=db.supportTickets?.[id];if(!t)return res.status(404).json({ok:false,message:"Ticket not found."});if(!["pending","in_progress","resolved"].includes(status))return res.status(400).json({ok:false,message:"Invalid ticket status."});const replyText=String(req.body?.reply||"").trim().slice(0,2000);if(req.body?.reply!==undefined&&!replyText)return res.status(400).json({ok:false,message:"Reply cannot be empty."});t.status=status;if(req.body?.reply!==undefined){t.replies||=[];t.replies.unshift({text:replyText,staffId:"100",staffName:"Huka Owner",createdAt:Date.now()});t.replies=t.replies.slice(0,30);}t.updatedAt=Date.now();t.history||=[];t.history.unshift({status,staffId:"100",createdAt:Date.now()});t.history=t.history.slice(0,50);recordOwnerActivity({type:"support",action:"ticket_update",profileId:String(t.userId||""),userName:String(t.userName||"Huka User"),details:"Updated support ticket "+id+" to "+status});}
+ else{const m=id.match(/^feedback:(\d+):(\d+)$/);if(!m)return res.status(400).json({ok:false,message:"Invalid feedback reference."});const p=db.profiles?.[m[1]],v=p?.feedback?.[Number(m[2])];if(!v)return res.status(404).json({ok:false,message:"Feedback not found; refresh."});v.status="reviewed";v.reviewedAt=Date.now();v.reviewedBy="owner";recordOwnerActivity({type:"feedback",action:"feedback_reviewed",profileId:m[1],userName:String(p.name||"Huka User"),details:"Reviewed profile feedback"});}
+ saveDB();res.json({ok:true,message:"Record updated."});
+});
 app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
