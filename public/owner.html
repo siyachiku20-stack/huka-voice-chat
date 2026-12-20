@@ -14,6 +14,15 @@
 
 
 <section class="panel" style="margin-top:14px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>📡 Live Activity Monitor</h2><button id="refreshLiveActivity" class="btn secondary" type="button">Refresh Live Data</button></div>
+ <p class="muted">Current online users, active rooms and latest login or gift activity. Refresh to fetch the latest server snapshot.</p>
+ <div id="liveActivitySummary" class="stats"><div class="stat">Online users<b>—</b></div><div class="stat">Active rooms<b>—</b></div><div class="stat">Recent activity<b>—</b></div></div>
+ <h3>Online Users</h3><div id="liveOnlineUsers" class="grid"><article class="module">Loading…</article></div>
+ <h3>Active Rooms</h3><div id="liveActiveRooms" class="grid"><article class="module">Loading…</article></div>
+ <h3>Recent Login & Gift Activity</h3><div id="liveRecentActivity" class="grid"><article class="module">Loading…</article></div>
+ <p class="muted" id="liveActivityUpdated"></p><div class="error" id="liveActivityMessage"></div>
+</section>
+<section class="panel" style="margin-top:14px">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>App Health Dashboard</h2><button id="refreshOwnerHealth" class="btn secondary" type="button">Refresh Status</button></div>
  <p class="muted">Live server, database connection, version and data-save status.</p>
  <div id="ownerHealthStats" class="grid"><article class="module">Loading app health…</article></div>
@@ -109,7 +118,20 @@ async function loadAppHealth(){
 }
 document.getElementById("refreshOwnerHealth").addEventListener("click",loadAppHealth);
 
-async function loadDashboard(){await loadAppHealth();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadLiveActivity(){
+ const message=document.getElementById("liveActivityMessage"),users=document.getElementById("liveOnlineUsers"),roomsList=document.getElementById("liveActiveRooms"),activity=document.getElementById("liveRecentActivity");
+ message.textContent="";users.innerHTML="<article class=module>Loading…</article>";roomsList.innerHTML="<article class=module>Loading…</article>";activity.innerHTML="<article class=module>Loading…</article>";
+ try{
+  const r=await fetch("/api/owner/live-activity",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load live activity");
+  document.getElementById("liveActivitySummary").innerHTML=[["Online users",d.totals.onlineUsers],["Active rooms",d.totals.activeRooms],["Recent activity",d.totals.recentActivity]].map(([label,value])=>'<div class="stat">'+label+'<b>'+Number(value||0).toLocaleString("en-IN")+'</b></div>').join("");
+  users.innerHTML=d.onlineUsers.length?d.onlineUsers.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">Huka ID: '+escapeHtml(x.profileId)+' · Level '+Number(x.level||1)+'</div><div class="muted">'+(x.roomId?'Room: '+escapeHtml(x.roomName||x.roomId)+' ('+escapeHtml(x.roomId)+')':'Not currently in a room')+'</div><div class="muted">Connected: '+(x.connectedAt?escapeHtml(new Date(x.connectedAt).toLocaleString("en-IN")):'—')+'</div></article>').join(""):'<p class="muted">No users online right now.</p>';
+  roomsList.innerHTML=d.activeRooms.length?d.activeRooms.map(x=>'<article class="module"><b>'+escapeHtml(x.roomName)+'</b><div class="muted">Room ID: '+escapeHtml(x.roomId)+' · Members: '+Number(x.members||0)+'</div><div class="muted">Owner: '+escapeHtml(x.ownerName||"Not available")+'</div></article>').join(""):'<p class="muted">No active rooms right now.</p>';
+  activity.innerHTML=d.recentActivity.length?d.recentActivity.map(x=>'<article class="module"><b>'+(x.kind==="gift"?'🎁 ':'🔐 ')+escapeHtml(x.title)+'</b><div class="muted">'+escapeHtml(x.details)+'</div><div class="muted">'+(x.at?escapeHtml(new Date(x.at).toLocaleString("en-IN")):'—')+'</div></article>').join(""):'<p class="muted">No recent activity recorded.</p>';
+  document.getElementById("liveActivityUpdated").textContent="Updated: "+new Date(d.generatedAt).toLocaleString("en-IN");
+ }catch(e){message.textContent=e.message;users.innerHTML="";roomsList.innerHTML="";activity.innerHTML="";}
+}
+document.getElementById("refreshLiveActivity").addEventListener("click",loadLiveActivity);
+async function loadDashboard(){await loadLiveActivity();await loadAppHealth();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
 
 
 async function loadDataProtection(){
