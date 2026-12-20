@@ -131,6 +131,8 @@ let db = {
   staffRoles: {},
   giftOverrides: {},
   giftTransactions: [],
+  coinSellers: {},
+  coinSales: [],
   googleAccounts: {},
   rooms: {},
   inbox: {},
@@ -157,6 +159,8 @@ try {
       ...saved,
       profiles: saved.profiles || {},
       giftTransactions: Array.isArray(saved.giftTransactions) ? saved.giftTransactions : [],
+      coinSellers: saved.coinSellers || {},
+      coinSales: Array.isArray(saved.coinSales) ? saved.coinSales : [],
       rooms: saved.rooms || {}, 
       inbox: saved.inbox || {},
       blockedUsers: saved.blockedUsers || {},
@@ -193,7 +197,9 @@ const FIRESTORE_MAPS = [
   "googleAccounts",
   "adminCoinGrants",
   "giftOverrides",
-  "giftTransactions"
+  "giftTransactions",
+  "coinSellers",
+  "coinSales"
 ];
 
 const FIRESTORE_ROOT = "huka_voice_chat";
@@ -274,7 +280,9 @@ async function loadFirestoreDB() {
       cdKeys: remote.cdKeys || db.cdKeys,
       googleAccounts: remote.googleAccounts || {},
       adminCoinGrants: remote.adminCoinGrants || {},
-      giftTransactions: Array.isArray(remote.giftTransactions) ? remote.giftTransactions : []
+      giftTransactions: Array.isArray(remote.giftTransactions) ? remote.giftTransactions : [],
+      coinSellers: remote.coinSellers || {},
+      coinSales: Array.isArray(remote.coinSales) ? remote.coinSales : []
     };
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
@@ -1849,6 +1857,51 @@ app.post("/api/owner/complaints/update", requireHukaOwner, (req,res)=>{
  else{const m=id.match(/^feedback:(\d+):(\d+)$/);if(!m)return res.status(400).json({ok:false,message:"Invalid feedback reference."});const p=db.profiles?.[m[1]],v=p?.feedback?.[Number(m[2])];if(!v)return res.status(404).json({ok:false,message:"Feedback not found; refresh."});v.status="reviewed";v.reviewedAt=Date.now();v.reviewedBy="owner";recordOwnerActivity({type:"feedback",action:"feedback_reviewed",profileId:m[1],userName:String(p.name||"Huka User"),details:"Reviewed profile feedback"});}
  saveDB();res.json({ok:true,message:"Record updated."});
 });
+
+/* OWNER-ONLY COIN SELLER MANAGEMENT */
+app.get("/api/owner/coin-sellers", requireHukaOwner, (req, res) => {
+  const sellers = Object.values(db.coinSellers || {}).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+  const sales = Array.isArray(db.coinSales) ? db.coinSales : [];
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,sellers:sellers.map(x=>({...x,profileId:String(x.profileId),stock:Math.max(0,Number(x.stock)||0),commissionRate:Math.max(0,Number(x.commissionRate)||0)})),recentSales:sales.slice(-100).reverse(),totalSales:sales.length});
+});
+app.post("/api/owner/coin-sellers/assign", requireHukaOwner, (req,res) => {
+  const profileId=String(req.body?.profileId||"").trim(), stock=Number(req.body?.stock||0), commissionRate=Number(req.body?.commissionRate||0);
+  if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100001") return res.status(400).json({ok:false,message:"Enter a valid non-Owner Huka ID."});
+  if(!db.profiles?.[profileId]) return res.status(404).json({ok:false,message:"Huka user not found."});
+  if(!Number.isSafeInteger(stock)||stock<0) return res.status(400).json({ok:false,message:"Enter a valid whole-number coin stock."});
+  if(!Number.isFinite(commissionRate)||commissionRate<0||commissionRate>50) return res.status(400).json({ok:false,message:"Commission must be between 0 and 50 percent."});
+  db.coinSellers ||= {}; const existing=db.coinSellers[profileId];
+  db.coinSellers[profileId]={profileId,name:String(db.profiles[profileId].name||"Huka User"),active:true,stock:Math.max(0,Number(existing?.stock)||0)+stock,commissionRate,createdAt:Number(existing?.createdAt)||Date.now(),updatedAt:Date.now()};
+  recordOwnerActivity({type:"coin_seller",action:existing?"seller_stock_added":"seller_assigned",profileId,userName:String(db.profiles[profileId].name||"Huka User"),amount:stock,details:"Assigned/added "+stock+" Coins of seller inventory; commission "+commissionRate+"%"});
+  saveDB();res.json({ok:true,message:existing?"Seller stock updated.":"Coin Seller assigned successfully.",seller:db.coinSellers[profileId]});
+});
+app.post("/api/owner/coin-sellers/sale", requireHukaOwner, (req,res) => {
+  const sellerId=String(req.body?.sellerId||"").trim(), buyerId=String(req.body?.buyerId||"").trim(), amount=Number(req.body?.amount), reference=String(req.body?.reference||"").trim().slice(0,100);
+  if(!/^\d{1,20}$/.test(sellerId)||!/^\d{1,20}$/.test(buyerId)||sellerId===buyerId) return res.status(400).json({ok:false,message:"Enter valid, different Seller and Buyer Huka IDs."});
+  if(!Number.isSafeInteger(amount)||amount<1) return res.status(400).json({ok:false,message:"Enter a positive whole-number coin amount."});
+  const seller=db.coinSellers?.[sellerId], buyer=db.profiles?.[buyerId];
+  if(!seller||seller.active!==true) return res.status(404).json({ok:false,message:"Active Coin Seller not found."});
+  if(!buyer) return res.status(404).json({ok:false,message:"Buyer Huka ID not found."});
+  if(Number(seller.stock)<amount) return res.status(400).json({ok:false,message:"Seller does not have enough coin stock."});
+  const oldCoins=Math.max(0,Math.floor(Number(buyer.coins)||0)), newCoins=oldCoins+amount;
+  if(!Number.isSafeInteger(newCoins)) return res.status(400).json({ok:false,message:"Buyer coin balance would exceed the safe limit."});
+  const commissionCoins=Math.floor(amount*(Number(seller.commissionRate)||0)/100);
+  const sale={id:"coin_sale_"+Date.now()+"_"+crypto.randomBytes(5).toString("hex"),sellerId,buyerId,amount,commissionRate:Number(seller.commissionRate)||0,commissionCoins,reference,at:Date.now(),status:"completed"};
+  seller.stock=Number(seller.stock)-amount;seller.updatedAt=Date.now();buyer.coins=newCoins;buyer.walletHistory||=[];
+  buyer.walletHistory.unshift({id:sale.id,type:"coin_seller_purchase",amount,note:"Coins supplied by Huka Coin Seller "+sellerId,oldBalance:oldCoins,newBalance:newCoins,date:sale.at});buyer.walletHistory=buyer.walletHistory.slice(0,100);
+  db.coinSales||=[];db.coinSales.unshift(sale);db.coinSales=db.coinSales.slice(0,10000);
+  recordOwnerActivity({type:"coin_seller",action:"seller_sale_completed",profileId:buyerId,userName:String(buyer.name||"Huka User"),amount,details:"Seller "+sellerId+" sold "+amount+" Coins; commission accrued "+commissionCoins+" Coins"});
+  saveDB();res.json({ok:true,message:"Sale recorded; buyer Coins credited and seller stock reduced.",sale,buyerBalance:newCoins});
+});
+app.post("/api/owner/coin-sellers/remove", requireHukaOwner, (req,res) => {
+  const profileId=String(req.body?.profileId||"").trim(), seller=db.coinSellers?.[profileId];
+  if(!seller) return res.status(404).json({ok:false,message:"Coin Seller not found."});
+  seller.active=false;seller.updatedAt=Date.now();
+  recordOwnerActivity({type:"coin_seller",action:"seller_deactivated",profileId,userName:String(seller.name||"Huka User"),details:"Coin Seller access deactivated; remaining stock "+Number(seller.stock||0)});
+  saveDB();res.json({ok:true,message:"Coin Seller deactivated. Remaining stock retained in the record."});
+});
+
 app.get("/api/owner/gift-transactions", requireHukaOwner, (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 80);
   const type = String(req.query.type || "all");
