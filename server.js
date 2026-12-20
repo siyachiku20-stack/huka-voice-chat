@@ -436,7 +436,8 @@ app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
       role: item.role,
       roleName: HUKA_STAFF_ROLES.find(role => role.id === item.role)?.name || item.role,
       assignedAt: item.assignedAt || 0,
-      active: item.active !== false
+      active: item.active !== false,
+      googleLinked: Boolean(db.profiles?.[profileId]?.googleUid)
     }))
   });
 });
