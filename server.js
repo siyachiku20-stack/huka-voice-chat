@@ -201,6 +201,8 @@ let firestore = null;
 let firestoreSaveTimer = null;
 let firestoreSaveQueue = Promise.resolve();
 let firestoreCache = new Map();
+let lastLocalDatabaseSave = { at: 0, ok: null, error: "" };
+let lastFirestoreDatabaseSave = { at: 0, ok: null, error: "" };
 
 if (firebaseReady) {
   try {
@@ -335,6 +337,7 @@ async function persistFirestoreSnapshot(snapshot) {
   }
 
   await rootRef.set({ initialized: true, updatedAt: Date.now() }, { merge: true });
+  lastFirestoreDatabaseSave = { at: Date.now(), ok: true, error: "" };
   console.log("Firestore database saved");
 }
 
@@ -364,7 +367,9 @@ function saveDB() {
     const temp = DB_FILE + ".tmp";
     fs.writeFileSync(temp, JSON.stringify(db, null, 2));
     fs.renameSync(temp, DB_FILE);
+    lastLocalDatabaseSave = { at: Date.now(), ok: true, error: "" };
   } catch (error) {
+    lastLocalDatabaseSave = { at: Date.now(), ok: false, error: String(error.message || "Local save failed").slice(0, 180) };
     console.error("Local database save error:", error.message);
   }
 
@@ -375,6 +380,7 @@ function saveDB() {
       firestoreSaveQueue = firestoreSaveQueue
         .then(() => persistFirestoreSnapshot(snapshot))
         .catch(error => {
+          lastFirestoreDatabaseSave = { at: Date.now(), ok: false, error: String(error.message || "Firestore save failed").slice(0, 180) };
           console.error("Firestore database save error:", error.message);
         });
     }, 500);
@@ -1827,6 +1833,30 @@ app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
   });
 });
 
+app.get("/api/owner/health", requireHukaOwner, async (req, res) => {
+  const now = Date.now();
+  let firestoreConnected = false;
+  let firestoreError = "";
+  let firestoreLatencyMs = null;
+  if (firestore) {
+    const startedAt = Date.now();
+    try {
+      await Promise.race([firestore.collection(FIRESTORE_ROOT).doc("state").get(), new Promise((_, reject) => setTimeout(() => reject(new Error("Database check timed out")), 3000))]);
+      firestoreConnected = true;
+      firestoreLatencyMs = Date.now() - startedAt;
+    } catch (error) { firestoreError = String(error.message || "Firestore connection failed").slice(0, 180); }
+  } else { firestoreError = "Firebase/Firestore is not configured on this server."; }
+  const localDatabaseAvailable = fs.existsSync(DB_FILE) || lastLocalDatabaseSave.ok === true;
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, generatedAt: now,
+    server: { status: "running", uptimeSeconds: Math.floor(process.uptime()), appVersion: String(require("./package.json").version || "1.0.0") },
+    database: {
+      local: { status: localDatabaseAvailable ? "available" : "not_saved_yet", lastSaveAt: lastLocalDatabaseSave.at || null, lastSaveOk: lastLocalDatabaseSave.ok, lastSaveError: lastLocalDatabaseSave.error },
+      firestore: { status: firestoreConnected ? "connected" : (firestore ? "disconnected" : "not_configured"), latencyMs: firestoreLatencyMs, lastSaveAt: lastFirestoreDatabaseSave.at || null, lastSaveOk: lastFirestoreDatabaseSave.ok, lastSaveError: lastFirestoreDatabaseSave.error, connectionError: firestoreError }
+    },
+    counts: { totalUsers: Object.keys(db.profiles || {}).filter(id => String(id) !== "100001").length, onlineUsers: online.size }
+  });
+});
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
   const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001");
   const allProfiles = Object.values(db.profiles || {});
