@@ -564,6 +564,66 @@ app.get("/staff", (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "staff.html"));
 });
 
+
+app.get("/api/staff/reports", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("reports", req, res, next), (req, res) => {
+  const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001");
+  const allProfiles = Object.values(db.profiles || {});
+  const allRooms = new Set([...Object.keys(db.rooms || {}), ...rooms.keys()]);
+  const tickets = Object.values(db.supportTickets || {});
+  const events = Object.values(db.events || {});
+  const now = Date.now();
+  const recent = timestamp => Number(timestamp || 0) >= now - 7 * 24 * 60 * 60 * 1000;
+  let totalCoins = 0, totalGifts = 0, activeSvip = 0, walletActions = 0, walletAdded = 0, walletDeducted = 0;
+  let staffActions = 0, staffWalletActions = 0, staffSvipActions = 0, staffFamilyActions = 0, staffEventActions = 0, staffSupportActions = 0;
+  for (const profile of allProfiles) {
+    totalCoins += Math.max(0, Number(profile.coins) || 0);
+    totalGifts += Math.max(0, Number(profile.totalGifts) || 0);
+    if (Number(profile.svipUntil) > now && Number(profile.svipLevel) > 0) activeSvip++;
+    for (const item of profile.walletHistory || []) {
+      walletActions++;
+      const amount = Number(item.amount) || 0;
+      if (amount > 0) walletAdded += amount;
+      if (amount < 0) walletDeducted += Math.abs(amount);
+      if (item.staffId) { staffActions++; staffWalletActions++; }
+    }
+    for (const item of profile.svipHistory || []) if (item.staffId) { staffActions++; staffSvipActions++; }
+  }
+  for (const family of Object.values(db.families || {})) {
+    for (const item of family.managementHistory || []) if (item.staffId) { staffActions++; staffFamilyActions++; }
+  }
+  for (const event of events) {
+    for (const item of event.history || []) if (item.staffId) { staffActions++; staffEventActions++; }
+  }
+  for (const ticket of tickets) {
+    for (const item of ticket.history || []) if (item.staffId) { staffActions++; staffSupportActions++; }
+    for (const item of ticket.replies || []) if (item.staffId) { staffActions++; staffSupportActions++; }
+  }
+  const ticketCounts = {pending:0,in_progress:0,resolved:0};
+  for (const ticket of tickets) if (Object.prototype.hasOwnProperty.call(ticketCounts,ticket.status)) ticketCounts[ticket.status]++;
+  const roles = Object.values(db.staffRoles || {});
+  const roleCounts = {};
+  for (const value of roles) {
+    const role = typeof value === "string" ? value : value?.role;
+    if (role) roleCounts[role] = (roleCounts[role] || 0) + 1;
+  }
+  const report = {
+    generatedAt: now,
+    users: {total:profiles.length, blocked:Object.keys(db.blockedUsers || {}).filter(id=>String(id)!=="100001").length},
+    rooms: {total:allRooms.size, online:[...rooms.values()].filter(room=>room.members?.size>0).length},
+    wallet: {totalCoins, walletActions, coinsAdded:walletAdded, coinsDeducted:walletDeducted},
+    gifts: {totalSent:totalGifts, catalogueEnabled:getEffectiveGifts().length},
+    svip: {active:activeSvip},
+    events: {total:events.length, enabled:events.filter(event=>event.enabled===true).length},
+    support: {total:tickets.length,...ticketCounts},
+    staff: {assigned:Object.keys(db.staffRoles || {}).length, roles:roleCounts, auditedActions:staffActions,
+      walletActions:staffWalletActions, svipActions:staffSvipActions, familyActions:staffFamilyActions,
+      eventActions:staffEventActions, supportActions:staffSupportActions}
+  };
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,report});
+});
+
 app.get("/api/staff/me", requireHukaStaff, (req, res) => {
   const profile = db.profiles?.[req.hukaStaff.profileId];
   const role = HUKA_STAFF_ROLES.find(item => item.id === req.hukaStaff.role);
