@@ -121,6 +121,7 @@ let db = {
   nextRoomId: 100001,
   profiles: {},
   staffRoles: {},
+  giftOverrides: {},
   googleAccounts: {},
   rooms: {},
   inbox: {},
@@ -162,7 +163,8 @@ const FIRESTORE_MAPS = [
   "cpRequests",
   "cdKeys",
   "googleAccounts",
-  "adminCoinGrants"
+  "adminCoinGrants",
+  "giftOverrides"
 ];
 
 const FIRESTORE_ROOT = "huka_voice_chat";
