@@ -3265,6 +3265,17 @@ async function openSVIP() {
 }
 
 async function buySVIP(planId) {
+  const plans = currentSVIPData?.plans || [];
+  const plan = plans.find(item => String(item.id) === String(planId));
+  if (plan) {
+    const price = formatSVIPCoins(plan.price);
+    const coins = formatSVIPCoins(currentSVIPData?.coins);
+    const confirmed = window.confirm(
+      `Buy SVIP ${plan.level} for ${price} Coins? Your current balance is ${coins} Coins. Membership lasts 30 days.`
+    );
+    if (!confirmed) return;
+  }
+
   const result = await emitRequest("buy-svip", {
     userId: getUserId(),
     planId: planId
@@ -3272,12 +3283,13 @@ async function buySVIP(planId) {
 
   if (isSuccess(result)) {
     showToast(result.message || "SVIP purchase successful!");
-
+    if (typeof result.coins === "number" && currentSVIPData) {
+      currentSVIPData.coins = result.coins;
+    }
     if (result.profile) {
       profile = result.profile;
       renderProfile();
     }
-
     await openSVIP();
   } else {
     showToast(result?.message || "SVIP purchase nahi hua.");
