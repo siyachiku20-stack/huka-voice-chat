@@ -808,7 +808,7 @@ name.textContent =
 const userIdText = document.createElement("span");
 
 userIdText.className = "member-id";
-userIdText.textContent = `ID: ${member.id}`;
+userIdText.textContent = `ID: ${member.displayId || (String(member.id) === "100001" ? "100" : member.id)}`;
 
 if (activeSVIP) {
   userIdText.classList.add(`svip-id-${svipLevel}`);
