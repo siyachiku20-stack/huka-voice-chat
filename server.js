@@ -3687,125 +3687,43 @@ io.on("connection", socket => {
      REGISTER
   ======================================= */
 
-  socket.on("register", (data, callback) => {
-    const name = clean(data?.name, 20) || "Huka User";
-
-    const requestedId = clean(
-      data?.userId || data?.profileId,
-      20
-    );
-
-    let id = requestedId;
-    let profile = db.profiles[id];
-    let isNewUser = false;
-
-    if (!profile) {
-      id = allocateSequentialId("profiles", "nextUserId");
-      isNewUser = true;
-
-      profile = {
-        id,
-        name,
-        avatar: "/assets/huka-default-dp.svg",
-        bio: "",
-        country: "",
-        gender: "",
-        coins: WELCOME_REWARD_COINS,
-        diamonds: 0,
-        level: 1,
-        totalGifts: 0,
-        totalExperience: 0,
-        claimedLevelRewards: [],
-        levelRewardItems: [], 
-        walletHistory: [],
-        svipUntil: 0,
-        medals: [],
-        familyId: "",
-        redeemedKeys: [],
-        feedback: [],
-        frame: "frame_free",
-        ownedFrames: ["frame_free"],
-        bagItems: [],
-        equippedCosmetics: {
-        vehicle: "",
-        chatBubble: "",
-        profileCard: "",
-        rgbName: "",
-        entryEffect: "",
-        micEffect: "",
-        nameDecoration: "",
-        specialEffect: ""
-      },
-        following: [],
-        taskProgress: {},
-        claimedTasks: [],
-        dailyRewardDate: "",
-        createdAt: Date.now()
-      };
-
-      db.profiles[id] = profile;
-    } else {
-      profile.name = name;
-      profile.coins = Number(profile.coins) || 0;
-      profile.diamonds = Number(profile.diamonds) || 0;
-      profile.ownedFrames ||= ["frame_free"];
-      profile.bagItems ||= [];
-
-      profile.equippedCosmetics ||= {
-        vehicle: "",
-        chatBubble: "",
-        profileCard: "",
-        rgbName: "",
-        entryEffect: "",
-        micEffect: "",
-        nameDecoration: "",
-        specialEffect: ""
-      };
-      profile.following ||= [];
-      profile.taskProgress ||= {};
-      profile.claimedTasks ||= [];
-      profile.dailyRewardDate ||= "";
-      profile.totalExperience = Number(profile.totalExperience) || 0;
-      profile.claimedLevelRewards ||= [];
-      profile.levelRewardItems ||= [];
-      profile.walletHistory ||= [];
-      profile.svipUntil = Number(profile.svipUntil) || 0;
-      profile.medals ||= [];
-      profile.familyId ||= "";
-      profile.redeemedKeys ||= [];
-      profile.feedback ||= [];
+  socket.on("register", async (data, callback) => {
+    const requestedName=clean(data?.name,20)||"Huka User";
+    let decoded;
+    try{
+      if(!firebaseReady||!data?.idToken)return reply(callback,{ok:false,error:"Please login with Google first."});
+      decoded=await admin.auth().verifyIdToken(String(data.idToken));
+    }catch(error){return reply(callback,{ok:false,error:"Google session expired. Please login again."});}
+    const googleUid=String(decoded.uid||"");
+    db.googleAccounts||={};
+    let id=String(db.googleAccounts[googleUid]||"");
+    let profile=id?db.profiles[id]:null;
+    if(!profile){
+      const legacy=Object.entries(db.profiles||{}).find(([,p])=>String(p.googleUid||"")===googleUid);
+      if(legacy){id=String(legacy[0]);profile=legacy[1];}
     }
-
-    if (!profile.avatar || profile.avatar === "/assets/default-avatar.png") {
-      profile.avatar = "/assets/huka-default-dp.svg";
+    let isNewUser=false;
+    if(!profile){
+      id=allocateSequentialId("profiles","nextUserId");isNewUser=true;
+      profile={id,name:clean(decoded.name||requestedName,20)||requestedName,avatar:decoded.picture||"/assets/huka-default-dp.svg",bio:"",country:"",gender:"",coins:WELCOME_REWARD_COINS,diamonds:0,level:1,totalGifts:0,totalExperience:0,claimedLevelRewards:[],levelRewardItems:[],walletHistory:[],svipUntil:0,medals:[],familyId:"",redeemedKeys:[],feedback:[],frame:"frame_free",ownedFrames:["frame_free"],bagItems:[],equippedCosmetics:{vehicle:"",chatBubble:"",profileCard:"",rgbName:"",entryEffect:"",micEffect:"",nameDecoration:"",specialEffect:""},following:[],taskProgress:{},claimedTasks:[],dailyRewardDate:"",createdAt:Date.now(),googleUid,googleEmail:String(decoded.email||"").toLowerCase()};
+      db.profiles[id]=profile;
+    }else{
+      if(profile.googleUid&&String(profile.googleUid)!==googleUid)return reply(callback,{ok:false,error:"This Huka ID belongs to a different Google account."});
+      profile.googleUid=googleUid;profile.googleEmail=String(decoded.email||profile.googleEmail||"").toLowerCase();
+      if(!profile.name)profile.name=requestedName;
     }
-
-    socket.data.userId = id;
-
-    const user = {
-      id,
-      name: profile.name,
-      avatar: profile.avatar || "/assets/huka-default-dp.svg",
-      coins: Number(profile.coins) || 0,
-      diamonds: Number(profile.diamonds) || 0,
-      level: Number(profile.level) || 1,
-      frame: profile.frame || "frame_free"
-    };
-
-    profile.frame ||= "frame_free";
-    user.frame = profile.frame;
-     
-    online.set(socket.id, user);
-    saveDB();
-
-    reply(callback, {
-      ok: true,
-      isNewUser,
-      welcomeReward: isNewUser ? WELCOME_REWARD_COINS : 0,
-      user
-    });
-
-    io.emit("online-count", online.size);
+    db.googleAccounts[googleUid]=id;
+    profile.coins=Number(profile.coins)||0;profile.diamonds=Number(profile.diamonds)||0;
+    profile.ownedFrames||=["frame_free"];profile.bagItems||=[];
+    profile.equippedCosmetics||={vehicle:"",chatBubble:"",profileCard:"",rgbName:"",entryEffect:"",micEffect:"",nameDecoration:"",specialEffect:""};
+    profile.following||=[];profile.taskProgress||={};profile.claimedTasks||=[];profile.dailyRewardDate||="";
+    profile.totalExperience=Number(profile.totalExperience)||0;profile.claimedLevelRewards||=[];profile.levelRewardItems||=[];profile.walletHistory||=[];
+    profile.svipUntil=Number(profile.svipUntil)||0;profile.medals||=[];profile.familyId||="";profile.redeemedKeys||=[];profile.feedback||=[];
+    if(!profile.avatar||profile.avatar==="/assets/default-avatar.png")profile.avatar="/assets/huka-default-dp.svg";
+    socket.data.googleUid=googleUid;socket.data.userId=id;
+    const user={id,name:profile.name,avatar:profile.avatar||"/assets/huka-default-dp.svg",coins:Number(profile.coins)||0,diamonds:Number(profile.diamonds)||0,level:Number(profile.level)||1,frame:profile.frame||"frame_free"};
+    profile.frame||="frame_free";online.set(socket.id,user);saveDB();
+    reply(callback,{ok:true,isNewUser,welcomeReward:isNewUser?WELCOME_REWARD_COINS:0,user});io.emit("online-count",online.size);
   });
 
 // Direct client-side Google linking is disabled. Use Owner-verified account linking.
