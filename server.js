@@ -8689,17 +8689,15 @@ function getFamilyData(family) {
     ),
     memberCount: family.members.length,
     admins: family.admins,
-    createdAt: family.createdAt
+    createdAt: family.createdAt,
+    weeklyRanking: getFamilyWeeklyRanking(family),
+    weeklyHistory: family.weeklyHistory || []
   };
 }
 
 function familyBroadcast(family) {
   if (!family) return;
-
-  io.to("family_" + family.id).emit(
-    "family:updated",
-    getFamilyData(family)
-  );
+  io.to("family_" + family.id).emit("family:updated", getFamilyData(family));
 }
 
 /* =========================================
