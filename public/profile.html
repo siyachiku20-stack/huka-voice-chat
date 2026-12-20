@@ -2031,6 +2031,15 @@ button {
       onclick="sendFeedback()">📝 Submit Feedback</button>
 
     <button class="secondary" style="width:100%;margin-top:10px"
+      onclick="openHukaFAQ()">❓ FAQ / Frequently Asked Questions</button>
+
+    <button class="secondary" style="width:100%;margin-top:10px"
+      onclick="openSupportCategory('Technical Issue')">🛠️ Report a Problem</button>
+
+    <button class="secondary" style="width:100%;margin-top:10px"
+      onclick="openSupportCategory('Report a User')">🛡️ Report a User</button>
+
+    <button class="secondary" style="width:100%;margin-top:10px"
       onclick="openSupportCenter()">🎧 Customer Support</button>
 
     <button class="secondary" style="width:100%;margin-top:10px"
@@ -2042,6 +2051,29 @@ button {
       onclick="closeModal('feedbackModal')">Close</button>
   </div>
 </div>
+  
+<!-- HUKA FAQ -->
+<div class="modal" id="hukaFaqModal">
+  <div class="modal-box" style="max-height:90vh;overflow-y:auto;background:linear-gradient(160deg,#fff 0%,#fff7fd 100%)">
+    <h2 style="color:#7b2ca5">❓ Huka Help / FAQ</h2>
+    <p style="font-size:13px;color:#765d80">Quick answers to common Huka Voice Chat questions.</p>
+    <div class="huka-faq-list">
+      <details open><summary>How do I keep my Huka account safe?</summary><p>Link only an account you control. Never share your password, OTP or recovery codes. Use the Account Backup page when its recovery features are available.</p></details>
+      <details><summary>Why have my coins or gifts not appeared?</summary><p>Refresh your Wallet and transaction history. If the balance is still incorrect, submit a support ticket under Coins & Wallet and include the transaction details. Never share payment passwords or OTPs.</p></details>
+      <details><summary>How do I report a technical problem?</summary><p>Choose Report a Problem, select the closest category, and describe what happened. Include the page or feature name and the steps that led to the issue.</p></details>
+      <details><summary>How do I report a user?</summary><p>Choose Report a User and provide the user's Huka ID, what happened, and when it happened. Only submit truthful information.</p></details>
+      <details><summary>How do I contact Huka Support?</summary><p>Open Customer Service to create a ticket and follow replies in My Support Tickets. Contact Us works when the Owner has configured an official support contact.</p></details>
+      <details><summary>How do I change my language?</summary><p>Open Language, choose a supported language and press Save. Your selection is stored on this device for the profile page.</p></details>
+      <details><summary>Why is my SVIP or Level not updated?</summary><p>Refresh your profile and check your membership status. If it still looks incorrect, create a support ticket under SVIP or Account & Login.</p></details>
+    </div>
+    <button class="secondary" style="width:100%;margin-top:14px" onclick="closeModal('hukaFaqModal')">Close</button>
+  </div>
+</div>
+<style>
+.huka-faq-list details{padding:12px;margin:9px 0;border:1px solid #ead7f7;border-radius:12px;background:#fff;color:#51316c}
+.huka-faq-list summary{font-weight:700;cursor:pointer}
+.huka-faq-list p{font-size:13px;line-height:1.55;color:#765d80;margin:9px 0 0}
+</style>
   
 <!-- HUKA CUSTOMER SERVICE CENTER -->
 <div class="modal" id="supportCenterModal">
@@ -6136,6 +6168,18 @@ async function sendFeedback() {
     } else {
         showToast(result.message || "Feedback send nahi hua.");
     }
+}
+
+function openHukaFAQ() {
+    closeModal("feedbackModal");
+    showModal("hukaFaqModal");
+}
+
+async function openSupportCategory(category) {
+    await openSupportCenter();
+    if ($("supportCategory")) $("supportCategory").value = category;
+    closeModal("feedbackModal");
+    $("supportSubject")?.focus();
 }
 
 /* ---------- HUKA SUPPORT CENTER ---------- */
