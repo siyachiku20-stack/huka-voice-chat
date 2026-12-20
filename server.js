@@ -460,6 +460,19 @@ const HUKA_STAFF_ROLES = [
   { id: "content_manager", name: "Content Manager", description: "Banners, notices and app content" }
 ];
 
+app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
+  const accounts = Object.entries(db.profiles || {})
+    .filter(([, profile]) => profile && profile.googleUid && profile.googleEmail)
+    .map(([profileId, profile]) => ({
+      profileId: String(profileId),
+      email: String(profile.googleEmail).toLowerCase(),
+      name: String(profile.name || "Huka User")
+    }))
+    .sort((a, b) => Number(a.profileId) - Number(b.profileId));
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, accounts });
+});
+
 app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
   db.staffRoles ||= {};
   res.set("Cache-Control", "no-store");
