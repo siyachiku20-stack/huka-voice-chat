@@ -1082,7 +1082,7 @@ app.get("/api/staff/support", requireHukaStaff, (req, res, next) =>
   db.supportTickets ||= {};
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const tickets = Object.values(db.supportTickets).filter(ticket =>
-    !search || [ticket.id,ticket.subject,ticket.message,ticket.userId,ticket.userName,ticket.status]
+    !search || [ticket.id,ticket.category,ticket.subject,ticket.message,ticket.userId,ticket.userName,ticket.status]
       .some(value => String(value || "").toLowerCase().includes(search))
   ).sort((a,b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
    .slice(0, 150);
@@ -1904,7 +1904,7 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
 });
 app.get("/api/owner/complaints", requireHukaOwner, (req,res)=>{
  const search=String(req.query.search||"").trim().toLowerCase().slice(0,80);
- const tickets=Object.values(db.supportTickets||{}).map(t=>({kind:"ticket",id:String(t.id),userId:String(t.userId||""),userName:String(t.userName||"Huka User"),subject:String(t.subject||"Support request"),message:String(t.message||""),status:String(t.status||"pending"),createdAt:Number(t.createdAt)||0,replies:Array.isArray(t.replies)?t.replies:[]}));
+ const tickets=Object.values(db.supportTickets||{}).map(t=>({kind:"ticket",id:String(t.id),userId:String(t.userId||""),userName:String(t.userName||"Huka User"),subject:String(t.subject||"Support request"),category:String(t.category||"General Help"),message:String(t.message||""),status:String(t.status||"pending"),createdAt:Number(t.createdAt)||0,replies:Array.isArray(t.replies)?t.replies:[]}));
  const feedback=[];for(const [uid,p] of Object.entries(db.profiles||{})){if(uid==="100001")continue;(Array.isArray(p.feedback)?p.feedback:[]).forEach((v,i)=>feedback.push({kind:"feedback",id:"feedback:"+uid+":"+i,userId:uid,userName:String(p.name||"Huka User"),subject:"Profile feedback",message:String(v.message||""),status:String(v.status||"new"),createdAt:Number(v.date)||0}));}
  const items=[...tickets,...feedback].filter(x=>!search||[x.id,x.userId,x.userName,x.subject,x.message,x.status].some(v=>String(v||"").toLowerCase().includes(search))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,250);
  res.set("Cache-Control","no-store");res.json({ok:true,total:items.length,items});
@@ -9394,6 +9394,9 @@ socket.on("leave-family", callback => {
     const profile = getProfile(socket);
     if (!user || !profile) return reply(callback, {ok:false,message:"Please login first."});
     db.supportTickets ||= {};
+    const category = clean(data?.category, 40) || "Other";
+    const allowedCategories = ["Account & Login","Coins & Wallet","SVIP","Payment","Report a User","Technical Issue","Other"];
+    if (!allowedCategories.includes(category)) return reply(callback,{ok:false,message:"Choose a valid support category."});
     const subject = clean(data?.subject, 80);
     const message = clean(data?.message, 1500);
     if (subject.length < 3) return reply(callback,{ok:false,message:"Subject must be at least 3 characters."});
@@ -9404,7 +9407,7 @@ socket.on("leave-family", callback => {
     if (openCount >= 5) return reply(callback,{ok:false,message:"You have 5 open tickets. Please wait for a reply."});
     const id = "HKS-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
     const ticket = {id,userId:String(user.id),userName:clean(profile.name || user.name || "Huka User",30),
-      userAvatar:String(profile.avatar || ""),subject,message,status:"pending",replies:[],
+      userAvatar:String(profile.avatar || ""),category,subject,message,status:"pending",replies:[],
       history:[{status:"pending",createdAt:Date.now()}],createdAt:Date.now(),updatedAt:Date.now()};
     db.supportTickets[id] = ticket;
     saveDB();
