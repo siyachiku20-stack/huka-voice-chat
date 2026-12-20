@@ -129,6 +129,7 @@ let db = {
   families: {},
   events: {},
   supportTickets: {},
+  contentItems: {},
   cpRequests: {},
   cdKeys: { HUKA100: { reward: 100000, usedBy: [] } }
 };
@@ -149,6 +150,7 @@ try {
       families: saved.families || {},
       events: saved.events || {},
       supportTickets: saved.supportTickets || {},
+      contentItems: saved.contentItems || {},
       cpRequests: saved.cpRequests || {},
       cdKeys: saved.cdKeys || { HUKA100: { reward: 100000, usedBy: [] } }
     };
@@ -166,6 +168,7 @@ const FIRESTORE_MAPS = [
   "families",
   "events",
   "supportTickets",
+  "contentItems",
   "cpRequests",
   "cdKeys",
   "googleAccounts",
@@ -564,6 +567,57 @@ app.get("/staff", (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "staff.html"));
 });
 
+
+
+/* Staff-managed announcements and in-app content catalogue. */
+app.get("/api/staff/content", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("content", req, res, next), (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 80);
+  const items = Object.values(db.contentItems || {}).filter(item =>
+    !search || String(item.title || "").toLowerCase().includes(search) ||
+    String(item.id || "").toLowerCase().includes(search) ||
+    String(item.message || "").toLowerCase().includes(search)
+  ).sort((a,b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
+   .slice(0, 100).map(item => ({...item}));
+  res.set("Cache-Control", "no-store");
+  res.json({ok:true, items});
+});
+app.post("/api/staff/content/save", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("content", req, res, next), (req, res) => {
+  db.contentItems ||= {};
+  const itemId = String(req.body?.itemId || "").trim();
+  const existing = itemId ? db.contentItems[itemId] : null;
+  if (itemId && !existing) return res.status(404).json({ok:false,message:"Content item not found."});
+  const title = String(req.body?.title || "").trim().slice(0, 80);
+  const message = String(req.body?.message || "").trim().slice(0, 1200);
+  const type = String(req.body?.type || "notice").trim();
+  const audience = String(req.body?.audience || "all").trim();
+  if (title.length < 3) return res.status(400).json({ok:false,message:"Title must be at least 3 characters."});
+  if (message.length < 5) return res.status(400).json({ok:false,message:"Message must be at least 5 characters."});
+  if (!["notice","maintenance","promotion","update"].includes(type)) return res.status(400).json({ok:false,message:"Choose a valid content type."});
+  if (!["all","rooms","new_users"].includes(audience)) return res.status(400).json({ok:false,message:"Choose a valid audience."});
+  const id = itemId || ("CT" + Date.now() + Math.random().toString(36).slice(2,6).toUpperCase());
+  const item = existing || {id, createdAt:Date.now(), history:[]};
+  Object.assign(item,{title,message,type,audience,enabled:req.body?.enabled === true,updatedAt:Date.now(),updatedBy:String(req.hukaStaff.profileId)});
+  item.history ||= [];
+  item.history.unshift({action:existing?"update":"create",staffId:String(req.hukaStaff.profileId),createdAt:Date.now()});
+  item.history = item.history.slice(0,50);
+  db.contentItems[id] = item;
+  saveDB();
+  res.json({ok:true,message:existing?"Content updated.":"Content created.",item});
+});
+app.post("/api/staff/content/toggle", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("content", req, res, next), (req, res) => {
+  const item = db.contentItems?.[String(req.body?.itemId || "")];
+  if (!item) return res.status(404).json({ok:false,message:"Content item not found."});
+  item.enabled = req.body?.enabled === true;
+  item.updatedAt = Date.now(); item.updatedBy = String(req.hukaStaff.profileId);
+  item.history ||= [];
+  item.history.unshift({action:item.enabled?"enable":"disable",staffId:String(req.hukaStaff.profileId),createdAt:Date.now()});
+  item.history = item.history.slice(0,50);
+  saveDB();
+  res.json({ok:true,message:item.enabled?"Content enabled.":"Content disabled."});
+});
 
 app.get("/api/staff/reports", requireHukaStaff, (req, res, next) =>
   requireStaffModule("reports", req, res, next), (req, res) => {
