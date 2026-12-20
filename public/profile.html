@@ -1444,150 +1444,50 @@ button {
 <!-- FAMILY MODAL -->
 <div class="modal" id="familyModal">
   <div class="modal-box family-box">
-
     <div class="family-heading">
       <button class="family-full-back" type="button" onclick="closeModal(&quot;familyModal&quot;)" aria-label="Back">‹</button>
-      <div class="family-crown">👑</div>
-      <h2>Huka Family</h2>
-      <p>Make friends, build your family!</p>
+      <h2>👨‍👩‍👧 Family</h2><p>Together Stronger 💚</p>
     </div>
-
-    <div id="familyInfo" class="family-info">
-      Loading family...
-    </div>
-    
-<div style="
-    margin-top:15px;
-    padding:12px;
-    background:#241333;
-    border-radius:14px;
-    color:white;
-">
-    <h3>👑 Family Details</h3>
-
-    <p>Family ID: <b id="familyIdDisplay">-</b></p>
-    <p>Invite Code: <b id="familyCodeDisplay">-</b></p>
-    <p>Members: <b id="familyMemberCount">0</b>/50</p>
-
-    <h3>👥 Family Members</h3>
-    <div id="familyMembersList">
-        Family members yahan dikhenge.
-    </div>
-</div>
-    
-    <div id="familyDetails" style="display:none">
-
-      <div class="family-card">
-        <div class="family-row">
-          <span>Family Name</span>
-          <strong id="familyDisplayName">-</strong>
-        </div>
-
-        <div class="family-row">
-          <span>Family ID</span>
-          <strong id="familyDisplayId">-</strong>
-        </div>
-
-        <div class="family-row">
-          <span>Invite Code</span>
-          <strong id="familyDisplayCode">-</strong>
-        </div>
-
-        <div class="family-row">
-          <span>Members</span>
-          <strong id="familyDisplayMembers">0 / 50</strong>
-        </div>
+    <div id="familyInfo" class="family-info">Loading family...</div>
+    <div id="familyDetails" class="family-hero" style="display:none">
+      <div class="family-hero-badge">👑</div>
+      <div class="family-hero-name">👑 <strong id="familyDisplayName">Huka Family</strong></div>
+      <div class="family-hero-meta">
+        <span>Family ID: <b id="familyDisplayId">-</b></span>
+        <span>Invite: <b id="familyDisplayCode">-</b></span>
       </div>
-
-      <button class="primary family-button"
-        onclick="copyFamilyCode()">
-        📋 Copy Invite Code
-      </button>
-
-      <button class="secondary family-button"
-        onclick="shareFamily()">
-        📤 Share Family
-      </button>
-
-      <button class="secondary family-button"
-        onclick="leaveFamily()">
-        🚪 Leave Family
-      </button>
-
+      <div class="family-count-line"><span>👥 Members</span><strong><b id="familyMemberCount">0</b> / 50</strong></div>
+      <div class="family-count-track"><span id="familyMemberProgress"></span></div>
+      <div class="family-hero-actions">
+        <button class="family-gold-btn" onclick="copyFamilyCode()">🔗 Copy Invite Code</button>
+        <button class="family-green-btn" onclick="shareFamily()">↗ Share Family</button>
+      </div>
     </div>
-    
-<!-- FAMILY ADMIN MANAGEMENT -->
-<div class="family-card" style="margin-top:15px">
-
-  <h3>🛡️ Family Management</h3>
-
-  <p style="font-size:13px;color:#d9b9ef">
-    Owner और Admin यहाँ Family Members को manage कर सकते हैं।
-  </p>
-
-  <div id="familyManagementInfo"></div>
-
-</div>
-
-<!-- FAMILY CHAT -->
-<div class="family-card" style="margin-top:15px">
-
-  <h3>💬 Family Chat</h3>
-
-  <div id="familyChatMessages"
-       style="height:220px;overflow-y:auto;background:#241333;padding:10px;border-radius:12px">
-    Family chat messages यहाँ दिखेंगे।
-  </div>
-
-  <div style="display:flex;gap:7px;margin-top:10px">
-
-    <input id="familyChatInput"
-           maxlength="300"
-           placeholder="Write a message..."
-           style="flex:1;min-width:0">
-
-    <button class="primary"
-            onclick="sendFamilyMessage()">
-      Send
-    </button>
-
-  </div>
-
-</div>
-    
-    <div id="familyCreateJoin">
-
-      <h3>✨ Create Your Family</h3>
-
-      <label>Family Name</label>
-      <input id="familyName" maxlength="30"
-        placeholder="Enter family name">
-
-      <button class="primary family-button"
-        onclick="createFamily()">
-        👑 Create Family
-      </button>
-
-      <div class="family-divider">OR</div>
-
-      <h3>💜 Join a Family</h3>
-
-      <label>Family Invite Code</label>
-      <input id="familyCode" maxlength="12"
-        placeholder="Enter invite code">
-
-      <button class="primary family-button"
-        onclick="joinFamily()">
-        🤝 Join Family
-      </button>
-
+    <div id="familyTabs" class="family-tabs" style="display:none">
+      <button type="button" class="active" data-family-tab="members" onclick="switchFamilyTab('members')">👥 Members</button>
+      <button type="button" data-family-tab="chat" onclick="switchFamilyTab('chat')">💬 Family Chat</button>
+      <button type="button" data-family-tab="about" onclick="switchFamilyTab('about')">ⓘ About</button>
     </div>
-
-    <button class="secondary family-button"
-      onclick="closeModal('familyModal')">
-      Close
-    </button>
-
+    <section id="familyMembersPane" class="family-pane" style="display:none">
+      <h3>👥 Family Members</h3><div id="familyMembersList">Family members yahan dikhenge.</div>
+      <button class="family-green-btn family-wide-btn" onclick="shareFamily()">➕ Invite Members</button>
+    </section>
+    <section id="familyChatPane" class="family-pane" style="display:none">
+      <h3>💬 Family Chat</h3>
+      <div id="familyChatMessages" class="family-chat-list">Family chat messages यहाँ दिखेंगे।</div>
+      <div class="family-chat-compose"><input id="familyChatInput" maxlength="300" placeholder="Write a message..."><button class="family-gold-btn" onclick="sendFamilyMessage()">Send</button></div>
+    </section>
+    <section id="familyAboutPane" class="family-pane" style="display:none">
+      <h3>🛡️ Family Management</h3><p class="family-about-note">Owner और Admin यहाँ Family Members को manage कर सकते हैं।</p>
+      <div id="familyManagementInfo"></div>
+      <button class="family-danger-btn family-wide-btn" onclick="leaveFamily()">🚪 Leave Family</button>
+    </section>
+    <div id="familyCreateJoin" class="family-create-join">
+      <h3>✨ Create Your Family</h3><label>Family Name</label><input id="familyName" maxlength="30" placeholder="Enter family name">
+      <button class="family-gold-btn family-wide-btn" onclick="createFamily()">👑 Create Family</button>
+      <div class="family-divider">OR</div><h3>💚 Join a Family</h3><label>Family Invite Code</label><input id="familyCode" maxlength="12" placeholder="Enter invite code">
+      <button class="family-green-btn family-wide-btn" onclick="joinFamily()">🤝 Join Family</button>
+    </div>
   </div>
 </div>
   
@@ -3487,6 +3387,12 @@ function renderFamilyChat(messages) {
   
 /* ---------- HUKA FAMILY ---------- */
 
+function switchFamilyTab(tab) {
+  const panes = {members:$("familyMembersPane"),chat:$("familyChatPane"),about:$("familyAboutPane")};
+  Object.entries(panes).forEach(([key,pane]) => { if (pane) pane.style.display = key === tab ? "block" : "none"; });
+  document.querySelectorAll("#familyTabs [data-family-tab]").forEach(button => button.classList.toggle("active",button.dataset.familyTab === tab));
+}
+
 async function openFamily() {
     showModal("familyModal");
 
@@ -3626,6 +3532,10 @@ if (currentFamily) {
     if (currentFamily) {
         if (details) details.style.display = "block";
         if (createJoin) createJoin.style.display = "none";
+        if ($("familyTabs")) $("familyTabs").style.display = "grid";
+        switchFamilyTab("members");
+        const memberProgress = $("familyMemberProgress");
+        if (memberProgress) memberProgress.style.width = Math.min(100,(Number(currentFamily.memberCount || (currentFamily.members || []).length)/50)*100) + "%";
 
         $("familyInfo").textContent =
             "🎉 You are a member of this family!";
@@ -3645,6 +3555,8 @@ if (currentFamily) {
     } else {
         if (details) details.style.display = "none";
         if (createJoin) createJoin.style.display = "block";
+        if ($("familyTabs")) $("familyTabs").style.display = "none";
+        ["familyMembersPane","familyChatPane","familyAboutPane"].forEach(id => { if ($(id)) $(id).style.display = "none"; });
 
         $("familyInfo").textContent =
             "💜 You are not in a family yet. Create or join one!";
@@ -6943,6 +6855,46 @@ startHukaAuthSocket(socket);
 #familyModal #familyManagementInfo button{margin:6px 4px 0 0;border:1px solid #e6ca68;border-radius:18px;background:linear-gradient(90deg,#b98a28,#f4d66e);color:#342508;font-weight:800;padding:8px 11px}
 #familyModal .family-box>button:last-child{margin-bottom:12px}
 @media(max-width:380px){#familyModal .family-box{padding-left:9px!important;padding-right:9px!important}#familyModal .family-heading{margin-left:-9px!important;margin-right:-9px!important}}
+
+
+/* FAMILY HOME — APPROVED GOLD + EMERALD MOBILE DESIGN */
+#familyModal{position:fixed!important;inset:0!important;z-index:10060!important;width:100%!important;height:100%!important;padding:0!important;margin:0!important;background:#10051b!important;align-items:stretch!important;justify-content:stretch!important}
+#familyModal .family-box{position:relative!important;width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;margin:0!important;padding:0 12px calc(20px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;overflow-y:auto!important;background:radial-gradient(ellipse at 50% 12%,#07532e 0%,#062b20 43%,#160820 78%,#10051b 100%)!important;color:#fff5d4!important;box-shadow:none!important}
+#familyModal .family-heading{position:relative;min-height:78px;padding:10px 54px 12px!important;margin:0 -12px 12px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(100deg,#062a1d,#176a35 50%,#062a1d)!important;border-bottom:2px solid #e8c85c}
+#familyModal .family-full-back{position:absolute;left:12px;top:15px;width:42px;height:42px;border:2px solid #f2d36c;border-radius:50%;background:linear-gradient(145deg,#c28d20,#50340a);color:#fff4b5;font-size:30px;line-height:30px}
+#familyModal .family-heading h2{margin:0!important;color:#ffdf68!important;font-size:25px!important;font-weight:900;text-shadow:0 2px 0 #633b00,0 0 12px #f6d45a}
+#familyModal .family-heading p{margin:2px 0 0!important;color:#e3f5d9!important;font-size:11px}
+#familyModal .family-info{margin:10px 0 12px;padding:10px;border:1px solid #d9bd56;border-radius:12px;background:#0b3826;color:#ffedaa;text-align:center;font-size:12px}
+#familyModal .family-hero{position:relative;margin:10px 0 14px;padding:18px 14px 14px;border:2px solid #e5c64e;border-radius:22px;background:linear-gradient(145deg,#0c4b2b,#062719 75%);box-shadow:inset 0 0 22px #b6e85b20,0 0 18px #e3c04a44;text-align:center}
+#familyModal .family-hero-badge{width:82px;height:82px;margin:0 auto 8px;display:grid;place-items:center;border:4px solid #f3d66c;border-radius:22px;background:linear-gradient(145deg,#185e36,#082619);font-size:48px;box-shadow:0 0 0 5px #d7b84b33,0 0 18px #f5d86c88}
+#familyModal .family-hero-name{font-size:20px;color:#fff3c5;text-shadow:0 0 10px #e5c24d66}
+#familyModal .family-hero-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0;color:#dce9d2;font-size:11px}
+#familyModal .family-hero-meta span{padding:6px 9px;border:1px solid #d9bf5b66;border-radius:15px;background:#041f18}
+#familyModal .family-hero-meta b{color:#ffe27c}
+#familyModal .family-count-line{display:flex;justify-content:space-between;margin-top:10px;color:#f8e8ae;font-size:12px}
+#familyModal .family-count-track{height:9px;margin:7px 0 12px;border:1px solid #b99b3e;border-radius:20px;background:#061a14;overflow:hidden}
+#familyModal .family-count-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#a4e83b,#16d65b);box-shadow:0 0 10px #7eff50}
+#familyModal .family-hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#familyModal .family-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+#familyModal .family-tabs button{min-height:48px;padding:8px 4px;border:1px solid #9e5baf;border-radius:14px;background:linear-gradient(145deg,#3b1745,#1c0b27);color:#fff;font-size:12px;font-weight:800}
+#familyModal .family-tabs button.active{border:2px solid #ffe16b;background:linear-gradient(145deg,#ffd84e,#a96c12);color:#291a05;box-shadow:0 0 13px #f4d34f88}
+#familyModal .family-pane,#familyModal .family-create-join{margin:10px 0;padding:14px;border:1px solid #b58a3c;border-radius:17px;background:linear-gradient(145deg,#24102f,#10091d);box-shadow:0 4px 14px #0005}
+#familyModal .family-pane h3,#familyModal .family-create-join h3{margin:2px 0 12px;color:#ffe17a;font-size:16px}
+#familyModal #familyMembersList>div,#familyModal #familyManagementInfo>div{background:linear-gradient(110deg,#35173f,#1c1029)!important;border:1px solid #9d6ab155;color:#fff}
+#familyModal .family-chat-list{height:260px;overflow-y:auto;padding:10px;border:1px solid #a67c42;border-radius:12px;background:#0a241a;color:#fff4d0}
+#familyModal .family-chat-list>div{background:#21432d!important;border:1px solid #b99c4d55;color:#fff}
+#familyModal .family-chat-compose{display:flex;gap:8px;margin-top:10px}
+#familyModal .family-chat-compose input{flex:1;min-width:0}
+#familyModal .family-about-note{font-size:12px;color:#d9d0b5}
+#familyModal .family-box label{display:block;margin:10px 0 5px;color:#f5e8bd;font-size:12px}
+#familyModal .family-box input{width:100%;min-height:42px;padding:10px;border:1px solid #b99b4d;border-radius:10px;background:#0b251b;color:#fff}
+#familyModal .family-gold-btn,#familyModal .family-green-btn,#familyModal .family-danger-btn{min-height:43px;padding:10px 12px;border-radius:22px;font-weight:900}
+#familyModal .family-gold-btn{border:1px solid #fff0a0;background:linear-gradient(100deg,#a66c10,#f7d95d,#b17a19);color:#2b1a04}
+#familyModal .family-green-btn{border:1px solid #d8ef82;background:linear-gradient(100deg,#0c7b38,#35d45a,#0a6330);color:#fff}
+#familyModal .family-danger-btn{border:1px solid #f0a0a0;background:linear-gradient(100deg,#7c1e35,#b83b4d);color:#fff}
+#familyModal .family-wide-btn{width:100%;margin-top:10px}
+#familyModal .family-divider{text-align:center;margin:16px;color:#d9c36d;font-weight:bold}
+@media(max-width:360px){#familyModal .family-hero{padding:14px 9px}#familyModal .family-tabs button{font-size:10px}}
 
 </style>
 
