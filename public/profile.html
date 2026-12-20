@@ -6356,6 +6356,51 @@ function openSettingPage(type) {
         return;
     }
 
+    if (type === "about") {
+        content.innerHTML = `
+            <div style="margin:16px;padding:22px 18px;text-align:center;border-radius:20px;background:linear-gradient(135deg,#32164f,#a83291);color:#fff;box-shadow:0 8px 24px #6b287733;">
+                <div style="font-size:42px;">💜</div>
+                <h2 style="margin:8px 0 5px;">Huka Voice Chat</h2>
+                <p style="margin:0;font-size:13px;opacity:.92;">Connect • Chat • Enjoy</p>
+                <p style="margin:12px 0 0;font-size:13px;">A place to meet people, join voice rooms, chat and enjoy community features.</p>
+            </div>
+            <div style="padding:0 14px 20px;display:grid;gap:10px;">
+                <details open style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
+                    <summary style="font-weight:700;cursor:pointer;">📱 App Information</summary>
+                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">App name: Huka Voice Chat<br>Purpose: Voice rooms, messaging, gifts and community features.</p>
+                </details>
+                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
+                    <summary style="font-weight:700;cursor:pointer;">📜 Terms &amp; Conditions</summary>
+                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Use Huka respectfully. Do not misuse features, harass others, impersonate people or attempt to access accounts that are not yours. Follow applicable laws and the app's community rules.</p>
+                </details>
+                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
+                    <summary style="font-weight:700;cursor:pointer;">🔒 Privacy Policy</summary>
+                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Account and profile information is used to provide app features, protect accounts and support the service. Do not share passwords, verification codes or private information in chats. Contact support for privacy questions.</p>
+                </details>
+                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
+                    <summary style="font-weight:700;cursor:pointer;">🛡️ Community Guidelines</summary>
+                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Be kind and respectful. No bullying, threats, scams, impersonation, spam or sharing someone else's private information. Report concerns through Customer Service.</p>
+                </details>
+                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
+                    <summary style="font-weight:700;cursor:pointer;">👑 About Developer</summary>
+                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Huka Voice Chat is developed and maintained by the Huka team.</p>
+                </details>
+                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
+                    <summary style="font-weight:700;cursor:pointer;">🆕 What's New</summary>
+                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Check app announcements for the latest features, improvements and important updates.</p>
+                </details>
+                <button id="aboutContactSupport" type="button" style="border:0;border-radius:13px;padding:14px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;font-weight:700;">📩 Official Contact</button>
+                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
+                    <summary style="font-weight:700;cursor:pointer;">©️ Copyright</summary>
+                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Huka Voice Chat name, branding and original app content are reserved to their respective owners. Do not copy or misuse them without permission.</p>
+                </details>
+            </div>
+        `;
+        const contactButton = $("aboutContactSupport");
+        if (contactButton) contactButton.addEventListener("click", contactManager);
+        return;
+    }
+
     const descriptions = {
         about: "Welcome to Huka Voice Chat 💜 Connect, play and make friends.",
         logout: "Logout will not delete your Huka account or your saved progress.",
