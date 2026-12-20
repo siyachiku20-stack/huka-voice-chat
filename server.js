@@ -1545,6 +1545,41 @@ app.post("/api/owner/app-announcement/toggle", requireHukaOwner, (req, res) => {
   saveDB();res.json({ok:true,message:item.enabled?"Announcement enabled.":"Announcement disabled."});
 });
 
+
+app.get("/api/owner/backup", requireHukaOwner, (req, res) => {
+  const backup = { format: "huka-voice-chat-backup", version: 1, createdAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(db)) };
+  recordOwnerActivity({ type: "backup", action: "backup_export", profileId: "100", userName: "Huka Owner", details: "Database backup exported" });
+  saveDB();
+  res.set("Cache-Control", "no-store");
+  res.set("Content-Type", "application/json; charset=utf-8");
+  res.set("Content-Disposition", 'attachment; filename="huka-voice-chat-backup.json"');
+  res.send(JSON.stringify(backup));
+});
+app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
+  const backup = req.body;
+  if (!backup || backup.format !== "huka-voice-chat-backup" || backup.version !== 1 || !backup.data || typeof backup.data !== "object" || Array.isArray(backup.data)) return res.status(400).json({ ok: false, message: "Invalid Huka backup file." });
+  const incoming = backup.data;
+  const required = ["profiles","rooms","inbox","blockedUsers","families","events","supportTickets","contentItems"];
+  for (const key of required) if (!incoming[key] || typeof incoming[key] !== "object" || Array.isArray(incoming[key])) return res.status(400).json({ ok: false, message: "Backup is missing valid " + key + " data." });
+  if (!incoming.profiles["100001"] || String(incoming.profiles["100001"].id) !== "100001") return res.status(400).json({ ok: false, message: "Backup must contain protected Owner profile 100001." });
+  const objectOrEmpty = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const restored = {
+    ...db, nextUserId: Math.max(100001, Number(incoming.nextUserId) || 100001), nextRoomId: Math.max(100001, Number(incoming.nextRoomId) || 100001),
+    profiles: incoming.profiles, rooms: incoming.rooms, inbox: incoming.inbox, blockedUsers: incoming.blockedUsers,
+    families: incoming.families, events: incoming.events, supportTickets: incoming.supportTickets, contentItems: incoming.contentItems,
+    staffRoles: objectOrEmpty(incoming.staffRoles), giftOverrides: objectOrEmpty(incoming.giftOverrides), googleAccounts: objectOrEmpty(incoming.googleAccounts),
+    appSettings: { maintenanceMode: incoming.appSettings?.maintenanceMode === true, registrationEnabled: incoming.appSettings?.registrationEnabled !== false },
+    ownerActivity: Array.isArray(incoming.ownerActivity) ? incoming.ownerActivity.slice(0, 5000) : [],
+    securityEvents: objectOrEmpty(incoming.securityEvents), cpRequests: objectOrEmpty(incoming.cpRequests), cdKeys: objectOrEmpty(incoming.cdKeys), adminCoinGrants: objectOrEmpty(incoming.adminCoinGrants)
+  };
+  const numericIds = map => Object.keys(map).filter(id => /^\d+$/.test(id)).map(Number);
+  restored.nextUserId = Math.max(restored.nextUserId, 100001, ...numericIds(restored.profiles).map(id => id + 1));
+  restored.nextRoomId = Math.max(restored.nextRoomId, 100001, ...numericIds(restored.rooms).map(id => id + 1));
+  db = restored;
+  recordOwnerActivity({ type: "backup", action: "backup_restore", profileId: "100", userName: "Huka Owner", details: "Database restored from uploaded backup" });
+  saveDB();
+  res.json({ ok: true, message: "Backup restored. Database save has been started.", restoredAt: Date.now(), users: Object.keys(db.profiles).length, rooms: Object.keys(db.rooms).length });
+});
 app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
