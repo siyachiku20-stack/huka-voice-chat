@@ -68,6 +68,12 @@
 <div id="thirdPartyGameMessage" class="error" style="margin-top:8px"></div>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px"><h3>Saved Game List</h3><button id="saveThirdPartyGames" class="btn" type="button">Save Game List</button></div>
 <div id="thirdPartyGamesAdminList" style="display:grid;gap:8px;margin-top:10px"><p class="muted">Login to load game list.</p></div>
+
+<div class="divider" style="height:1px;background:#56336f;margin:16px 0"></div>
+<h3>🎮 Huka Game Provider</h3>
+<p class="muted">Your first-party Huka game API. It exposes Huka game status and accepts signed game events. No third-party company is required. Configure the private secret only in the server environment as <b>HUKA_GAME_PROVIDER_SECRET</b>; never paste it into this panel or chat.</p>
+<div id="hukaGameProviderStatus" class="module"><b>Checking provider…</b></div>
+<div id="hukaGameProviderEvents" class="muted" style="margin-top:8px">Recent provider events will appear here.</div>
 <div class="divider" style="height:1px;background:#56336f;margin:16px 0"></div><h3>Publish App Announcement</h3><form id="ownerAnnouncementForm" style="display:grid;gap:8px"><input id="ownerAnnouncementTitle" class="input" style="margin:0" maxlength="80" placeholder="Announcement title" required><textarea id="ownerAnnouncementMessage" class="input" style="margin:0;min-height:90px" maxlength="1200" placeholder="Announcement message" required></textarea><button class="btn" type="submit">Publish Announcement</button></form><div id="ownerAnnouncementMessageStatus" class="error"></div><h3>Owner Announcements</h3><div id="ownerAnnouncementsList" style="display:grid;gap:8px"><p class="muted">Login to load announcements.</p></div></section><section class="panel" style="margin-top:14px"><h2>🔒 User Age, Country &amp; Gender</h2><p class="muted">These details are locked after the user's first save. Only the Huka Owner can update them here.</p><form id="ownerProfileDetailsForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"><input id="ownerDetailsProfileId" class="input" style="margin:0" inputmode="numeric" placeholder="User Huka ID" required><input id="ownerDetailsAge" class="input" style="margin:0" type="number" min="13" max="120" step="1" placeholder="Age" required><select id="ownerDetailsCountry" class="input" style="margin:0" required><option value="">Select Country</option><option>India</option><option>Saudi Arabia</option><option>Bangladesh</option><option>Pakistan</option><option>Nepal</option><option>United Arab Emirates</option><option>Other</option></select><select id="ownerDetailsGender" class="input" style="margin:0"><option value="">Select Gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select><button class="btn" type="submit">Save Owner Changes</button></form><div id="ownerProfileDetailsMessage" class="error"></div></section>
 <section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
 
@@ -493,9 +499,22 @@ document.getElementById("saveThirdPartyGames").addEventListener("click",async()=
  try{const r=await fetch("/api/owner/third-party-games",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({games:ownerThirdPartyGames})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not save game list");ownerThirdPartyGames=Array.isArray(d.games)?d.games:ownerThirdPartyGames;renderThirdPartyGamesAdmin();msg.textContent=d.message;}
  catch(e){msg.textContent=e.message;}
 });
+
+async function loadHukaGameProviderStatus(){
+ const status=document.getElementById("hukaGameProviderStatus");
+ const events=document.getElementById("hukaGameProviderEvents");
+ try{
+  const r=await fetch("/api/owner/game-provider",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load Huka Game Provider");
+  const p=d.provider||{};
+  status.innerHTML="<b>"+escapeHtml(p.name||"Huka Game Provider")+"</b><div class='muted'>API: "+escapeHtml(p.apiBase||"/api/provider/v1")+" · Version: "+escapeHtml(p.version||"1.0")+"</div><div class='muted'>Status: "+(p.secretConfigured?"Secret configured":"Waiting for server secret")+" · Authentication: "+escapeHtml(p.authentication||"HMAC-SHA256")+"</div><div class='muted'>Events endpoint: "+escapeHtml(p.webhookPath||"/api/provider/v1/events")+"</div><div class='muted'>Events are recorded only; this provider does not handle real-money betting or payouts.</div>";
+  events.innerHTML=d.recentEvents&&d.recentEvents.length?d.recentEvents.map(x=>"<div class='module'><b>"+escapeHtml(x.type)+"</b><div class='muted'>"+escapeHtml(x.gameId)+" · "+escapeHtml(x.eventId)+" · "+(x.receivedAt?escapeHtml(new Date(x.receivedAt).toLocaleString()):"")+"</div></div>").join(""):"No provider events received yet.";
+ }catch(e){status.textContent=e.message;events.textContent="";}
+}
 async function loadAppSettings(){
  const message=document.getElementById("appSettingsMessage");message.textContent="";
  await loadThirdPartyGames();
+ await loadHukaGameProviderStatus();
  try{const r=await fetch("/api/owner/app-settings",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load app settings");
  document.getElementById("maintenanceMode").checked=d.settings.maintenanceMode===true;
  const f=d.settings.features||{};document.getElementById("featureVoiceChat").checked=f.voiceChat!==false;document.getElementById("featureTextChat").checked=f.textChat!==false;document.getElementById("featureGifts").checked=f.gifts!==false;document.getElementById("featureRoomCreation").checked=f.roomCreation!==false;document.getElementById("featurePrivateRooms").checked=f.privateRooms!==false;document.getElementById("featureEventsGames").checked=f.eventsGames!==false;document.getElementById("featureGreedyBaby").checked=f.greedyBaby!==false;document.getElementById("featureWheelGame").checked=f.wheelGame!==false;document.getElementById("featureThirdPartyGames").checked=f.thirdPartyGames!==false;document.getElementById("featureFollowSystem").checked=f.followSystem!==false;
