@@ -6195,16 +6195,10 @@ async function contactManager() {
         const response = await fetch("/api/config");
         const config = await response.json();
 
-        const managerUrl =
-            config.managerUrl ||
-            config.customerSupportUrl ||
-            "";
-
-        if (managerUrl) {
-            window.open(managerUrl, "_blank");
-        } else {
-            showToast("Manager contact link abhi set nahi hai.");
-        }
+        const managerUrl = config.managerUrl || config.customerSupportUrl || "";
+        if (managerUrl) window.open(managerUrl, "_blank", "noopener");
+        else if (config.supportEmail) window.location.href = "mailto:" + config.supportEmail;
+        else showToast("Official support link abhi set nahi hai. Owner Panel me set karein.");
     } catch (error) {
         showToast("Manager details load nahi hui.");
     }
