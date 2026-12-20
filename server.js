@@ -131,6 +131,7 @@ let db = {
   supportTickets: {},
   contentItems: {},
   ownerActivity: [],
+  securityEvents: {},
   cpRequests: {},
   cdKeys: { HUKA100: { reward: 100000, usedBy: [] } }
 };
@@ -153,6 +154,7 @@ try {
       supportTickets: saved.supportTickets || {},
       contentItems: saved.contentItems || {},
       ownerActivity: Array.isArray(saved.ownerActivity) ? saved.ownerActivity : [],
+      securityEvents: saved.securityEvents || {},
       cpRequests: saved.cpRequests || {},
       cdKeys: saved.cdKeys || { HUKA100: { reward: 100000, usedBy: [] } }
     };
@@ -172,6 +174,7 @@ const FIRESTORE_MAPS = [
   "supportTickets",
   "contentItems",
   "ownerActivity",
+  "securityEvents",
   "cpRequests",
   "cdKeys",
   "googleAccounts",
@@ -399,11 +402,18 @@ app.get("/owner", (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "owner.html"));
 });
 
+function recordSecurityEvent(entry) {
+  db.securityEvents ||= {};
+  const id = "security_" + Date.now() + "_" + crypto.randomBytes(5).toString("hex");
+  db.securityEvents[id] = { id, at: Date.now(), ...entry };
+  const ordered = Object.values(db.securityEvents).sort((a,b) => Number(b.at)-Number(a.at)).slice(0,1000);
+  db.securityEvents = Object.fromEntries(ordered.map(item => [String(item.id), item]));
+}
 app.post("/api/owner/login", (req, res) => {
   const ip = String(req.ip || req.socket.remoteAddress || "unknown");
   const attempt = hukaOwnerLoginAttempts.get(ip) || { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
   if (attempt.resetAt <= Date.now()) { attempt.count = 0; attempt.resetAt = Date.now() + 15 * 60 * 1000; }
-  if (attempt.count >= 8) return res.status(429).json({ ok: false, message: "Too many attempts. Try again later." });
+  if (attempt.count >= 8) { recordSecurityEvent({type:"security_alert",source:"owner",action:"login_rate_limited",details:"Owner login rate limit reached"}); saveDB(); return res.status(429).json({ ok: false, message: "Too many attempts. Try again later." }); }
   attempt.count += 1;
   hukaOwnerLoginAttempts.set(ip, attempt);
 
@@ -411,22 +421,35 @@ app.post("/api/owner/login", (req, res) => {
     return res.status(503).json({ ok: false, message: "Owner key is not configured on the server yet." });
   }
   if (!ownerKeyMatches(req.body?.key)) {
+    recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_login",details:"Incorrect Owner login key"}); saveDB();
     return res.status(401).json({ ok: false, message: "Incorrect owner key." });
   }
 
   hukaOwnerLoginAttempts.delete(ip);
   const token = crypto.randomBytes(32).toString("hex");
-  hukaOwnerSessions.set(token, { expiresAt: Date.now() + 4 * 60 * 60 * 1000 });
+  hukaOwnerSessions.set(token, { expiresAt: Date.now() + 4 * 60 * 60 * 1000, createdAt:Date.now() });
+  recordSecurityEvent({type:"login",source:"owner",action:"owner_login_success",profileId:"100",userName:"Huka Owner",details:"Owner Panel login successful"});
+  saveDB();
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, token, expiresIn: 14400 });
 });
 
 app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
   hukaOwnerSessions.delete(token);
+  recordSecurityEvent({type:"session",source:"owner",action:"owner_logout",profileId:"100",userName:"Huka Owner",details:"Owner Panel logout"});
+  saveDB();
   res.json({ ok: true });
 });
 
+app.get("/api/owner/security", requireHukaOwner, (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0,60);
+  const events = Object.values(db.securityEvents || {}).sort((a,b)=>Number(b.at)-Number(a.at)).filter(item => !search || [item.profileId,item.userName,item.source,item.action,item.details].some(value=>String(value||"").toLowerCase().includes(search))).slice(0,200).map(item=>({id:String(item.id),at:Number(item.at)||0,type:String(item.type||"event"),source:String(item.source||"app"),action:String(item.action||""),profileId:String(item.profileId||""),userName:String(item.userName||""),details:String(item.details||"")}));
+  const sessions = [...online.entries()].map(([socketId,user])=>({sessionId:socketId,profileId:String(user.displayId||user.id||""),userName:String(user.name||"Huka User"),connectedAt:Number(io.sockets.sockets.get(socketId)?.data?.connectedAt)||0,roomId:String(io.sockets.sockets.get(socketId)?.data?.roomId||"")}));
+  for (const session of hukaOwnerSessions.values()) if (session.expiresAt>Date.now()) sessions.push({sessionId:"owner-session",profileId:"100",userName:"Huka Owner",connectedAt:Number(session.createdAt)||0,roomId:"",source:"Owner Panel"});
+  const alerts = Object.values(db.securityEvents||{}).filter(item=>item.type==="security_alert").sort((a,b)=>Number(b.at)-Number(a.at)).slice(0,100).map(item=>({id:String(item.id),at:Number(item.at)||0,action:String(item.action||""),details:String(item.details||"")}));
+  res.set("Cache-Control","no-store"); res.json({ok:true,events,sessions,alerts,totals:{events:Object.keys(db.securityEvents||{}).length,activeSessions:sessions.length,alerts:alerts.length}});
+});
 // OWNER-VERIFIED LINK: owner must independently verify ownership of the old Huka ID.
 app.post("/api/owner/accounts/link-google", requireHukaOwner, async (req, res) => {
   try {
@@ -4556,6 +4579,7 @@ delete socket.data.bountySeatRoomId;
 ========================================= */
 
 io.on("connection", socket => {
+  socket.data.connectedAt = Date.now();
   socket.data.roomId = null;
   socket.data.userId = null;
 
@@ -4604,7 +4628,7 @@ io.on("connection", socket => {
     if(!profile.avatar||profile.avatar==="/assets/default-avatar.png")profile.avatar="/assets/huka-default-dp.svg";
     socket.data.googleUid=googleUid;socket.data.userId=id;
     const user={id,displayId:profile.displayId||id,name:profile.name,avatar:profile.avatar||"/assets/huka-default-dp.svg",coins:Number(profile.coins)||0,diamonds:Number(profile.diamonds)||0,level:Number(profile.level)||1,frame:profile.frame||"frame_free"};
-    profile.frame||="frame_free";online.set(socket.id,user);saveDB();
+    profile.frame||="frame_free";online.set(socket.id,user);recordSecurityEvent({type:"login",source:"google",action:"google_login_success",profileId:String(profile.displayId||id),userName:String(profile.name||"Huka User"),details:"Google account login successful"});saveDB();
     reply(callback,{ok:true,isNewUser,welcomeReward:isNewUser?WELCOME_REWARD_COINS:0,user});io.emit("online-count",online.size);
   });
 
