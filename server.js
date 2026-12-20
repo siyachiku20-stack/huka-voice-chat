@@ -1732,6 +1732,20 @@ app.post("/api/owner/app-announcement/toggle", requireHukaOwner, (req, res) => {
 });
 
 
+app.get("/api/owner/data-protection", requireHukaOwner, (req, res) => {
+  const profiles = db.profiles && typeof db.profiles === "object" ? db.profiles : {};
+  const numericIds = Object.keys(profiles).filter(id => /^\d+$/.test(id)).map(Number);
+  const highestId = numericIds.length ? Math.max(...numericIds) : 100001;
+  const ownerProfile = profiles["100001"];
+  const nextUserId = Number(db.nextUserId) || 100001;
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, generatedAt: Date.now(), checks: {
+    ownerProfile: Boolean(ownerProfile && String(ownerProfile.id) === "100001"),
+    ownerPublicIdReserved: true, nextUserIdSafe: nextUserId > highestId,
+    accountDeletion: "disabled"
+  }, counts: { profiles: Object.keys(profiles).length, highestNumericId: highestId, nextUserId: Math.max(nextUserId, highestId + 1) } });
+});
+
 app.get("/api/owner/backup/history", requireHukaOwner, (req, res) => {
   const items = Array.isArray(db.backupHistory) ? db.backupHistory.slice(0, 50) : [];
   res.set("Cache-Control", "no-store");
@@ -1752,15 +1766,20 @@ app.get("/api/owner/backup", requireHukaOwner, (req, res) => {
 });
 app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   const backup = req.body;
+  if (String(req.body?.confirmText || "").trim() !== "RESTORE") return res.status(400).json({ ok: false, message: "Type RESTORE in the confirmation field before restoring." });
   if (!backup || backup.format !== "huka-voice-chat-backup" || backup.version !== 1 || !backup.data || typeof backup.data !== "object" || Array.isArray(backup.data)) return res.status(400).json({ ok: false, message: "Invalid Huka backup file." });
   const incoming = backup.data;
   const required = ["profiles","rooms","inbox","blockedUsers","families","events","supportTickets","contentItems"];
   for (const key of required) if (!incoming[key] || typeof incoming[key] !== "object" || Array.isArray(incoming[key])) return res.status(400).json({ ok: false, message: "Backup is missing valid " + key + " data." });
   if (!incoming.profiles["100001"] || String(incoming.profiles["100001"].id) !== "100001") return res.status(400).json({ ok: false, message: "Backup must contain protected Owner profile 100001." });
   const objectOrEmpty = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  // Keep the currently active Owner profile intact even when restoring an older backup.
+  const protectedOwnerProfile = db.profiles?.["100001"] || incoming.profiles["100001"];
+  const restoredProfiles = { ...incoming.profiles, "100001": protectedOwnerProfile };
+  const currentNumericProfileIds = Object.keys(db.profiles || {}).filter(id => /^\d+$/.test(id)).map(Number);
   const restored = {
-    ...db, nextUserId: Math.max(100001, Number(incoming.nextUserId) || 100001), nextRoomId: Math.max(100001, Number(incoming.nextRoomId) || 100001),
-    profiles: incoming.profiles, rooms: incoming.rooms, inbox: incoming.inbox, blockedUsers: incoming.blockedUsers,
+    ...db, nextUserId: Math.max(100001, Number(incoming.nextUserId) || 100001, Number(db.nextUserId) || 100001, ...currentNumericProfileIds.map(id => id + 1)), nextRoomId: Math.max(100001, Number(incoming.nextRoomId) || 100001),
+    profiles: restoredProfiles, rooms: incoming.rooms, inbox: incoming.inbox, blockedUsers: incoming.blockedUsers,
     families: incoming.families, events: incoming.events, supportTickets: incoming.supportTickets, contentItems: incoming.contentItems,
     staffRoles: objectOrEmpty(incoming.staffRoles), giftOverrides: objectOrEmpty(incoming.giftOverrides), googleAccounts: objectOrEmpty(incoming.googleAccounts),
     appSettings: { maintenanceMode: incoming.appSettings?.maintenanceMode === true, registrationEnabled: incoming.appSettings?.registrationEnabled !== false },
