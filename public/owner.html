@@ -350,7 +350,7 @@ async function loadOwnerUsers(){
   const q=encodeURIComponent(document.getElementById('ownerUserSearch').value.trim());
   const r=await fetch('/api/owner/users?search='+q,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   const d=await r.json(); if(!r.ok)throw new Error(d.message||'Could not load users');
-  list.innerHTML=d.users.length?d.users.map(u=>'<article class="module"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>'+escapeHtml(u.name)+'</b><div class="muted">Huka ID: '+escapeHtml(u.profileId)+' · Level '+Number(u.level||1)+'</div><div class="muted">Coins: '+Number(u.coins||0).toLocaleString('en-IN')+' · '+(u.svipLevel?'SVIP '+u.svipLevel:'No active SVIP')+' · '+(u.blocked?'Blocked':'Active')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn secondary" data-owner-action="'+(u.blocked?'unblock':'block')+'" data-owner-id="'+escapeHtml(u.profileId)+'">'+(u.blocked?'Unblock':'Block')+'</button><button class="btn secondary" data-owner-action="wallet" data-owner-id="'+escapeHtml(u.profileId)+'">Coins</button><button class="btn secondary" data-owner-action="svip" data-owner-id="'+escapeHtml(u.profileId)+'">SVIP</button></div></div></article>').join(''):'<p class="muted">No users found.</p>';
+  list.innerHTML=d.users.length?d.users.map(u=>{const svipExpiry=u.svipUntil?new Date(Number(u.svipUntil)).toLocaleString('en-IN'):"";return '<article class="module"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>'+escapeHtml(u.name)+'</b><div class="muted">Huka ID: '+escapeHtml(u.profileId)+' · Level '+Number(u.level||1)+'</div><div class="muted">Coins: '+Number(u.coins||0).toLocaleString('en-IN')+' · '+(u.svipLevel?'SVIP '+u.svipLevel:'No active SVIP')+' · '+(u.blocked?'Blocked':'Active')+'</div>'+(svipExpiry?'<div class="muted">SVIP valid until: '+escapeHtml(svipExpiry)+'</div>':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn secondary" data-owner-action="'+(u.blocked?'unblock':'block')+'" data-owner-id="'+escapeHtml(u.profileId)+'">'+(u.blocked?'Unblock':'Block')+'</button><button class="btn secondary" data-owner-action="wallet" data-owner-id="'+escapeHtml(u.profileId)+'">Coins</button><button class="btn secondary" data-owner-action="svip" data-owner-id="'+escapeHtml(u.profileId)+'">Manage SVIP</button></div></div></article>'}).join(''):'<p class="muted">No users found.</p>';
   list.querySelectorAll('[data-owner-action]').forEach(btn=>btn.addEventListener('click',()=>runOwnerUserAction(btn.dataset.ownerId,btn.dataset.ownerAction)));
  }catch(e){message.textContent=e.message;list.innerHTML='';}
 }
@@ -370,7 +370,9 @@ async function runOwnerUserAction(profileId, action){
   endpoint='/api/owner/users/wallet';payload={profileId,action:mode.trim().toLowerCase()==='deduct'?'deduct':'add',amount,reason};
  }else if(action==='svip'){
   const mode=prompt('Type GRANT or REMOVE SVIP:','GRANT');if(mode===null)return;
-  const grant=mode.trim().toLowerCase()==='grant';
+  const normalizedMode=mode.trim().toLowerCase();
+  if(!['grant','remove'].includes(normalizedMode)){alert('Type GRANT or REMOVE SVIP.');return;}
+  const grant=normalizedMode==='grant';
   let level=0,days=0;
   if(grant){level=Number(prompt('SVIP level (1–11):','1'));days=Number(prompt('Duration in days (1–3650):','30'));if(!Number.isInteger(level)||level<1||level>11||!Number.isInteger(days)||days<1||days>3650){alert('Invalid SVIP level or duration.');return;}}
   const reason=prompt('Reason (minimum 4 characters):');if(reason===null||reason.trim().length<4)return;
