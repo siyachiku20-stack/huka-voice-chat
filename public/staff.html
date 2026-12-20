@@ -154,11 +154,13 @@ async function loadStaff(){
  document.getElementById("userTools").classList.toggle("hidden",!canUsers);
  document.getElementById("roomTools").classList.toggle("hidden",!canRooms);
  document.getElementById("walletTools").classList.toggle("hidden",!canWallet);
- document.getElementById("svipTools").classList.toggle("hidden",!canSvip);\n document.getElementById("giftTools").classList.toggle("hidden",!canGifts);
+ document.getElementById("svipTools").classList.toggle("hidden",!canSvip);
+ document.getElementById("giftTools").classList.toggle("hidden",!canGifts);
  if(canUsers) await loadUsers("");
  if(canRooms) await loadRooms();
  if(canWallet) await loadWalletUsers("");
- if(canSvip) await loadSvipUsers("");\n if(canGifts) await loadGifts("");
+ if(canSvip) await loadSvipUsers("");
+ if(canGifts) await loadGifts("");
  login.classList.add("hidden");dashboard.classList.remove("hidden");logout.classList.remove("hidden");
 }
 document.getElementById("googleLogin").addEventListener("click",async()=>{
