@@ -574,7 +574,7 @@ app.get("/staff", (req, res) => {
 /* Public, read-only feed for enabled staff announcements. */
 app.get("/api/content/announcements", (req, res) => {
   const items = Object.values(db.contentItems || {})
-    .filter(item => item.enabled === true && ["all","rooms"].includes(String(item.audience || "all")))
+    .filter(item => item.enabled === true && String(item.audience || "all") === "all")
     .sort((a,b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
     .slice(0, 10)
     .map(item => ({
