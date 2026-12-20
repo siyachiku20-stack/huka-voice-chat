@@ -11,6 +11,7 @@
 <header class="head"><div><div class="brand">👑 Huka <span>Owner Panel</span></div><div class="muted">Secure app management</div></div><button id="logout" class="btn secondary hidden">Logout</button></header>
 <section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Enter the private owner key configured on the server.</p><form id="loginForm"><input id="ownerKey" class="input" type="password" autocomplete="current-password" placeholder="Owner key" required><button class="btn" type="submit">Secure Login</button></form><div id="loginError" class="error"></div></section>
 <section id="dashboard" class="hidden"><div class="panel"><h2>Dashboard Overview</h2><p class="muted">Live summary from the Huka server.</p><div class="stats"><div class="stat">Total users<b id="users">—</b></div><div class="stat">Online now<b id="online">—</b></div><div class="stat">Saved rooms<b id="rooms">—</b></div><div class="stat">Active rooms<b id="activeRooms">—</b></div><div class="stat">Gifts<b id="gifts">—</b></div><div class="stat">Families<b id="families">—</b></div><div class="stat">Blocked users<b id="blocked">—</b></div><div class="stat">Total coins<b id="coins">—</b></div><div class="stat">Active SVIP<b id="activeSvip">—</b></div><div class="stat">Events enabled<b id="enabledEvents">—</b></div><div class="stat">Open support tickets<b id="supportOpen">—</b></div><div class="stat">Announcements<b id="announcements">—</b></div><div class="stat">Staff assigned<b id="staffCount">—</b></div></div><div id="loadError" class="error"></div></div>
+<section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
 <section class="panel" style="margin-top:14px"><h2>Existing Huka ID → Google Account</h2><p class="muted">Use only after independently verifying that the requester owns the old Huka ID. The user must have signed into Google once so Firebase can verify the email. Existing profile data is preserved.</p><form id="googleLinkForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input id="googleLinkId" class="input" style="margin:0" inputmode="numeric" placeholder="Existing Huka ID" required><input id="googleLinkEmail" class="input" style="margin:0" type="email" placeholder="Verified Google email" required><button class="btn" type="submit">Verify & Link</button></form><div id="googleLinkMessage" class="error" style="margin-top:8px"></div></section>
 <section class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>Google Account Linking List</h2><button id="refreshGoogleLinks" class="btn secondary" type="button">Refresh</button></div><p class="muted">Shows which Google email is linked to each Huka ID.</p><div id="googleLinksMessage" class="error"></div><div id="googleLinksList" style="display:grid;gap:8px;margin-top:10px"><p class="muted">Login to load linked accounts.</p></div></section>
 <section class="panel" style="margin-top:14px"><h2>Staff Roles & Access</h2><p class="muted">Assign a Huka user ID to a staff role. Staff can sign in with its linked Google account. User and room directories are available to roles that have permission; other management actions are being added separately.</p><form id="staffForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input id="staffId" class="input" style="margin:0" inputmode="numeric" placeholder="User ID" required><select id="staffRole" class="input" style="margin:0" required></select><button class="btn" type="submit">Assign Role</button></form><div id="staffMessage" class="error" style="margin-top:8px"></div><div id="staffList" style="display:grid;gap:8px;margin-top:12px"></div></section>
@@ -19,7 +20,50 @@
 <script>
 const loginView=document.getElementById('loginView'),dashboard=document.getElementById('dashboard'),logoutButton=document.getElementById('logout');
 let token='';
-async function loadDashboard(){const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadStaff();await loadGoogleLinks();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadDashboard(){const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadStaff();await loadGoogleLinks();await loadOwnerUsers();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadOwnerUsers(){
+ const message=document.getElementById('ownerUsersMessage'), list=document.getElementById('ownerUsersList');
+ message.textContent=''; list.innerHTML='<p class="muted">Loading users…</p>';
+ try{
+  const q=encodeURIComponent(document.getElementById('ownerUserSearch').value.trim());
+  const r=await fetch('/api/owner/users?search='+q,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const d=await r.json(); if(!r.ok)throw new Error(d.message||'Could not load users');
+  list.innerHTML=d.users.length?d.users.map(u=>'<article class="module"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>'+escapeHtml(u.name)+'</b><div class="muted">Huka ID: '+escapeHtml(u.profileId)+' · Level '+Number(u.level||1)+'</div><div class="muted">Coins: '+Number(u.coins||0).toLocaleString('en-IN')+' · '+(u.svipLevel?'SVIP '+u.svipLevel:'No active SVIP')+' · '+(u.blocked?'Blocked':'Active')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn secondary" data-owner-action="'+(u.blocked?'unblock':'block')+'" data-owner-id="'+escapeHtml(u.profileId)+'">'+(u.blocked?'Unblock':'Block')+'</button><button class="btn secondary" data-owner-action="wallet" data-owner-id="'+escapeHtml(u.profileId)+'">Coins</button><button class="btn secondary" data-owner-action="svip" data-owner-id="'+escapeHtml(u.profileId)+'">SVIP</button></div></div></article>').join(''):'<p class="muted">No users found.</p>';
+  list.querySelectorAll('[data-owner-action]').forEach(btn=>btn.addEventListener('click',()=>runOwnerUserAction(btn.dataset.ownerId,btn.dataset.ownerAction)));
+ }catch(e){message.textContent=e.message;list.innerHTML='';}
+}
+async function runOwnerUserAction(profileId, action){
+ let payload={}, endpoint='';
+ if(action==='block'||action==='unblock'){
+  const reason=action==='block'?prompt('Reason for blocking this user (minimum 4 characters):'):'Owner requested unblock';
+  if(reason===null)return;
+  if(action==='block'&&!reason.trim())return;
+  if(!confirm((action==='block'?'Block':'Unblock')+' Huka ID '+profileId+'?'))return;
+  endpoint='/api/owner/users/moderation'; payload={profileId,action,reason};
+ }else if(action==='wallet'){
+  const mode=prompt('Type ADD or DEDUCT for Coins:','ADD'); if(mode===null)return;
+  const amount=Number(prompt('Coin amount (1 to 1,000,000):','1000')); if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){alert('Enter a valid coin amount.');return;}
+  const reason=prompt('Reason (minimum 4 characters):'); if(reason===null||reason.trim().length<4)return;
+  if(!confirm((mode.trim().toLowerCase()==='deduct'?'Deduct ':'Add ')+amount.toLocaleString('en-IN')+' Coins for Huka ID '+profileId+'?'))return;
+  endpoint='/api/owner/users/wallet';payload={profileId,action:mode.trim().toLowerCase()==='deduct'?'deduct':'add',amount,reason};
+ }else if(action==='svip'){
+  const mode=prompt('Type GRANT or REMOVE SVIP:','GRANT');if(mode===null)return;
+  const grant=mode.trim().toLowerCase()==='grant';
+  let level=0,days=0;
+  if(grant){level=Number(prompt('SVIP level (1–11):','1'));days=Number(prompt('Duration in days (1–3650):','30'));if(!Number.isInteger(level)||level<1||level>11||!Number.isInteger(days)||days<1||days>3650){alert('Invalid SVIP level or duration.');return;}}
+  const reason=prompt('Reason (minimum 4 characters):');if(reason===null||reason.trim().length<4)return;
+  if(!confirm((grant?'Grant SVIP '+level+' for '+days+' days to ':'Remove SVIP from ')+'Huka ID '+profileId+'?'))return;
+  endpoint='/api/owner/users/svip';payload={profileId,action:grant?'grant':'remove',level,days,reason};
+ }else return;
+ try{
+  const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(payload)});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||'Action failed');
+  document.getElementById('ownerUsersMessage').textContent=d.message||'Updated successfully.';
+  await loadOwnerUsers();await loadDashboard();
+ }catch(e){document.getElementById('ownerUsersMessage').textContent=e.message;}
+}
+document.getElementById('ownerUserSearchForm').addEventListener('submit',e=>{e.preventDefault();loadOwnerUsers();});
+document.getElementById('refreshOwnerUsers').addEventListener('click',loadOwnerUsers);
 const roleNames={super_admin:'Super Admin',admin:'Admin',moderator:'Moderator',host:'Host',family:'Family Manager',event_manager:'Event Manager',support:'Customer Support',finance:'Finance',vip_manager:'VIP/SVIP Manager',content_manager:'Content Manager'};
 async function loadGoogleLinks(){
  const message=document.getElementById('googleLinksMessage');
