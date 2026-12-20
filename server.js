@@ -8797,14 +8797,48 @@ socket.on("claim-svip-daily-reward", (data, callback) => {
 });
    
   socket.on("get-medals", callback => {
-    const p=getProfile(socket);
-    if(!p)return reply(callback,{ok:false,message:"Profile not found"});
-    const medals=[
-      {id:"first_room",name:"Room Explorer",icon:"🎙️",category:"special",description:"Join a voice room",earned:(Number(p.roomJoins)||0)>0,progressText:"Join a voice room to unlock."},
-      {id:"gifter",name:"Gift Sender",icon:"🎁",category:"special",description:"Send a gift",earned:(Number(p.totalGifts)||0)>0,progressText:"Send a gift to unlock."},
-      {id:"svip",name:"SVIP Member",icon:"👑",category:"vip",description:"Have an active SVIP membership",earned:(Number(p.svipUntil)||0)>Date.now(),progressText:"Activate an SVIP membership to unlock."}
+    const p = getProfile(socket);
+    if (!p) return reply(callback, {ok:false,message:"Profile not found"});
+    p.medals = Array.isArray(p.medals) ? p.medals : [];
+    const bounty = ensureBountyHunterState(p);
+    const rooms = Math.max(Number(p.roomJoins)||0, Number(bounty.progress?.roomsVisited)||0);
+    const gifts = Math.max(0, Number(p.totalGifts)||0);
+    const level = Math.max(1, Number(p.level)||1);
+    const familyAwards = Array.isArray(p.familyWeeklyAwards) ? p.familyWeeklyAwards : [];
+    const rocketRewards = (Array.isArray(p.walletHistory)?p.walletHistory:[]).filter(item=>String(item.type||"")==="rocket_reward");
+    const rocketTop = rocketRewards.some(item=>/Top [1-3] reward/i.test(String(item.note||"")));
+    const rocketFirst = rocketRewards.some(item=>/Top 1 reward/i.test(String(item.note||"")));
+    const svipActive = Number(p.svipUntil) > Date.now();
+    const definitions = [
+      {id:"first_room",name:"Room Explorer",icon:"🎙️",category:"special",description:"Join your first voice room.",earned:rooms>=1,progressText:`Rooms visited: ${rooms}/1`},
+      {id:"room_rover",name:"Room Traveller",icon:"🧭",category:"special",description:"Visit 10 different rooms.",earned:(Number(bounty.progress?.roomsVisited)||0)>=10,progressText:`Different rooms: ${Number(bounty.progress?.roomsVisited)||0}/10`},
+      {id:"room_legend",name:"Room Legend",icon:"🌟",category:"special",description:"Visit 25 different rooms.",earned:(Number(bounty.progress?.roomsVisited)||0)>=25,progressText:`Different rooms: ${Number(bounty.progress?.roomsVisited)||0}/25`},
+      {id:"gifter",name:"Gift Sender",icon:"🎁",category:"special",description:"Send your first gift.",earned:gifts>=1,progressText:`Gifts sent: ${gifts}/1`},
+      {id:"gift_collector",name:"Gift Collector",icon:"💝",category:"special",description:"Send 10 gifts.",earned:gifts>=10,progressText:`Gifts sent: ${gifts}/10`},
+      {id:"gift_master",name:"Gift Master",icon:"💎",category:"special",description:"Send 50 gifts.",earned:gifts>=50,progressText:`Gifts sent: ${gifts}/50`},
+      {id:"level_5",name:"Rising Star",icon:"⭐",category:"special",description:"Reach Huka Level 5.",earned:level>=5,progressText:`Current level: ${level}/5`},
+      {id:"level_10",name:"Huka Pro",icon:"🏅",category:"special",description:"Reach Huka Level 10.",earned:level>=10,progressText:`Current level: ${level}/10`},
+      {id:"svip",name:"SVIP Member",icon:"👑",category:"vip",description:"Activate an SVIP membership.",earned:svipActive,progressText:svipActive?"Active SVIP membership":"Activate an SVIP membership to unlock."},
+      {id:"svip_elite",name:"SVIP Elite",icon:"💫",category:"vip",description:"Reach an active SVIP level 7 or higher.",earned:svipActive && Number(p.svipLevel)>=7,progressText:`Active SVIP level: ${svipActive?Number(p.svipLevel)||0:0}/7`},
+      {id:"svip_legend",name:"SVIP Legend",icon:"🏆",category:"vip",description:"Reach active SVIP level 11.",earned:svipActive && Number(p.svipLevel)>=11,progressText:`Active SVIP level: ${svipActive?Number(p.svipLevel)||0:0}/11`},
+      {id:"family_top3",name:"Family Rank Star",icon:"🥉",category:"rank",description:"Finish in the top 3 of your Family weekly member ranking.",earned:familyAwards.some(item=>Number(item.rank)>=1 && Number(item.rank)<=3),progressText:"Earn a top 3 weekly Family member ranking."},
+      {id:"family_champion",name:"Family Champion",icon:"🥇",category:"rank",description:"Finish at rank 1 in a Family weekly member ranking.",earned:familyAwards.some(item=>Number(item.rank)===1),progressText:"Reach rank 1 in a weekly Family member ranking."},
+      {id:"rocket_participant",name:"Rocket Event Participant",icon:"🚀",category:"event",description:"Receive a reward for taking part in a Rocket Event.",earned:rocketRewards.length>0,progressText:"Take part in a Rocket Event to unlock."},
+      {id:"rocket_podium",name:"Rocket Event Top 3",icon:"🏆",category:"event",description:"Finish in the top 3 of a Rocket Event.",earned:rocketTop,progressText:"Finish in the top 3 of a Rocket Event."},
+      {id:"rocket_champion",name:"Rocket Champion",icon:"👑",category:"rank",description:"Finish first in a Rocket Event.",earned:rocketFirst,progressText:"Reach rank 1 in a Rocket Event."}
     ];
-    reply(callback,{ok:true,medals});
+    const saved = new Map(p.medals.filter(item=>item && typeof item==="object").map(item=>[String(item.id),item]));
+    let changed = false;
+    const medals = definitions.map(definition => {
+      const previous = saved.get(definition.id);
+      const earned = Boolean(definition.earned || previous?.earned);
+      const record = {...definition,earned,unlockedAt:earned?(Number(previous?.unlockedAt)||Date.now()):0};
+      if (earned && (!previous || !previous.unlockedAt)) changed = true;
+      return record;
+    });
+    p.medals = medals;
+    if (changed) saveDB();
+    reply(callback,{ok:true,medals,unlockedCount:medals.filter(item=>item.earned).length,totalCount:medals.length});
   });
 
 /* =========================================
