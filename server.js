@@ -3966,10 +3966,23 @@ function addFamilyWeeklyPoints(userId,type,amount) {
   const family = profile?.familyId ? db.families[profile.familyId] : null;
   if (!family || !(family.members||[]).some(id=>String(id)===String(userId))) return;
   const ranking = ensureFamilyWeeklyRanking(family), today = getIndiaDate();
-  const stats = ranking.members[String(userId)] ||= {userId:String(userId),points:0,voiceMinutes:0,giftPoints:0,activeDays:[]};
-  if (type === "active") { if (!stats.activeDays.includes(today)) { stats.activeDays.push(today); stats.points += 100; } }
-  else if (type === "voice") { const minutes=Math.max(0,Math.min(120,Math.floor(Number(amount)||0))); stats.voiceMinutes+=minutes; stats.points+=minutes; }
-  else if (type === "gift") { const points=Math.max(0,Math.floor((Number(amount)||0)/1000)); stats.giftPoints+=points; stats.points+=points; }
+  const stats = ranking.members[String(userId)] ||= {userId:String(userId),points:0,voiceMinutes:0,voiceMinutesByDay:{},giftPoints:0,giftSpendRemainder:0,activeDays:[]};
+  stats.voiceMinutesByDay ||= {};
+  if (type === "active") {
+    if (!stats.activeDays.includes(today)) { stats.activeDays.push(today); stats.points += 100; }
+  } else if (type === "voice") {
+    const already = Number(stats.voiceMinutesByDay[today]) || 0;
+    const minutes = Math.min(Math.max(0, 120 - already), Math.max(0, Math.floor(Number(amount) || 0)));
+    stats.voiceMinutesByDay[today] = already + minutes;
+    stats.voiceMinutes += minutes;
+    stats.points += minutes;
+  } else if (type === "gift") {
+    const combined = (Number(stats.giftSpendRemainder) || 0) + Math.max(0, Number(amount) || 0);
+    const points = Math.floor(combined / 1000);
+    stats.giftSpendRemainder = combined % 1000;
+    stats.giftPoints += points;
+    stats.points += points;
+  }
   familyBroadcast(family);
 }
 function getFamilyWeeklyRanking(family) {
