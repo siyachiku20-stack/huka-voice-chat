@@ -152,8 +152,11 @@ button {
 .profile-country-line {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin: 0 0 5px;
+  gap: 3px;
+  margin: 3px 0 0 115px;
+  color: #d9c4ed;
+  font-size: 10px;
+  line-height: 1.2;
   padding: 3px 7px;
   border-radius: 999px;
   background: rgba(236,72,153,.12);
@@ -931,6 +934,8 @@ button {
   <p class="profile-bio" id="profileBio">
     Welcome to Huka Voice Chat!
   </p>
+
+  <div class="profile-country-line" id="profileCountryDisplay" style="display:none"></div>
 
   <div class="stats">
 
@@ -2671,6 +2676,11 @@ function renderProfile() {
   
     if ($("profileBio")) $("profileBio").textContent = bio || "Add your bio";
 
+    const countryDisplay = $("profileCountryDisplay");
+    if (countryDisplay) {
+      countryDisplay.textContent = country ? "🌍 " + country : "";
+      countryDisplay.style.display = country ? "inline-flex" : "none";
+    }
     if ($("profileCountry")) $("profileCountry").textContent = country;
     if ($("profileGender")) $("profileGender").textContent = gender;
   
