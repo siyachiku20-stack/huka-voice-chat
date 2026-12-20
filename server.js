@@ -444,7 +444,7 @@ app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
 app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
   const profileId = String(req.body?.profileId || "").trim();
   const role = String(req.body?.role || "").trim();
-  if (!/^\\d{4,20}$/.test(profileId)) {
+  if (!/^\d{4,20}$/.test(profileId)) {
     return res.status(400).json({ ok: false, message: "Valid numeric user ID required." });
   }
   if (!HUKA_STAFF_ROLES.some(item => item.id === role)) {
