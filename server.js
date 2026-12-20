@@ -127,6 +127,7 @@ let db = {
   inbox: {},
   blockedUsers: {},
   families: {},
+  events: {},
   cpRequests: {},
   cdKeys: { HUKA100: { reward: 100000, usedBy: [] } }
 };
@@ -145,6 +146,7 @@ try {
       inbox: saved.inbox || {},
       blockedUsers: saved.blockedUsers || {},
       families: saved.families || {},
+      events: saved.events || {},
       cpRequests: saved.cpRequests || {},
       cdKeys: saved.cdKeys || { HUKA100: { reward: 100000, usedBy: [] } }
     };
@@ -160,6 +162,7 @@ const FIRESTORE_MAPS = [
   "inbox",
   "blockedUsers",
   "families",
+  "events",
   "cpRequests",
   "cdKeys",
   "googleAccounts",
@@ -833,6 +836,62 @@ function recordStaffFamilyChange(family, staffId, action, details = {}) {
   family.managementHistory.unshift({ action, details, staffId: String(staffId), date: Date.now() });
   family.managementHistory = family.managementHistory.slice(0, 100);
 }
+
+function recordStaffEventChange(event, staffId, action, details = {}) {
+  event.history ||= [];
+  event.history.unshift({ action, details, staffId: String(staffId), date: Date.now() });
+  event.history = event.history.slice(0, 50);
+}
+app.get("/api/staff/events", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("events", req, res, next), (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const events = Object.values(db.events || {}).filter(event =>
+    !search || String(event.title || "").toLowerCase().includes(search) ||
+    String(event.id || "").toLowerCase().includes(search)
+  ).sort((a,b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
+   .slice(0, 100).map(event => ({...event}));
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, events });
+});
+app.post("/api/staff/events/save", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("events", req, res, next), (req, res) => {
+  db.events ||= {};
+  const eventId = String(req.body?.eventId || "").trim();
+  const existing = eventId ? db.events[eventId] : null;
+  if (eventId && !existing) return res.status(404).json({ok:false,message:"Event not found."});
+  const title = String(req.body?.title || "").trim().slice(0, 60);
+  const description = String(req.body?.description || "").trim().slice(0, 300);
+  const type = String(req.body?.type || "event").trim();
+  const startAt = req.body?.startAt ? Date.parse(req.body.startAt) : 0;
+  const endAt = req.body?.endAt ? Date.parse(req.body.endAt) : 0;
+  const rewardCoins = Number(req.body?.rewardCoins);
+  if (title.length < 3) return res.status(400).json({ok:false,message:"Event title must be at least 3 characters."});
+  if (!["event","competition","game"].includes(type)) return res.status(400).json({ok:false,message:"Choose a valid event type."});
+  if ((req.body?.startAt && !Number.isFinite(startAt)) || (req.body?.endAt && !Number.isFinite(endAt)) ||
+      (startAt && endAt && endAt <= startAt)) return res.status(400).json({ok:false,message:"Check the event dates. End must be after start."});
+  if (!Number.isSafeInteger(rewardCoins) || rewardCoins < 0 || rewardCoins > 1000000000)
+    return res.status(400).json({ok:false,message:"Reward must be a whole number from 0 to 1,000,000,000 coins."});
+  const id = eventId || ("EV" + Date.now() + Math.random().toString(36).slice(2,6).toUpperCase());
+  const event = existing || { id, createdAt: Date.now(), history: [] };
+  Object.assign(event, { title, description, type, startAt, endAt, rewardCoins,
+    enabled: req.body?.enabled === true, updatedAt: Date.now(), updatedBy: String(req.hukaStaff.profileId) });
+  recordStaffEventChange(event, req.hukaStaff.profileId, existing ? "update" : "create",
+    { title, type, rewardCoins, enabled: event.enabled });
+  db.events[id] = event; saveDB();
+  res.json({ok:true,message:existing ? "Event updated." : "Event created.",event});
+});
+app.post("/api/staff/events/toggle", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("events", req, res, next), (req, res) => {
+  const id = String(req.body?.eventId || "");
+  const event = db.events?.[id];
+  if (!event) return res.status(404).json({ok:false,message:"Event not found."});
+  event.enabled = req.body?.enabled === true;
+  event.updatedAt = Date.now(); event.updatedBy = String(req.hukaStaff.profileId);
+  recordStaffEventChange(event, req.hukaStaff.profileId, event.enabled ? "enable" : "disable");
+  saveDB();
+  res.json({ok:true,message:event.enabled ? "Event enabled." : "Event disabled."});
+});
+
 app.get("/api/staff/families", requireHukaStaff, (req, res, next) =>
   requireStaffModule("families", req, res, next), (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
