@@ -3924,7 +3924,10 @@ function getFamilyData(family) {
     memberCount: family.members.length,
     admins: family.admins,
     createdAt: family.createdAt,
-    weeklyRanking: getFamilyWeeklyRanking(family)
+    weeklyRanking: getFamilyWeeklyRanking(family),
+    weeklyHistory: family.weeklyHistory || [],
+    introduction: clean(family.introduction || "", 240),
+    country: clean(family.country || "", 60)
   };
 }
 
@@ -3983,6 +3986,7 @@ function addFamilyWeeklyPoints(userId,type,amount) {
     stats.giftPoints += points;
     stats.points += points;
   }
+  saveDB();
   familyBroadcast(family);
 }
 function getFamilyWeeklyRanking(family) {
@@ -8794,6 +8798,17 @@ socket.on("create-family", (data, callback) => {
   }
 
   const name = clean(data?.name, 30);
+  const logo = clean(data?.logo || "👨‍👩‍👧‍👦", 8);
+  const introduction = clean(data?.introduction || "", 240);
+  const country = clean(data?.country || "", 60);
+  const allowedCountries = ["India","Saudi Arabia","Bangladesh","Pakistan","Nepal","UAE","Other"];
+
+  if (country && !allowedCountries.includes(country)) {
+    return reply(callback, { ok:false, message:"Please choose a valid Family country." });
+  }
+  if (introduction.length > 240) {
+    return reply(callback, { ok:false, message:"Family introduction is too long." });
+  }
 
   if (name.length < 3) {
     return reply(callback, {
@@ -8819,6 +8834,9 @@ socket.on("create-family", (data, callback) => {
   const family = {
     id,
     name,
+    logo,
+    introduction,
+    country: country || "India",
     code,
     ownerId: u.id,
     admins: [],
@@ -9810,6 +9828,21 @@ socket.on("get-cp-ranking", (data, callback) => {
   });
 
 });
+
+/* HUKA FAMILY: AUTOMATIC WEEKLY RANKING CLOSE (IST WEEK KEY) */
+setInterval(() => {
+  let changed = false;
+  for (const family of Object.values(db.families || {})) {
+    if (!family) continue;
+    const before = family.weeklyRanking?.weekKey || "";
+    ensureFamilyWeeklyRanking(family);
+    if (before && before !== family.weeklyRanking?.weekKey) {
+      familyBroadcast(family);
+      changed = true;
+    }
+  }
+  if (changed) saveDB();
+}, 60 * 1000);
 
 /* BOUNTY HUNTER: 5 SEAT TIMER UPDATE */
 
