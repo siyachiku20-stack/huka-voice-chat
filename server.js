@@ -71,7 +71,7 @@ app.get("/api/public/app-settings", (req,res) => {
   const settings=db.appSettings||{};
   const announcement=Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true&&item.enabled===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,1).map(item=>({title:String(item.title||""),message:String(item.message||""),updatedAt:Number(item.updatedAt)||0}))[0]||null;
   res.set("Cache-Control","no-store");
-  res.json({ok:true,maintenanceMode:settings.maintenanceMode===true,minAppVersion:String(settings.minAppVersion||""),announcement});
+  res.json({ok:true,maintenanceMode:settings.maintenanceMode===true,appVersion:String(require("./package.json").version||"1.0.0"),minAppVersion:String(settings.minAppVersion||""),announcement});
 });
 
 app.get("/api/config", (req, res) => {
