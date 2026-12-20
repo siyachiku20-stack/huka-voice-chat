@@ -827,6 +827,91 @@ app.post("/api/staff/gifts/update", requireHukaStaff, (req, res, next) =>
   return res.json({ ok: true, message: "Gift settings saved.", gift: { id, name, icon, category, price, enabled } });
 });
 
+
+function recordStaffFamilyChange(family, staffId, action, details = {}) {
+  family.managementHistory ||= [];
+  family.managementHistory.unshift({ action, details, staffId: String(staffId), date: Date.now() });
+  family.managementHistory = family.managementHistory.slice(0, 100);
+}
+app.get("/api/staff/families", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("families", req, res, next), (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const families = Object.values(db.families || {}).filter(f => {
+    const ids = (f.members || []).map(String).join(" ");
+    return !search || String(f.name || "").toLowerCase().includes(search) ||
+      String(f.id || "").toLowerCase().includes(search) ||
+      String(f.ownerId || "").includes(search) || ids.includes(search);
+  }).slice(0, 100).map(f => ({
+    id: String(f.id), name: String(f.name || "Family"), logo: String(f.logo || "👨‍👩‍👧‍👦"),
+    ownerId: String(f.ownerId), memberCount: (f.members || []).length,
+    members: (f.members || []).map(id => {
+      const p = db.profiles?.[String(id)] || {};
+      return { id: String(id), name: String(p.name || p.username || "Huka User"),
+        role: String(f.ownerId) === String(id) ? "Owner" :
+          (f.admins || []).some(a => String(a) === String(id)) ? "Family Manager" : "Member" };
+    }), admins: (f.admins || []).map(String), code: String(f.code || "")
+  }));
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, families });
+});
+app.post("/api/staff/families/update", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("families", req, res, next), (req, res) => {
+  const id = String(req.body?.familyId || "").trim();
+  const family = db.families?.[id];
+  if (!family) return res.status(404).json({ ok: false, message: "Family not found." });
+  const name = String(req.body?.name || "").trim().slice(0, 30);
+  const logo = String(req.body?.logo || "").trim().slice(0, 16);
+  if (name.length < 3 || !logo) return res.status(400).json({ ok: false, message: "Enter a family name (3–30 characters) and logo emoji." });
+  const before = { name: family.name, logo: family.logo || "👨‍👩‍👧‍👦" };
+  family.name = name; family.logo = logo;
+  recordStaffFamilyChange(family, req.hukaStaff.profileId, "update_details", { before, name, logo });
+  saveDB(); familyBroadcast(family);
+  res.json({ ok: true, message: "Family details saved." });
+});
+app.post("/api/staff/families/member", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("families", req, res, next), (req, res) => {
+  const familyId = String(req.body?.familyId || "").trim();
+  const memberId = String(req.body?.memberId || "").trim();
+  const action = String(req.body?.action || "").trim();
+  const family = db.families?.[familyId];
+  if (!family) return res.status(404).json({ ok: false, message: "Family not found." });
+  if (!/^\d{1,20}$/.test(memberId) || !db.profiles?.[memberId]) return res.status(404).json({ ok: false, message: "Valid Huka user not found." });
+  family.members ||= []; family.admins ||= [];
+  if (action === "add") {
+    if (family.members.some(id => String(id) === memberId)) return res.status(409).json({ ok: false, message: "User is already a member." });
+    const profile = db.profiles[memberId];
+    if (profile.familyId && db.families[profile.familyId]) return res.status(409).json({ ok: false, message: "User already belongs to another family." });
+    if (family.members.length >= 50) return res.status(400).json({ ok: false, message: "Family has reached its 50-member limit." });
+    family.members.push(memberId); profile.familyId = familyId;
+    recordStaffFamilyChange(family, req.hukaStaff.profileId, "add_member", { memberId });
+  } else if (action === "remove") {
+    if (String(family.ownerId) === memberId) return res.status(403).json({ ok: false, message: "Family owner cannot be removed. Transfer ownership first." });
+    if (!family.members.some(id => String(id) === memberId)) return res.status(404).json({ ok: false, message: "Member is not in this family." });
+    family.members = family.members.filter(id => String(id) !== memberId);
+    family.admins = family.admins.filter(id => String(id) !== memberId);
+    db.profiles[memberId].familyId = "";
+    for (const [socketId, connectedSocket] of io.sockets.sockets) {
+      const connectedUser = getUser(connectedSocket);
+      if (connectedUser && String(connectedUser.id) === memberId) {
+        connectedSocket.leave("family_" + familyId);
+        connectedSocket.emit("family:removed", { message: "You have been removed from this family by Staff." });
+      }
+    }
+    recordStaffFamilyChange(family, req.hukaStaff.profileId, "remove_member", { memberId });
+  } else if (action === "manager") {
+    if (!family.members.some(id => String(id) === memberId)) return res.status(404).json({ ok: false, message: "User is not a family member." });
+    if (String(family.ownerId) === memberId) return res.status(400).json({ ok: false, message: "Family owner already has the highest role." });
+    if (!family.admins.some(id => String(id) === memberId)) family.admins.push(memberId);
+    recordStaffFamilyChange(family, req.hukaStaff.profileId, "appoint_family_manager", { memberId });
+  } else if (action === "demote") {
+    if (!family.admins.some(id => String(id) === memberId)) return res.status(404).json({ ok: false, message: "Family Manager not found." });
+    family.admins = family.admins.filter(id => String(id) !== memberId);
+    recordStaffFamilyChange(family, req.hukaStaff.profileId, "remove_family_manager", { memberId });
+  } else return res.status(400).json({ ok: false, message: "Unknown family action." });
+  saveDB(); familyBroadcast(family);
+  res.json({ ok: true, message: "Family membership updated.", familyId });
+});
+
 app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
   requireStaffModule("users", req, res, next), (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
