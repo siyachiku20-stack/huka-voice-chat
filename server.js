@@ -1277,6 +1277,129 @@ app.post("/api/staff/rooms/unlock", requireHukaStaff, (req, res, next) =>
   return res.json({ok:true,roomId,locked:false,message:"Staff room lock removed. Room owners' normal room settings are unchanged."});
 });
 
+/* Owner direct controls: owner session is required; the protected Owner profile is never a target. */
+app.get("/api/owner/users", requireHukaOwner, (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const users = Object.entries(db.profiles || {})
+    .filter(([id, profile]) => id !== "100001" && (
+      !search || id.includes(search) || String(profile?.name || "").toLowerCase().includes(search)
+    ))
+    .slice(0, 100)
+    .map(([id, profile]) => ({
+      profileId: id,
+      name: String(profile?.name || "Huka User"),
+      level: Number(profile?.level) || 1,
+      coins: Math.max(0, Math.floor(Number(profile?.coins) || 0)),
+      blocked: profile?.moderation?.blocked === true,
+      svipLevel: Number(profile?.svipUntil) > Date.now() ? Number(profile?.svipLevel) || 0 : 0,
+      svipUntil: Number(profile?.svipUntil) > Date.now() ? Number(profile?.svipUntil) : 0
+    }));
+  res.set("Cache-Control", "no-store");
+  res.json({ok:true,users});
+});
+
+app.post("/api/owner/users/moderation", requireHukaOwner, (req, res) => {
+  const requestedId = String(req.body?.profileId || "").trim();
+  const action = String(req.body?.action || "").trim();
+  const reason = String(req.body?.reason || "").trim().slice(0, 250);
+  if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (!["block","unblock"].includes(action)) return res.status(400).json({ok:false,message:"Choose block or unblock."});
+  if (action === "block" && reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
+  const profileId = requestedId === "100" ? "100001" : requestedId;
+  if (profileId === "100001") return res.status(403).json({ok:false,message:"Owner account cannot be blocked."});
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  profile.moderation ||= {};
+  profile.moderation.blocked = action === "block";
+  if (action === "block") {
+    profile.moderation.reason = reason;
+    profile.moderation.blockedAt = Date.now();
+    profile.moderation.blockedBy = "owner";
+  } else {
+    profile.moderation.unblockedAt = Date.now();
+    profile.moderation.unblockedBy = "owner";
+  }
+  profile.moderationHistory ||= [];
+  profile.moderationHistory.unshift({action,reason:action === "block" ? reason : "",by:"owner",at:Date.now()});
+  profile.moderationHistory = profile.moderationHistory.slice(0,50);
+  saveDB();
+  if (action === "block") {
+    for (const [socketId, onlineUser] of online.entries()) {
+      if (String(onlineUser.id) === profileId) {
+        const activeSocket = io.sockets.sockets.get(socketId);
+        if (activeSocket) activeSocket.disconnect(true);
+      }
+    }
+  }
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,profileId,blocked:action === "block",message:action === "block" ? "User blocked and active session disconnected." : "User unblocked."});
+});
+
+app.post("/api/owner/users/wallet", requireHukaOwner, (req, res) => {
+  const profileId = String(req.body?.profileId || "").trim();
+  const action = String(req.body?.action || "").trim();
+  const amount = Number(req.body?.amount);
+  const reason = String(req.body?.reason || "").trim().slice(0,250);
+  if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (profileId === "100" || profileId === "100001") return res.status(403).json({ok:false,message:"Owner wallet is protected from dashboard adjustments."});
+  if (!["add","deduct"].includes(action)) return res.status(400).json({ok:false,message:"Choose add or deduct."});
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) return res.status(400).json({ok:false,message:"Amount must be 1 to 1,000,000 coins."});
+  if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  const oldCoins = Math.max(0,Math.floor(Number(profile.coins)||0));
+  const newCoins = action === "add" ? oldCoins + amount : oldCoins - amount;
+  if (!Number.isSafeInteger(newCoins) || newCoins < 0) return res.status(400).json({ok:false,message:"Insufficient coins for deduction."});
+  profile.coins = newCoins;
+  profile.walletHistory ||= [];
+  profile.walletHistory.unshift({id:"owner_wallet_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:action === "add" ? "owner_coin_add" : "owner_coin_deduct",amount:action === "add" ? amount : -amount,note:reason,ownerId:"100001",oldBalance:oldCoins,newBalance:newCoins,date:Date.now()});
+  profile.walletHistory = profile.walletHistory.slice(0,100);
+  saveDB();
+  for (const [socketId, user] of online.entries()) if (String(user.id) === profileId) {
+    user.coins = newCoins;
+    io.to(socketId).emit("profile-update",{id:profileId,coins:newCoins});
+  }
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,profileId,oldCoins,coins:newCoins,message:"Wallet updated."});
+});
+
+app.post("/api/owner/users/svip", requireHukaOwner, (req, res) => {
+  const profileId = String(req.body?.profileId || "").trim();
+  const action = String(req.body?.action || "").trim();
+  const level = Number(req.body?.level);
+  const days = Number(req.body?.days);
+  const reason = String(req.body?.reason || "").trim().slice(0,250);
+  if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (profileId === "100" || profileId === "100001") return res.status(403).json({ok:false,message:"Owner SVIP is protected from dashboard adjustments."});
+  if (!["grant","remove"].includes(action)) return res.status(400).json({ok:false,message:"Choose grant or remove."});
+  if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
+  if (action === "grant" && (!Number.isInteger(level) || level < 1 || level > 11)) return res.status(400).json({ok:false,message:"SVIP level must be 1 to 11."});
+  if (action === "grant" && (!Number.isInteger(days) || days < 1 || days > 3650)) return res.status(400).json({ok:false,message:"Duration must be 1 to 3650 days."});
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  const now = Date.now();
+  const oldLevel = Number(profile.svipUntil) > now ? Number(profile.svipLevel) || 1 : 0;
+  const oldUntil = Number(profile.svipUntil) > now ? Number(profile.svipUntil) : 0;
+  if (action === "grant") {
+    profile.svipLevel = level;
+    profile.svipUntil = Math.max(now,oldUntil) + days * 86400000;
+  } else {
+    profile.svipLevel = 0;
+    profile.svipUntil = 0;
+  }
+  profile.svipHistory ||= [];
+  profile.svipHistory.unshift({action,oldLevel,oldUntil,newLevel:action === "grant" ? level : 0,newUntil:action === "grant" ? profile.svipUntil : 0,days:action === "grant" ? days : 0,reason,ownerId:"100001",date:now});
+  profile.svipHistory = profile.svipHistory.slice(0,100);
+  saveDB();
+  for (const [socketId,user] of online.entries()) if (String(user.id) === profileId) {
+    io.to(socketId).emit("profile-update",{id:profileId,svipLevel:action === "grant" ? level : 0,svipUntil:action === "grant" ? profile.svipUntil : 0});
+    const currentRoom = getRoom(io.sockets.sockets.get(socketId));
+    if (currentRoom) updateRoom(currentRoom);
+  }
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,profileId,svipLevel:action === "grant" ? level : 0,svipUntil:action === "grant" ? profile.svipUntil : 0,message:action === "grant" ? "SVIP granted/extended." : "SVIP removed."});
+});
+
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
   const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001");
   const allProfiles = Object.values(db.profiles || {});
