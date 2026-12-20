@@ -471,6 +471,64 @@ app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
   res.json({ ok: true, profileId });
 });
 
+// Staff sessions are short-lived and held in memory; every staff API checks role server-side.
+const hukaStaffSessions = new Map();
+
+function requireHukaStaff(req, res, next) {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const session = hukaStaffSessions.get(token);
+  if (!session || session.expiresAt <= Date.now()) {
+    if (token) hukaStaffSessions.delete(token);
+    return res.status(401).json({ ok: false, message: "Staff login required." });
+  }
+  const assignment = db.staffRoles?.[session.profileId];
+  if (!assignment || assignment.active === false || assignment.role !== session.role) {
+    hukaStaffSessions.delete(token);
+    return res.status(403).json({ ok: false, message: "Your staff access is no longer active." });
+  }
+  req.hukaStaff = session;
+  next();
+}
+
+const HUKA_STAFF_MODULES = {
+  super_admin: ["users", "rooms", "wallet", "svip", "gifts", "families", "events", "support", "content", "reports", "settings"],
+  admin: ["users", "rooms", "gifts", "families", "events", "support", "content", "reports"],
+  moderator: ["rooms", "users", "support"],
+  host: ["my_room"],
+  family: ["families"],
+  event_manager: ["events"],
+  support: ["support", "users"],
+  finance: ["wallet", "reports"],
+  vip_manager: ["svip", "users"],
+  content_manager: ["content"]
+};
+
+app.get("/staff", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.sendFile(path.join(PUBLIC_DIR, "staff.html"));
+});
+
+app.get("/api/staff/me", requireHukaStaff, (req, res) => {
+  const profile = db.profiles?.[req.hukaStaff.profileId];
+  const role = HUKA_STAFF_ROLES.find(item => item.id === req.hukaStaff.role);
+  if (!profile || !role) return res.status(403).json({ ok: false, message: "Staff profile unavailable." });
+  res.set("Cache-Control", "no-store");
+  res.json({
+    ok: true,
+    profileId: req.hukaStaff.profileId,
+    name: profile.name || "Huka User",
+    role: role.id,
+    roleName: role.name,
+    modules: HUKA_STAFF_MODULES[role.id] || []
+  });
+});
+
+app.post("/api/staff/logout", requireHukaStaff, (req, res) => {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  hukaStaffSessions.delete(token);
+  res.json({ ok: true });
+});
+
 // STAFF GOOGLE LOGIN: verify Google identity and match the Owner-assigned Huka profile.
 app.post("/api/staff/google-login", async (req, res) => {
   try {
@@ -499,9 +557,18 @@ app.post("/api/staff/google-login", async (req, res) => {
     const role = HUKA_STAFF_ROLES.find(item => item.id === assignment.role);
     if (!role) return res.status(403).json({ ok: false, message: "Staff role is not valid." });
 
+    const staffToken = crypto.randomBytes(32).toString("hex");
+    hukaStaffSessions.set(staffToken, {
+      profileId,
+      role: role.id,
+      expiresAt: Date.now() + 2 * 60 * 60 * 1000
+    });
+
     res.set("Cache-Control", "no-store");
     return res.json({
       ok: true,
+      token: staffToken,
+      expiresIn: 7200,
       profileId,
       name: profile.name || "Huka User",
       role: role.id,
