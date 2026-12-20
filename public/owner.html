@@ -29,6 +29,15 @@
  <p class="muted" id="ownerAnalyticsUpdated"></p>
 </section>
 <section class="panel" style="margin-top:14px"><h2>App Settings Control</h2><p class="muted">Control maintenance access, new Google account registration and public announcements.</p><form id="appSettingsForm" style="display:grid;gap:12px"><label class="module"><input id="maintenanceMode" type="checkbox"> <b style="display:inline">Maintenance Mode</b><div class="muted">When enabled, non-owner accounts cannot enter the app.</div></label><label class="module"><input id="registrationEnabled" type="checkbox" checked> <b style="display:inline">New User Registration</b><div class="muted">Turn off to stop creation of new Huka accounts. Existing accounts remain allowed unless maintenance is on.</div></label><button class="btn" type="submit">Save App Settings</button></form><div id="appSettingsMessage" class="error"></div><div class="divider" style="height:1px;background:#56336f;margin:16px 0"></div><h3>Publish App Announcement</h3><form id="ownerAnnouncementForm" style="display:grid;gap:8px"><input id="ownerAnnouncementTitle" class="input" style="margin:0" maxlength="80" placeholder="Announcement title" required><textarea id="ownerAnnouncementMessage" class="input" style="margin:0;min-height:90px" maxlength="1200" placeholder="Announcement message" required></textarea><button class="btn" type="submit">Publish Announcement</button></form><div id="ownerAnnouncementMessageStatus" class="error"></div><h3>Owner Announcements</h3><div id="ownerAnnouncementsList" style="display:grid;gap:8px"><p class="muted">Login to load announcements.</p></div></section><section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
+
+<section class="panel" style="margin-top:14px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>User Activity History</h2><button id="refreshUserActivity" class="btn secondary" type="button">Refresh History</button></div>
+ <p class="muted">Search a Huka ID to view recorded Google logins, room visits, gifts and available wallet/Owner actions. Older records may be limited to the latest saved room visit.</p>
+ <form id="userActivitySearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="userActivityProfileId" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Enter Huka ID"><button class="btn" type="submit">View History</button></form>
+ <div id="userActivityMessage" class="error" style="margin-top:8px"></div>
+ <div id="userActivityProfile" class="muted" style="margin-top:8px"></div>
+ <div id="userActivityList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Enter a Huka ID to view activity.</p></div>
+</section>
 <section class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Owner Activity Log</h2><button id="refreshOwnerActivity" class="btn secondary" type="button">Refresh Log</button></div><p class="muted">Owner ke Block/Unblock, Coins aur SVIP actions ka searchable record. Purane saved user-history records bhi yahan dikhte hain.</p><form id="ownerActivitySearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerActivitySearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search Huka ID, name, action or reason"><button class="btn" type="submit">Search Log</button></form><div id="ownerActivityMessage" class="error" style="margin-top:8px"></div><div id="ownerActivityList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading activity…</p></div></section>
 <section class="panel" style="margin-top:14px">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Security & Login Management</h2><button id="refreshSecurity" class="btn secondary" type="button">Refresh Security</button></div>
@@ -129,6 +138,21 @@ async function loadOwnerActivity(){
   if(d.total>200)message.textContent='Showing latest 200 of '+Number(d.total).toLocaleString('en-IN')+' matching records. Search by Huka ID to narrow results.';
  }catch(e){message.textContent=e.message;list.innerHTML='';}
 }
+
+async function loadUserActivity(){
+ const id=document.getElementById("userActivityProfileId").value.trim(),message=document.getElementById("userActivityMessage"),profile=document.getElementById("userActivityProfile"),list=document.getElementById("userActivityList");
+ message.textContent="";profile.textContent="";
+ if(!id){message.textContent="Enter a Huka ID first.";return;}
+ list.innerHTML='<p class="muted">Loading activity…</p>';
+ try{
+  const r=await fetch("/api/owner/user-activity?profileId="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load user history");
+  profile.textContent=d.profile.name+" · Huka ID "+d.profile.profileId+" · Level "+d.profile.level+" · Coins "+Number(d.profile.coins).toLocaleString("en-IN")+" · "+d.total+" records";
+  list.innerHTML=d.items.length?d.items.map(item=>'<article class="module"><b>'+escapeHtml(String(item.type||"Activity").replace(/_/g," ").toUpperCase())+' · '+escapeHtml(String(item.action||"").replace(/_/g," "))+'</b><div class="muted">'+escapeHtml(item.details||"")+'</div><div class="muted">'+(item.roomName?'Room: '+escapeHtml(item.roomName)+' ('+escapeHtml(item.roomId||'')+') · ':'')+(item.giftName?'Gift: '+escapeHtml(item.giftName)+' · ':'')+(Number(item.amount)?'Coins: '+Number(item.amount).toLocaleString("en-IN")+' · ':'')+new Date(Number(item.at)).toLocaleString()+'</div></article>').join(''):'<p class="muted">No recorded activity found for this Huka ID.</p>';
+ }catch(e){message.textContent=e.message;list.innerHTML='';}
+}
+document.getElementById("userActivitySearchForm").addEventListener("submit",e=>{e.preventDefault();loadUserActivity();});
+document.getElementById("refreshUserActivity").addEventListener("click",loadUserActivity);
 async function loadOwnerUsers(){
  const message=document.getElementById('ownerUsersMessage'), list=document.getElementById('ownerUsersList');
  message.textContent=''; list.innerHTML='<p class="muted">Loading users…</p>';
