@@ -1544,6 +1544,45 @@ app.post("/api/owner/app-announcement/toggle", requireHukaOwner, (req, res) => {
   recordOwnerActivity({type:"announcement",action:item.enabled?"enable_announcement":"disable_announcement",profileId:"100",userName:"Huka Owner",details:(item.enabled?"Enabled: ":"Disabled: ")+String(item.title||"Announcement")});
   saveDB();res.json({ok:true,message:item.enabled?"Announcement enabled.":"Announcement disabled."});
 });
+
+app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const users = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001").map(([, profile]) => profile);
+  const roomsList = Object.values(db.rooms || {});
+  const tickets = Object.values(db.supportTickets || {});
+  const giftsSent = users.reduce((sum, profile) => sum + (Array.isArray(profile.giftHistory) ? profile.giftHistory.length : 0), 0);
+  const growth = Array.from({ length: 7 }, (_, index) => {
+    const start = new Date(now - (6 - index) * dayMs);
+    start.setHours(0, 0, 0, 0);
+    const end = start.getTime() + dayMs;
+    const count = users.filter(profile => {
+      const created = Number(profile.createdAt || profile.registeredAt || profile.createdOn || profile.joinedAt || 0);
+      return created >= start.getTime() && created < end;
+    }).length;
+    return { date: start.toISOString().slice(0, 10), users: count };
+  });
+  const totalCoins = users.reduce((sum, profile) => sum + Math.max(0, Number(profile.coins) || 0), 0);
+  const activeSvip = users.filter(profile => Number(profile.svipLevel) > 0 && Number(profile.svipUntil) > now).length;
+  res.set("Cache-Control", "no-store");
+  res.json({
+    ok: true,
+    generatedAt: now,
+    summary: {
+      totalUsers: users.length,
+      onlineUsers: online.size,
+      savedRooms: roomsList.length,
+      activeRooms: [...rooms.values()].filter(room => room.members && room.members.size > 0).length,
+      totalCoins,
+      activeSvip,
+      blockedUsers: Object.keys(db.blockedUsers || {}).filter(id => String(id) !== "100001").length,
+      openSupport: tickets.filter(ticket => ticket.status === "pending" || ticket.status === "in_progress").length,
+      giftHistoryRecords: giftsSent
+    },
+    userGrowth: growth
+  });
+});
+
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
   const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001");
   const allProfiles = Object.values(db.profiles || {});
