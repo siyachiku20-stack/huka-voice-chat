@@ -71,7 +71,7 @@ app.get("/api/public/app-settings", (req,res) => {
   const settings=db.appSettings||{};
   const announcement=Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true&&item.enabled===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,1).map(item=>({title:String(item.title||""),message:String(item.message||""),updatedAt:Number(item.updatedAt)||0}))[0]||null;
   res.set("Cache-Control","no-store");
-  res.json({ok:true,maintenanceMode:settings.maintenanceMode===true,appVersion:String(require("./package.json").version||"1.0.0"),minAppVersion:String(settings.minAppVersion||""),announcement});
+  res.json({ok:true,maintenanceMode:settings.maintenanceMode===true,features:getOwnerFeatureFlags(),appVersion:String(require("./package.json").version||"1.0.0"),minAppVersion:String(settings.minAppVersion||""),announcement});
 });
 
 app.get("/api/config", (req, res) => {
@@ -1787,7 +1787,7 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
   res.json({ok:true,total:activity.length,items:activity.slice(0,200)});
 });
 
-const OWNER_FEATURE_DEFAULTS = Object.freeze({voiceChat:true,textChat:true,gifts:true,roomCreation:true,privateRooms:true,eventsGames:true,followSystem:true});
+const OWNER_FEATURE_DEFAULTS = Object.freeze({voiceChat:true,textChat:true,gifts:true,roomCreation:true,privateRooms:true,eventsGames:true,greedyBaby:true,wheelGame:true,thirdPartyGames:true,followSystem:true});
 function getOwnerFeatureFlags(){const saved=db.appSettings?.features||{};return Object.fromEntries(Object.entries(OWNER_FEATURE_DEFAULTS).map(([key,value])=>[key,saved[key]===undefined?value:saved[key]===true]));}
 app.post("/api/owner/feature-controls", requireHukaOwner, (req,res)=>{
  const incoming=req.body?.features;
@@ -6371,7 +6371,8 @@ socket.on("unequip-bag-item", (data, callback) => {
   });
 
   socket.on("play-greedy-baby-round", (data, callback) => {
-    if (getOwnerFeatureFlags().eventsGames !== true) return reply(callback,{ok:false,message:"Events and games are temporarily disabled by Huka Owner."});
+    const gameFlags=getOwnerFeatureFlags();
+    if (gameFlags.eventsGames !== true || gameFlags.greedyBaby !== true) return reply(callback,{ok:false,message:"Greedy Baby is temporarily disabled by Huka Owner."});
 
     const user = getUser(socket);
     const profile = getProfile(socket);
