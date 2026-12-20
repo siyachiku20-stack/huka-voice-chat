@@ -7657,6 +7657,7 @@ socket.on("send-cp-gift", (data, callback) => {
   db.giftTransactions ||= [];
   db.giftTransactions.unshift({id:"gift_tx_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:"cp",senderId:String(user.id),senderName:String(user.name||"Huka User"),receiverId:String(partner.id),receiverName:String(partner.name||"Huka User"),giftId:String(gift.id),giftName:String(gift.name||"Gift"),quantity,unitPrice:Number(gift.price)||0,totalCost,roomId:"",roomName:"CP Partner",status:"completed",at:Date.now()});
   db.giftTransactions = db.giftTransactions.slice(0, 10000);
+  addFamilyWeeklyPoints(user.id, "gift", totalCost);
 
   // Update online user coins.
   user.coins = profile.coins;
