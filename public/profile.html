@@ -846,6 +846,7 @@ button {
 
     <div class="profile-details">
       <h1 id="profileName">Huka User</h1>
+      <span id="profileStaffTag" class="huka-profile-staff-tag" style="display:none"></span>
       <div class="profile-id profile-id-line">
         <span class="profile-id-part">ID: <span id="profileId">Loading...</span></span>
         <span class="profile-meta-separator">·</span>
@@ -2509,6 +2510,30 @@ function renderProfile() {
        const nameElement = $("profileName");
 
        nameElement.textContent = name;
+       const staffTagElement = $("profileStaffTag");
+       const staffInfo = ({
+         owner: ["👑 OWNER", "#F5B800", "#241600"],
+         super_admin: ["⭐ SUPER ADMIN", "#A855F7", "#FFFFFF"],
+         admin: ["🛡️ ADMIN", "#3B82F6", "#FFFFFF"],
+         moderator: ["🔰 MODERATOR", "#16A34A", "#FFFFFF"],
+         host: ["🎤 HOST", "#06B6D4", "#082F49"],
+         family: ["👨‍👩‍👧 FAMILY MANAGER", "#EC4899", "#FFFFFF"],
+         event_manager: ["🎉 EVENT MANAGER", "#F97316", "#351300"],
+         support: ["🎧 CUSTOMER SUPPORT", "#0D9488", "#FFFFFF"],
+         finance: ["💰 FINANCE", "#CA8A04", "#241600"],
+         vip_manager: ["💎 VIP/SVIP MANAGER", "#8B5CF6", "#FFFFFF"],
+         content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"]
+       })[profile.staffRole || (String(internalUserId) === "100001" ? "owner" : "")];
+       if (staffTagElement) {
+         if (staffInfo) {
+           staffTagElement.textContent = staffInfo[0];
+           staffTagElement.style.display = "inline-flex";
+           staffTagElement.style.cssText = "display:inline-flex;align-items:center;justify-content:center;margin:7px 0 0;padding:5px 11px;border-radius:8px;font-size:11px;font-weight:900;letter-spacing:.45px;color:" + staffInfo[2] + ";background:linear-gradient(135deg," + staffInfo[1] + ",#F0ABFC);border:1px solid rgba(255,255,255,.55);box-shadow:0 0 12px " + staffInfo[1] + "88,inset 0 1px 2px #ffffff66;";
+         } else {
+           staffTagElement.style.display = "none";
+           staffTagElement.textContent = "";
+         }
+       }
 
        nameElement.classList.remove(
            "svip-name-1",
