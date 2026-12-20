@@ -94,6 +94,10 @@ body {
         🔵 Continue with Google
     </button>
 
+    <button class="login-btn mobile" onclick="staffGoogleLogin()">
+        🛡️ Staff Login with Google
+    </button>
+
     <a href="#" class="back" onclick="localStorage.removeItem('hukaLoggedOut'); window.location.href='index.html'; return false;">‹ Return to Old Account</a>
     
 </div>
@@ -150,6 +154,38 @@ async function googleLogin() {
     }
 }
 
+
+
+// STAFF LOGIN: same Google account already linked to the Huka profile and assigned by Owner.
+async function staffGoogleLogin() {
+    try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const result = await auth.signInWithPopup(provider);
+        const idToken = await result.user.getIdToken();
+
+        const response = await fetch("/api/staff/google-login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken })
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+            alert(data.message || "Staff login failed.");
+            return;
+        }
+
+        localStorage.setItem("hukaUserId", data.profileId);
+        localStorage.setItem("hukaName", data.name);
+        localStorage.setItem("hukaStaffRole", data.role);
+        localStorage.removeItem("hukaLoggedOut");
+
+        alert("Staff Google Login verified!\nHuka ID: " + data.profileId + "\nRole: " + data.roleName + "\nStaff control pages are not enabled yet.");
+    } catch (error) {
+        alert("Staff Login Error: " + error.message);
+    }
+}
 
 // GOOGLE TOKEN VERIFICATION
 
