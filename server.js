@@ -71,7 +71,7 @@ app.get("/api/public/app-settings", (req,res) => {
   const settings=db.appSettings||{};
   const announcement=Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true&&item.enabled===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,1).map(item=>({title:String(item.title||""),message:String(item.message||""),updatedAt:Number(item.updatedAt)||0}))[0]||null;
   res.set("Cache-Control","no-store");
-  res.json({ok:true,maintenanceMode:settings.maintenanceMode===true,features:getOwnerFeatureFlags(),appVersion:String(require("./package.json").version||"1.0.0"),minAppVersion:String(settings.minAppVersion||""),announcement});
+  res.json({ok:true,maintenanceMode:settings.maintenanceMode===true,features:getOwnerFeatureFlags(),thirdPartyGames:getPublicThirdPartyGames(),appVersion:String(require("./package.json").version||"1.0.0"),minAppVersion:String(settings.minAppVersion||""),announcement});
 });
 
 app.get("/api/config", (req, res) => {
@@ -1798,6 +1798,45 @@ app.post("/api/owner/feature-controls", requireHukaOwner, (req,res)=>{
  db.appSettings||={};db.appSettings.features=next;db.appSettings.updatedAt=Date.now();db.appSettings.updatedBy="100";
  if(changed.length)recordOwnerActivity({type:"feature_control",action:"update_features",profileId:"100",userName:"Huka Owner",details:changed.map(key=>key+":"+(next[key]?"ON":"OFF")).join(", ")});
  saveDB();res.json({ok:true,features:next,message:changed.length?"Feature controls saved.":"No feature changes."});
+});
+
+function getPublicThirdPartyGames(){
+ return (Array.isArray(db.appSettings?.thirdPartyGames)?db.appSettings.thirdPartyGames:[])
+  .filter(game=>game&&game.enabled===true&&game.gameUrl)
+  .map(game=>({id:String(game.id||""),name:String(game.name||"Game"),icon:String(game.icon||"🎮"),description:String(game.description||""),gameUrl:String(game.gameUrl||"")}));
+}
+app.get("/api/owner/third-party-games", requireHukaOwner, (req,res)=>{
+ res.set("Cache-Control","no-store");
+ res.json({ok:true,games:Array.isArray(db.appSettings?.thirdPartyGames)?db.appSettings.thirdPartyGames:[]});
+});
+app.post("/api/owner/third-party-games", requireHukaOwner, (req,res)=>{
+ const incoming=req.body?.games;
+ if(!Array.isArray(incoming)||incoming.length>30)return res.status(400).json({ok:false,message:"Provide up to 30 games."});
+ const clean=[];
+ for(const item of incoming){
+  if(!item||typeof item!=="object")return res.status(400).json({ok:false,message:"Invalid game entry."});
+  const name=String(item.name||"").trim().slice(0,60);
+  const icon=String(item.icon||"🎮").trim().slice(0,12)||"🎮";
+  const description=String(item.description||"").trim().slice(0,180);
+  const gameUrl=String(item.gameUrl||"").trim().slice(0,1000);
+  const apiUrl=String(item.apiUrl||"").trim().slice(0,1000);
+  const webhookUrl=String(item.webhookUrl||"").trim().slice(0,1000);
+  if(name.length<2)return res.status(400).json({ok:false,message:"Each game needs a name (at least 2 characters)."});
+  for(const [label,value] of [["Game URL",gameUrl],["API URL",apiUrl],["Webhook URL",webhookUrl]]){
+   if(value){try{const parsed=new URL(value);if(parsed.protocol!=="https:")throw new Error();}catch(e){return res.status(400).json({ok:false,message:label+" must be a valid HTTPS URL."});}}
+  }
+  if(!gameUrl)return res.status(400).json({ok:false,message:"Each game needs a Game URL."});
+  let config=item.config;
+  if(typeof config==="string"){try{config=config.trim()?JSON.parse(config):{};}catch(e){return res.status(400).json({ok:false,message:"Game Config must be valid JSON."});}}
+  if(!config||typeof config!=="object"||Array.isArray(config))return res.status(400).json({ok:false,message:"Game Config must be a JSON object."});
+  if(Buffer.byteLength(JSON.stringify(config),"utf8")>10000)return res.status(400).json({ok:false,message:"Game Config is too large (10 KB max)."});
+  const id=String(item.id||"").trim().slice(0,80)||("game_"+crypto.randomBytes(8).toString("hex"));
+  clean.push({id,name,icon,description,gameUrl,apiUrl,webhookUrl,config,enabled:item.enabled!==false,updatedAt:Date.now()});
+ }
+ db.appSettings||={};db.appSettings.thirdPartyGames=clean;db.appSettings.updatedAt=Date.now();db.appSettings.updatedBy="100";
+ recordOwnerActivity({type:"game_management",action:"update_third_party_games",profileId:"100",userName:"Huka Owner",details:clean.length+" third-party game(s) saved"});
+ saveDB();
+ res.json({ok:true,message:"Third-party game list saved.",games:clean});
 });
 
 app.get("/api/owner/app-settings", requireHukaOwner, (req, res) => {
