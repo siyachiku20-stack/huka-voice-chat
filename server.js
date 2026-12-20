@@ -1082,12 +1082,23 @@ app.get("/api/staff/support", requireHukaStaff, (req, res, next) =>
   db.supportTickets ||= {};
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const tickets = Object.values(db.supportTickets).filter(ticket =>
-    !search || [ticket.id,ticket.category,ticket.subject,ticket.message,ticket.userId,ticket.userName,ticket.status]
-      .some(value => String(value || "").toLowerCase().includes(search))
+    (["admin","super_admin"].includes(req.hukaStaff.role) || !ticket.assignedTo || String(ticket.assignedTo)===String(req.hukaStaff.profileId)) &&
+    (!search || [ticket.id,ticket.category,ticket.subject,ticket.message,ticket.userId,ticket.userName,ticket.status,ticket.assignedToName].some(value => String(value || "").toLowerCase().includes(search)))
   ).sort((a,b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
-   .slice(0, 150);
+   .slice(0, 150).map(ticket=>({...ticket,assignedToName:String(ticket.assignedToName||"Unassigned")}));
   res.set("Cache-Control", "no-store");
   res.json({ok:true,tickets});
+});
+app.post("/api/owner/support/assign", requireHukaOwner, (req,res) => {
+  const ticketId=String(req.body?.ticketId||"").trim(), staffId=String(req.body?.staffId||"").trim();
+  const ticket=db.supportTickets?.[ticketId], assignment=db.staffRoles?.[staffId], profile=db.profiles?.[staffId];
+  if(!ticket)return res.status(404).json({ok:false,message:"Ticket not found."});
+  if(!/^\d{4,20}$/.test(staffId)||!assignment||assignment.active===false||!HUKA_STAFF_MODULES[assignment.role]?.includes("support")||!profile)
+    return res.status(400).json({ok:false,message:"Enter an active Support-authorized staff Huka ID."});
+  ticket.assignedTo=staffId;ticket.assignedToName=String(profile.name||"Support Staff");ticket.updatedAt=Date.now();
+  ticket.history||=[];ticket.history.unshift({status:ticket.status,assignedTo:staffId,staffId:"100001",createdAt:Date.now()});ticket.history=ticket.history.slice(0,50);
+  recordOwnerActivity({type:"support",action:"ticket_assigned",profileId:String(ticket.userId||""),userName:String(ticket.userName||"Huka User"),details:"Assigned ticket "+ticketId+" to Support staff "+staffId});
+  saveDB();res.json({ok:true,message:"Ticket assigned to "+ticket.assignedToName+"."});
 });
 app.post("/api/staff/support/update", requireHukaStaff, (req, res, next) =>
   requireStaffModule("support", req, res, next), (req, res) => {
@@ -1904,7 +1915,7 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
 });
 app.get("/api/owner/complaints", requireHukaOwner, (req,res)=>{
  const search=String(req.query.search||"").trim().toLowerCase().slice(0,80);
- const tickets=Object.values(db.supportTickets||{}).map(t=>({kind:"ticket",id:String(t.id),userId:String(t.userId||""),userName:String(t.userName||"Huka User"),subject:String(t.subject||"Support request"),category:String(t.category||"General Help"),message:String(t.message||""),status:String(t.status||"pending"),createdAt:Number(t.createdAt)||0,replies:Array.isArray(t.replies)?t.replies:[]}));
+ const tickets=Object.values(db.supportTickets||{}).map(t=>({kind:"ticket",id:String(t.id),userId:String(t.userId||""),userName:String(t.userName||"Huka User"),subject:String(t.subject||"Support request"),category:String(t.category||"General Help"),assignedTo:String(t.assignedTo||""),assignedToName:String(t.assignedToName||"Unassigned"),message:String(t.message||""),status:String(t.status||"pending"),createdAt:Number(t.createdAt)||0,replies:Array.isArray(t.replies)?t.replies:[]}));
  const feedback=[];for(const [uid,p] of Object.entries(db.profiles||{})){if(uid==="100001")continue;(Array.isArray(p.feedback)?p.feedback:[]).forEach((v,i)=>feedback.push({kind:"feedback",id:"feedback:"+uid+":"+i,userId:uid,userName:String(p.name||"Huka User"),subject:"Profile feedback",message:String(v.message||""),status:String(v.status||"new"),createdAt:Number(v.date)||0}));}
  const items=[...tickets,...feedback].filter(x=>!search||[x.id,x.userId,x.userName,x.subject,x.message,x.status].some(v=>String(v||"").toLowerCase().includes(search))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,250);
  res.set("Cache-Control","no-store");res.json({ok:true,total:items.length,items});
@@ -9414,6 +9425,17 @@ socket.on("leave-family", callback => {
     reply(callback,{ok:true,message:"Support request submitted. Ticket ID: "+id,ticket:{id,status:ticket.status,subject:ticket.subject}});
   });
 
+  socket.on("send-support-message", (data, callback) => {
+    const user=getUser(socket), ticketId=String(data?.ticketId||"").trim(), message=clean(data?.message,1500);
+    if(!user)return reply(callback,{ok:false,message:"Please login first."});
+    const ticket=db.supportTickets?.[ticketId];
+    if(!ticket||String(ticket.userId)!==String(user.id))return reply(callback,{ok:false,message:"Support ticket not found."});
+    if(ticket.status==="resolved")return reply(callback,{ok:false,message:"This ticket is resolved. Submit a new ticket for more help."});
+    if(message.length<2)return reply(callback,{ok:false,message:"Write at least 2 characters."});
+    ticket.replies||=[];ticket.replies.unshift({text:message,staffId:String(user.id),staffName:String(ticket.userName||"User"),senderRole:"user",createdAt:Date.now()});
+    ticket.replies=ticket.replies.slice(0,50);ticket.status="in_progress";ticket.updatedAt=Date.now();saveDB();
+    reply(callback,{ok:true,message:"Message sent to Customer Service."});
+  });
   socket.on("get-my-support-tickets", (callback) => {
     const user = getUser(socket);
     if (!user) return reply(callback,{ok:false,message:"Please login first."});
