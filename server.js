@@ -2922,6 +2922,7 @@ function getFamilyData(family) {
   return {
     id: family.id,
     name: family.name,
+    logo: family.logo || "👨‍👩‍👧‍👦",
     code: family.code,
     ownerId: family.ownerId,
     members: family.members.map(id =>
