@@ -4,7 +4,7 @@
    Socket.IO + WebRTC Voice
 ========================================== */
 
-const socket = io();
+const socket = io({autoConnect:false});
 
 const $ = id => document.getElementById(id);
 
@@ -249,10 +249,13 @@ function getTime(time) {
    REGISTER USER
 ========================================== */
 
-function registerUser() {
+async function registerUser() {
+  try {const user=await new Promise((resolve,reject)=>{const unsub=hukaAuth.onAuthStateChanged(u=>{unsub();u?resolve(u):reject(new Error("Google login required"));});});hukaIdToken=await user.getIdToken(true);}
+  catch(e){window.location.replace("/login.html");return;}
   socket.emit("register", {
     name: username,
-    profileId: userId
+    profileId: userId,
+    idToken: hukaIdToken
   }, response => {
 
     if (!response || !response.ok) {
@@ -4648,3 +4651,8 @@ function startMiniReaction() {
   restart.addEventListener("click", startMiniReaction);
   $("greedyMiniGameStage").appendChild(restart);
 }
+
+const HUKA_FIREBASE_CONFIG={apiKey:"AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w",authDomain:"huka-voice-chat.firebaseapp.com",projectId:"huka-voice-chat",storageBucket:"huka-voice-chat.firebasestorage.app",messagingSenderId:"99109803783",appId:"1:99109803783:web:d31f5232066e107399d7a2"};
+if(!firebase.apps.length)firebase.initializeApp(HUKA_FIREBASE_CONFIG);
+const hukaAuth=firebase.auth();let hukaIdToken="";
+hukaAuth.onAuthStateChanged(async user=>{if(!user){window.location.replace("/login.html");return;}try{hukaIdToken=await user.getIdToken(true);socket.connect();}catch(e){window.location.replace("/login.html");}});
