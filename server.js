@@ -475,7 +475,7 @@ app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
 const hukaStaffSessions = new Map();
 
 function requireHukaStaff(req, res, next) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const session = hukaStaffSessions.get(token);
   if (!session || session.expiresAt <= Date.now()) {
     if (token) hukaStaffSessions.delete(token);
@@ -524,7 +524,7 @@ app.get("/api/staff/me", requireHukaStaff, (req, res) => {
 });
 
 app.post("/api/staff/logout", requireHukaStaff, (req, res) => {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   hukaStaffSessions.delete(token);
   res.json({ ok: true });
 });
