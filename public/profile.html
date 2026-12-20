@@ -978,7 +978,7 @@ button {
     <span class="menu-arrow">›</span>
   </button>
 
-  <button class="menu-item" onclick="contactManager()">
+  <button class="menu-item" onclick="openSupportCenter()">
     <span class="menu-icon service">🎧</span>
     <span class="menu-label" data-huka="customerService">Customer Service</span>
     <span class="menu-arrow">›</span>
@@ -1999,6 +1999,22 @@ button {
   </div>
 </div>
   
+<!-- HUKA SUPPORT CENTER -->
+<div class="modal" id="supportCenterModal">
+  <div class="modal-box" style="max-height:88vh;overflow-y:auto">
+    <h2>🎧 Huka Customer Support</h2>
+    <p style="font-size:13px;color:#777">Send a support request and track staff replies here.</p>
+    <label>Subject</label>
+    <input id="supportSubject" maxlength="80" placeholder="What do you need help with?">
+    <label>Message</label>
+    <textarea id="supportTicketMessage" maxlength="1500" placeholder="Explain your issue (at least 10 characters)"></textarea>
+    <button class="primary" style="width:100%;margin-top:12px" onclick="submitSupportTicket()">Submit Support Request</button>
+    <h3 style="margin:20px 0 8px">My Support Requests</h3>
+    <div id="mySupportTickets" style="font-size:13px">Loading your requests…</div>
+    <button class="secondary" style="width:100%;margin-top:12px" onclick="closeModal('supportCenterModal')">Close</button>
+  </div>
+</div>
+
 <!-- HUKA DRESS MODAL -->
 
 <div class="modal" id="dressModal">
@@ -5835,6 +5851,45 @@ async function sendFeedback() {
     } else {
         showToast(result.message || "Feedback send nahi hua.");
     }
+}
+
+/* ---------- HUKA SUPPORT CENTER ---------- */
+async function openSupportCenter() {
+    $("supportSubject").value = "";
+    $("supportTicketMessage").value = "";
+    showModal("supportCenterModal");
+    await loadMySupportTickets();
+}
+async function loadMySupportTickets() {
+    const result = await emitRequest("get-my-support-tickets");
+    const box = $("mySupportTickets");
+    if (!isSuccess(result)) { box.textContent = result.message || "Could not load requests."; return; }
+    if (!(result.tickets || []).length) { box.textContent = "You have not submitted any support requests yet."; return; }
+    box.innerHTML = result.tickets.map(ticket => {
+        const status = String(ticket.status || "pending").replace("_"," ").toUpperCase();
+        const replies = (ticket.replies || []).map(reply =>
+            '<div style="margin-top:8px;padding:10px;border-radius:10px;background:#f5eaff"><b>'+escapeHTML(reply.staffName || "Huka Support")+'</b><p style="margin:5px 0">'+escapeHTML(reply.text)+'</p></div>'
+        ).join("");
+        return '<div style="padding:12px;margin:9px 0;border:1px solid #ead7f7;border-radius:12px"><b>'+escapeHTML(ticket.subject)+'</b><div style="color:#7b5597;margin:5px 0">Ticket '+escapeHTML(ticket.id)+' • '+status+'</div><p>'+escapeHTML(ticket.message)+'</p>'+ (replies || '<small style="color:#777">No staff reply yet.</small>') +'</div>';
+    }).join("");
+}
+function escapeHTML(value) {
+    return String(value || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+async function submitSupportTicket() {
+    const subject = $("supportSubject").value.trim();
+    const message = $("supportTicketMessage").value.trim();
+    if (subject.length < 3 || message.length < 10) {
+        showToast("Subject (3+) aur message (10+) characters likhein.");
+        return;
+    }
+    const result = await emitRequest("create-support-ticket", {subject,message});
+    if (isSuccess(result)) {
+        showToast(result.message || "Support request submitted.");
+        $("supportSubject").value = "";
+        $("supportTicketMessage").value = "";
+        await loadMySupportTickets();
+    } else showToast(result.message || "Request submit nahi hui.");
 }
 
 /* ---------- MANAGER CONTACT ---------- */
