@@ -1387,10 +1387,10 @@ button {
    <div class="svip-reward-grid">
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('tag')"><div class="svip-reward-art">🏷️</div><b>SVIP Tag</b><small>Tap for details</small></button>
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('badge')"><div class="svip-reward-art"><img id="svipRewardBadge" src="/assets/svip_06.png" alt="SVIP Badge"></div><b>SVIP Badge</b><small>Tap for details</small></button>
-    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('entry')"><div class="svip-reward-art">🚪</div><b>Entry Tag</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('entry')"><div class="svip-reward-art">🚪</div><b>Entry Effect</b><small>Tap for details</small></button>
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('frame')"><div class="svip-reward-art">🖼️</div><b>Profile Frame</b><small>Tap for details</small></button>
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('effects')"><div class="svip-reward-art">✨</div><b>Special Effects</b><small>Tap for details</small></button>
-    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('gifts')"><div class="svip-reward-art">🎁</div><b>SVIP Gifts</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('gifts')"><div class="svip-reward-art">🎁</div><b>SVIP Gift Effects</b><small>Tap for details</small></button>
    </div>
    <section id="svipRewardDetail" class="svip-reward-detail" role="dialog" aria-modal="true" aria-labelledby="svipRewardDetailTitle" style="display:none">
     <button type="button" class="svip-reward-detail-close" onclick="closeSVIPRewardDetail()" aria-label="Close">×</button>
@@ -3152,8 +3152,24 @@ function formatSVIPCoins(value) {
   return (Number(value) || 0).toLocaleString("en-IN");
 }
 
-const SVIP_REWARD_DETAILS={tag:{icon:"🏷️",title:"SVIP Tag",text:"A special SVIP identity tag for your profile name when supported and active."},badge:{icon:"👑",title:"SVIP Badge",text:"Your selected SVIP level badge. The preview changes when you choose another level."},entry:{icon:"🚪",title:"Entry Tag",text:"A special room-entry identity effect for SVIP members, where supported."},frame:{icon:"🖼️",title:"Profile Frame",text:"A premium profile-picture frame based on your active SVIP level."},effects:{icon:"✨",title:"Special Effects",text:"Decorative premium visual effects associated with SVIP; availability depends on your active level."},gifts:{icon:"🎁",title:"SVIP Gifts",text:"Special gifts associated with SVIP membership. Availability and prices appear in the gift area."}};
-function showSVIPRewardDetail(key){const item=SVIP_REWARD_DETAILS[key];if(!item)return;$("svipRewardDetailIcon").textContent=item.icon;$("svipRewardDetailTitle").textContent=item.title;$("svipRewardDetailText").textContent=item.text;$("svipRewardDetailLevel").textContent="Selected preview: SVIP "+selectedSVIPLevel;$("svipRewardDetail").style.display="block";}
+const SVIP_REWARD_DETAILS={
+ tag:{icon:"🏷️",title:"SVIP Name Tag",text:"Your active SVIP level adds its premium name styling in your profile and room member list."},
+ badge:{icon:"👑",title:"SVIP Badge",text:"Your active SVIP level badge is shown on your profile. The badge preview above changes with the selected level."},
+ entry:{icon:"🚀",title:"SVIP Room Entry Effect",text:"When an active SVIP 1–6 member joins a room, their level-specific vehicle entry animation plays. Entry animations are currently available for levels 1–6."},
+ frame:{icon:"🖼️",title:"SVIP Profile Frame",text:"Your active SVIP level frame is applied to your profile photo and room seat avatar."},
+ effects:{icon:"✨",title:"SVIP Special Effects",text:"Active SVIP styling is applied to your profile ID and room name. Room entry and gift animations also use your SVIP level where supported."},
+ gifts:{icon:"🎁",title:"SVIP Gift Effects",text:"When an active SVIP member sends a gift in a room, a level-themed SVIP gift animation appears. This is an animation benefit; it does not create free or exclusive gifts."}
+};
+function showSVIPRewardDetail(key){
+ const item=SVIP_REWARD_DETAILS[key];if(!item)return;
+ $("svipRewardDetailIcon").textContent=item.icon;
+ $("svipRewardDetailTitle").textContent=item.title;
+ $("svipRewardDetailText").textContent=item.text;
+ const active=Boolean(currentSVIPData?.active && Number(currentSVIPData?.until)>Date.now());
+ const status=active?"Your membership: SVIP "+Number(currentSVIPData.level||1)+" · Active until "+new Date(currentSVIPData.until).toLocaleDateString("en-IN"):"Preview only · Buy a plan to activate these benefits";
+ $("svipRewardDetailLevel").textContent="Selected preview: SVIP "+selectedSVIPLevel+" · "+status;
+ $("svipRewardDetail").style.display="block";
+}
 function closeSVIPRewardDetail(){const panel=$("svipRewardDetail");if(panel)panel.style.display="none";}
 let selectedSVIPLevel = 6;
 let currentSVIPData = null;
