@@ -290,6 +290,27 @@ button {
   object-fit: cover;
   display: none;
 }
+.profile-cover-brand {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 12px #25103599;
+}
+.profile-cover-brand img {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px #25103566);
+}
+.profile-cover-brand span {
+  font-size: clamp(17px,4vw,25px);
+}
 .profile-cover::after {
   content: "";
   position: absolute;
@@ -923,8 +944,12 @@ button {
 <section class="profile-header">
 
   <div class="profile-cover" id="profileCover">
+    <div class="profile-cover-brand" id="profileCoverBrand">
+      <img src="/assets/huka-default-dp.svg" alt="Huka logo">
+      <span>HUKA VOICE CHAT</span>
+    </div>
     <img id="profileCoverImage" alt="Profile cover">
-    <button class="profile-cover-action" id="profileCoverAction" type="button" onclick="openEdit()">🖼️ Add Profile Cover</button>
+    <button class="profile-cover-action" id="profileCoverAction" type="button" onclick="openEdit()" style="display:none">🖼️ Add Profile Cover</button>
   </div>
 
   <button class="edit-button" onclick="openEdit()" data-huka="editProfile">✏ Edit Profile</button>
@@ -1147,13 +1172,16 @@ button {
       style="margin-bottom:10px;"
     >
 
-    <label>🖼️ Profile Cover</label>
-    <div style="margin:10px 0;text-align:center;">
-      <img id="coverPreview" alt="Cover preview" style="display:none;width:100%;height:105px;object-fit:cover;border-radius:12px;border:2px solid #e8d3fa;">
-      <div id="coverPreviewEmpty" style="padding:22px 10px;border-radius:12px;background:linear-gradient(110deg,#8738d5,#e34b9b);color:white;font-size:12px;">Choose a wide photo for your profile banner</div>
+    <div id="coverEditorSection" style="display:none">
+      <label>🖼️ Profile Cover (SVIP 5+)</label>
+      <div style="margin:10px 0;text-align:center;">
+        <img id="coverPreview" alt="Cover preview" style="display:none;width:100%;height:105px;object-fit:cover;border-radius:12px;border:2px solid #e8d3fa;">
+        <div id="coverPreviewEmpty" style="padding:22px 10px;border-radius:12px;background:linear-gradient(110deg,#8738d5,#e34b9b);color:white;font-size:12px;">Choose a wide photo for your profile banner</div>
+      </div>
+      <input type="file" id="coverFile" accept="image/*" onchange="previewCover(event)" style="margin-bottom:10px;">
+      <small style="display:block;color:#8b8497;font-size:11px;margin-top:-4px;">Active SVIP 5 or above required. Image is cropped to a wide banner; maximum source size: 5 MB.</small>
     </div>
-    <input type="file" id="coverFile" accept="image/*" onchange="previewCover(event)" style="margin-bottom:10px;">
-    <small style="display:block;color:#8b8497;font-size:11px;margin-top:-4px;">Image will be cropped to a wide banner. Maximum source size: 5 MB.</small>
+    <p id="coverLockedNotice" style="display:none;padding:12px;border-radius:10px;background:#f4eaff;color:#74439b;font-size:12px;">🔒 Profile Cover is available for active SVIP 5–11 members. Your profile displays the Huka logo.</p>
 
     <label>Nickname</label>
     <input id="editName" maxlength="20" placeholder="Your name">
@@ -2558,6 +2586,7 @@ function updateProfileSVIP(svip) {
 
         applySVIPProfileIdStyle();
         applySVIPProfileFrame();
+        updateProfileCoverUI();
         return;
     }
 
@@ -2572,6 +2601,7 @@ function updateProfileSVIP(svip) {
     if (levelText) {
         levelText.textContent = level;
     }
+    updateProfileCoverUI();
 
     if (expiryText) {
         expiryText.textContent = "";
@@ -2640,6 +2670,50 @@ function applySVIPProfileFrame() {
         frame.style.display = "none";
     };
   }
+
+/* ---------- PROFILE COVER ACCESS ---------- */
+
+function updateProfileCoverUI() {
+    const level = Number(profile?.svipLevel || 0);
+    const expiry = Number(profile?.svipUntil || 0);
+    const unlocked = level >= 5 && level <= 11 && expiry > Date.now();
+    const cover = unlocked ? (selectedCover || profile?.coverImage || "") : "";
+    const coverImage = $("profileCoverImage");
+    const brand = $("profileCoverBrand");
+    const coverAction = $("profileCoverAction");
+    const editorSection = $("coverEditorSection");
+    const lockedNotice = $("coverLockedNotice");
+    const coverPreview = $("coverPreview");
+    const coverPreviewEmpty = $("coverPreviewEmpty");
+
+    if (coverImage) {
+      if (cover) {
+        coverImage.src = cover;
+        coverImage.style.display = "block";
+      } else {
+        coverImage.removeAttribute("src");
+        coverImage.style.display = "none";
+      }
+    }
+    if (brand) brand.style.display = cover ? "none" : "flex";
+    if (coverAction) {
+      coverAction.style.display = unlocked ? "block" : "none";
+      coverAction.textContent = cover ? "🖼️ Change Cover" : "🖼️ Add Profile Cover";
+    }
+    if (editorSection) editorSection.style.display = unlocked ? "block" : "none";
+    if (lockedNotice) lockedNotice.style.display = unlocked ? "none" : "block";
+    if (coverPreview) {
+      if (cover) {
+        coverPreview.src = cover;
+        coverPreview.style.display = "block";
+        if (coverPreviewEmpty) coverPreviewEmpty.style.display = "none";
+      } else {
+        coverPreview.removeAttribute("src");
+        coverPreview.style.display = "none";
+        if (coverPreviewEmpty) coverPreviewEmpty.style.display = "block";
+      }
+    }
+}
 
 /* ---------- DISPLAY PROFILE ---------- */
 
@@ -2784,33 +2858,7 @@ function renderProfile() {
             "/assets/default-avatar.png";
     }
 
-    // Profile cover banner
-    const coverImage = $("profileCoverImage");
-    const coverAction = $("profileCoverAction");
-    const coverPreview = $("coverPreview");
-    const coverPreviewEmpty = $("coverPreviewEmpty");
-    const cover = selectedCover || profile.coverImage || "";
-    if (coverImage) {
-      if (cover) {
-        coverImage.src = cover;
-        coverImage.style.display = "block";
-      } else {
-        coverImage.removeAttribute("src");
-        coverImage.style.display = "none";
-      }
-    }
-    if (coverAction) coverAction.textContent = cover ? "🖼️ Change Cover" : "🖼️ Add Profile Cover";
-    if (coverPreview) {
-      if (cover) {
-        coverPreview.src = cover;
-        coverPreview.style.display = "block";
-        if (coverPreviewEmpty) coverPreviewEmpty.style.display = "none";
-      } else {
-        coverPreview.removeAttribute("src");
-        coverPreview.style.display = "none";
-        if (coverPreviewEmpty) coverPreviewEmpty.style.display = "block";
-      }
-    }
+    updateProfileCoverUI();
 
     // Active Frame
     const frameBox = $("avatarFrame");
@@ -2931,6 +2979,13 @@ function openEdit() {
 }  
   
 function previewCover(event) {
+    const level = Number(profile?.svipLevel || 0);
+    const expiry = Number(profile?.svipUntil || 0);
+    if (!(level >= 5 && level <= 11 && expiry > Date.now())) {
+        showToast("Profile Cover ke liye active SVIP 5 ya usse upar chahiye.");
+        event.target.value = "";
+        return;
+    }
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
@@ -3063,6 +3118,12 @@ async function saveProfile() {
         updates.avatar = selectedAvatar;
     }
     if (selectedCover) {
+        const level = Number(profile?.svipLevel || 0);
+        const expiry = Number(profile?.svipUntil || 0);
+        if (!(level >= 5 && level <= 11 && expiry > Date.now())) {
+            showToast("Profile Cover ke liye active SVIP 5 ya usse upar chahiye.");
+            return;
+        }
         updates.coverImage = selectedCover;
     }
 
