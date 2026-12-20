@@ -9419,7 +9419,7 @@ socket.on("leave-family", callback => {
     if (!user) return reply(callback,{ok:false,message:"Please login first."});
     const tickets = Object.values(db.supportTickets || {}).filter(t=>String(t.userId)===String(user.id))
       .sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,30)
-      .map(t=>({id:t.id,subject:t.subject,message:t.message,status:t.status,createdAt:t.createdAt,
+      .map(t=>({id:t.id,category:t.category||"General Help",subject:t.subject,message:t.message,status:t.status,createdAt:t.createdAt,
         updatedAt:t.updatedAt,replies:(t.replies||[]).map(r=>({text:r.text,staffName:r.staffName,createdAt:r.createdAt}))}));
     reply(callback,{ok:true,tickets});
   });
