@@ -6010,7 +6010,7 @@ function openSettingPage(type) {
         about: "Welcome to Huka Voice Chat 💜 Connect, play and make friends.",
         logout: "Logout will not delete your Huka account or your saved progress.",
         mobile: "Mobile number login setup will be added here.",
-        google: "Google login setup will be added here.",
+        google: profile?.googleEmail ? ("Google account linked: " + profile.googleEmail) : "Your Huka ID is not linked yet. Ask the Huka Owner to verify and link your existing ID before using Google Login.",
         backup: "Your Huka ID, level, coins, diamonds and profile data should remain محفوظ."
     };
 
