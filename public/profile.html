@@ -1369,6 +1369,39 @@ button {
   </div>
 </div>
 
+<!-- FULL SCREEN SVIP CENTER -->
+<section id="svipFullPage" aria-label="Super SVIP">
+ <div class="svip-full-inner">
+  <div class="svip-full-top">
+   <button class="svip-full-back" type="button" onclick="closeSVIPPage()" aria-label="Back">‹</button>
+   <div class="svip-full-coins">🪙 <span id="svipPageCoins">Loading...</span></div>
+  </div>
+  <div class="svip-full-title"><h1>Super <span>SVIP</span></h1><p>Makes you stand out</p></div>
+  <div class="svip-full-tabs"><button class="active" type="button" onclick="switchSVIPTab('svip',this)">SVIP</button><button type="button" onclick="switchSVIPTab('my',this)">My</button></div>
+  <div id="svipShowcaseArea">
+   <div class="svip-showcase">
+    <div class="svip-stage"><img id="svipHeroBadge" src="/assets/svip_06.png" alt="SVIP badge"><h2 id="svipHeroLevel">SVIP 6</h2><p id="svipHeroName">Golden Royal</p></div>
+    <div class="svip-level-rail" id="svipLevelRail"></div>
+   </div>
+   <div class="svip-identification">Identification <small id="svipIdentificationCount">9/9</small></div>
+   <div class="svip-reward-grid">
+    <div class="svip-reward-tile"><div class="svip-reward-art">🏷️</div><b>SVIP Tag</b></div>
+    <div class="svip-reward-tile"><div class="svip-reward-art"><img id="svipRewardBadge" src="/assets/svip_06.png" alt="SVIP Badge"></div><b>SVIP Badge</b></div>
+    <div class="svip-reward-tile"><div class="svip-reward-art">🚪</div><b>Entry Tag</b></div>
+    <div class="svip-reward-tile"><div class="svip-reward-art">🖼️</div><b>Profile Frame</b></div>
+    <div class="svip-reward-tile"><div class="svip-reward-art">✨</div><b>Special Effects</b></div>
+    <div class="svip-reward-tile"><div class="svip-reward-art">🎁</div><b>SVIP Gifts</b></div>
+   </div>
+   <div id="svipPageStatus">Loading SVIP details...</div>
+   <h3 class="svip-plan-heading">Choose Your SVIP Level</h3>
+   <p class="svip-plan-note">Every membership is valid for 30 days.</p>
+   <div id="svipPagePlans">Loading SVIP plans...</div>
+  </div>
+  <div id="svipMyArea" style="display:none"><div id="svipMyStatus" class="svip-identification">Your SVIP membership details will appear here.</div></div>
+  <button class="svip-page-close" type="button" onclick="closeSVIPPage()">Close</button>
+ </div>
+</section>
+
 <!-- FULL SCREEN MEDAL CENTER -->
 <section id="medalFullPage" aria-label="Medal Center" style="display:none">
   <header class="medal-page-header">
@@ -3113,90 +3146,113 @@ function formatSVIPCoins(value) {
   return (Number(value) || 0).toLocaleString("en-IN");
 }
 
-async function openSVIP() {
-  showModal("svipModal");
+let selectedSVIPLevel = 6;
+let currentSVIPData = null;
 
-  const plansBox = $("svipPlans");
-  const statusBox = $("svipStatus");
-  const coinsBox = $("svipCoins");
+function closeSVIPPage() {
+  const page = $("svipFullPage");
+  if (page) page.style.display = "none";
+  document.body.style.overflow = "";
+}
 
-  if (plansBox) plansBox.textContent = "Loading SVIP plans...";
-  if (statusBox) statusBox.textContent = "Loading...";
-  if (coinsBox) coinsBox.textContent = "Loading...";
+function switchSVIPTab(tab, button) {
+  document.querySelectorAll(".svip-full-tabs button").forEach(item => item.classList.remove("active"));
+  if (button) button.classList.add("active");
+  $("svipShowcaseArea").style.display = tab === "svip" ? "block" : "none";
+  $("svipMyArea").style.display = tab === "my" ? "block" : "none";
+  if (tab === "my") {
+    const svip = currentSVIPData || {};
+    $("svipMyStatus").innerHTML = svip.active
+      ? `👑 SVIP ${Number(svip.level) || 1} ACTIVE<br><small>Valid Until: ${svip.until ? new Date(svip.until).toLocaleString("en-IN") : "Active"}</small>`
+      : "💚 Aapki SVIP membership abhi active nahi hai.";
+  }
+}
 
-  const result = await emitRequest("get-svip", {
-    userId: getUserId()
+function selectSVIPLevel(level) {
+  selectedSVIPLevel = Number(level) || 1;
+  const style = SVIP_LEVEL_STYLES[selectedSVIPLevel - 1] || {name:"Royal"};
+  const imageNumber = String(selectedSVIPLevel).padStart(2,"0");
+  $("svipHeroBadge").src = `/assets/svip_${imageNumber}.png`;
+  $("svipRewardBadge").src = `/assets/svip_${imageNumber}.png`;
+  $("svipHeroLevel").textContent = `SVIP ${selectedSVIPLevel}`;
+  $("svipHeroName").textContent = style.name;
+  document.querySelectorAll("#svipLevelRail button").forEach(button => {
+    button.classList.toggle("active", Number(button.dataset.level) === selectedSVIPLevel);
   });
+}
 
-  if (!result || result.ok === false) {
-    if (plansBox) plansBox.textContent = "SVIP plans load nahi hue.";
-    showToast(result?.message || "SVIP details load nahi hue.");
-    return;
-  }
-
-  const svip = result.svip || result;
-  const plans = svip.plans || result.plans || [];
-
-  if (coinsBox) {
-    coinsBox.textContent = formatSVIPCoins(svip.coins);
-  }
-
-  if (statusBox) {
-    if (svip.active) {
-      const expiry = svip.until
-        ? new Date(svip.until).toLocaleString("en-IN")
-        : "Active";
-
-      statusBox.innerHTML =
-        `👑 SVIP ${Number(svip.level) || 1} ACTIVE<br>` +
-        `<small>Valid Until: ${expiry}</small>`;
-    } else {
-      statusBox.textContent = "💜 SVIP Not Active — Choose Your Level";
-    }
-  }
-
-  if (!plansBox) return;
-
-  plansBox.innerHTML = "";
-
-  plans.forEach(plan => {
+function renderSVIPPagePlans(plans) {
+  const box = $("svipPagePlans");
+  if (!box) return;
+  box.innerHTML = "";
+  (plans || []).forEach(plan => {
     const level = Number(plan.level);
-    const style = SVIP_LEVEL_STYLES[level - 1] || {
-      icon: "👑",
-      name: "Royal"
-    };
-
+    const style = SVIP_LEVEL_STYLES[level - 1] || {icon:"👑",name:"Royal"};
     const card = document.createElement("div");
     card.className = `svip-level-card svip-level-${level}`;
-
     const title = document.createElement("h3");
     title.textContent = `${style.icon} SVIP ${level}`;
-
-    const styleName = document.createElement("p");
-    styleName.className = "svip-style-name";
-    styleName.textContent = style.name;
-
+    const name = document.createElement("p");
+    name.className = "svip-style-name";
+    name.textContent = style.name;
     const price = document.createElement("strong");
     price.className = "svip-price";
     price.textContent = `${formatSVIPCoins(plan.price)} Coins`;
-
-    const duration = document.createElement("span");
-    duration.className = "svip-days";
-    duration.textContent = "30 Days Membership";
-
-    const button = document.createElement("button");
-    button.className = "primary svip-buy-btn";
-    button.textContent = "Buy Now";
-    button.type = "button";
-    button.onclick = () => buySVIP(plan.id);
-
-    card.append(title, styleName, price, duration, button);
-    plansBox.appendChild(card);
+    const days = document.createElement("span");
+    days.className = "svip-days";
+    days.textContent = "30 Days Membership";
+    const buy = document.createElement("button");
+    buy.className = "primary svip-buy-btn";
+    buy.type = "button";
+    buy.textContent = "Buy Now";
+    buy.onclick = () => buySVIP(plan.id);
+    card.append(title,name,price,days,buy);
+    box.appendChild(card);
   });
+  if (!plans || !plans.length) box.textContent = "No SVIP plans available.";
+}
 
-  if (!plans.length) {
-    plansBox.textContent = "No SVIP plans available.";
+async function openSVIP() {
+  const page = $("svipFullPage");
+  if (page) page.style.display = "block";
+  document.body.style.overflow = "hidden";
+  $("svipPageCoins").textContent = "Loading...";
+  $("svipPageStatus").textContent = "Loading SVIP details...";
+  $("svipPagePlans").textContent = "Loading SVIP plans...";
+  $("svipLevelRail").innerHTML = "";
+  for (let level = 1; level <= 11; level++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.level = String(level);
+    const img = document.createElement("img");
+    img.src = `/assets/svip_${String(level).padStart(2,"0")}.png`;
+    img.alt = `SVIP ${level}`;
+    const label = document.createElement("span");
+    label.textContent = `SVIP ${level}`;
+    button.append(img,label);
+    button.onclick = () => selectSVIPLevel(level);
+    $("svipLevelRail").appendChild(button);
   }
+  selectSVIPLevel(selectedSVIPLevel);
+
+  const result = await emitRequest("get-svip", {userId:getUserId()});
+  if (!result || result.ok === false) {
+    $("svipPagePlans").textContent = "SVIP plans load nahi hue.";
+    $("svipPageStatus").textContent = result?.message || "SVIP details load nahi hue.";
+    showToast(result?.message || "SVIP details load nahi hue.");
+    return;
+  }
+  const svip = result.svip || result;
+  currentSVIPData = svip;
+  const plans = svip.plans || result.plans || [];
+  $("svipPageCoins").textContent = formatSVIPCoins(svip.coins);
+  $("svipPageStatus").innerHTML = svip.active
+    ? `👑 SVIP ${Number(svip.level) || 1} ACTIVE<br><small>Valid Until: ${svip.until ? new Date(svip.until).toLocaleString("en-IN") : "Active"}</small>`
+    : "💚 SVIP Not Active — Choose Your Level";
+  if (svip.active && Number(svip.level) >= 1 && Number(svip.level) <= 11) {
+    selectSVIPLevel(Number(svip.level));
+  }
+  renderSVIPPagePlans(plans);
 }
 
 async function buySVIP(planId) {
@@ -6824,6 +6880,50 @@ startHukaAuthSocket(socket);
   .medal-card { min-height:118px; }
   .medal-card img,.medal-card-icon { width:56px; height:56px; font-size:42px; }
 }
+
+
+/* FULL-SCREEN SVIP EXPERIENCE */
+#svipFullPage{display:none;position:fixed;inset:0;z-index:10050;overflow-y:auto;background:radial-gradient(ellipse at 50% 28%,#176b38 0%,#064126 48%,#021d18 100%);color:#fff8d8;font-family:Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#svipFullPage:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(circle at 18% 20%,#d8ff75 0 1px,transparent 2px),radial-gradient(circle at 80% 35%,#ffe58a 0 1px,transparent 2px),radial-gradient(circle at 45% 70%,#a8ff9c 0 1px,transparent 2px);background-size:85px 95px,110px 130px,140px 120px}
+.svip-full-inner{position:relative;max-width:620px;min-height:100%;margin:auto;padding:18px 12px 28px}
+.svip-full-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.svip-full-back{border:0;background:#082c1eaa;color:#fff;font-size:30px;width:42px;height:42px;border-radius:50%}
+.svip-full-coins{border:1px solid #e9ca69;border-radius:22px;padding:8px 12px;background:#123b24;color:#ffe58a;font-weight:800;font-size:12px}
+.svip-full-title{text-align:center;margin:12px 0 18px}
+.svip-full-title h1{margin:0;font:italic 900 clamp(34px,9vw,56px) Georgia,serif;color:#fff7d2;text-shadow:0 3px 0 #956c19,0 0 18px #f4d76b}
+.svip-full-title h1 span{color:#ffdc65}
+.svip-full-title p{font-size:clamp(15px,4vw,22px);font-weight:700;margin:8px 0;color:#f7fff0}
+.svip-full-tabs{display:flex;justify-content:center;gap:34px;border-bottom:1px solid #c7a84b88;margin:0 4px 14px}
+.svip-full-tabs button{background:none;border:0;color:#dcebd1;font-size:17px;padding:9px 12px}
+.svip-full-tabs button.active{color:#ffe27a;border-bottom:3px solid #f5d45e;font-weight:900}
+.svip-showcase{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;align-items:stretch}
+.svip-stage{min-height:330px;border:2px solid #d6b650;border-radius:24px;background:radial-gradient(ellipse at center,#4e9b35 0%,#14502a 48%,#05251a 100%);box-shadow:inset 0 0 25px #d8ff6433,0 0 18px #d5bb4a44;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 8px;position:relative;overflow:hidden}
+.svip-stage:before{content:"";position:absolute;inset:10px;border:1px solid #e8d27677;border-radius:18px}
+.svip-stage img{width:min(72%,220px);height:190px;object-fit:contain;filter:drop-shadow(0 0 18px #baff60);position:relative;z-index:1}
+.svip-stage h2{margin:4px 0 0;color:#ffe77b;font:900 26px Georgia,serif;text-shadow:0 2px 5px #311d00;position:relative;z-index:1}
+.svip-stage p{margin:6px 0;color:#e8f6d4;font-size:12px;position:relative;z-index:1}
+.svip-level-rail{border:1px solid #d5c16d88;border-radius:52px;background:#c9dfc022;backdrop-filter:blur(5px);padding:8px 5px;display:flex;flex-direction:column;gap:5px;max-height:370px;overflow:auto}
+.svip-level-rail button{border:1px solid transparent;background:transparent;border-radius:28px;color:#f8edc5;padding:5px 2px;font-size:10px;font-weight:800}
+.svip-level-rail button.active{background:#f3d66c33;border-color:#ffe17b;box-shadow:0 0 12px #f7df72}
+.svip-level-rail img{width:54px;height:48px;object-fit:contain;display:block;margin:auto}
+.svip-identification{margin:18px 0 10px;text-align:center;color:#fff2bd;font-weight:900;font-size:17px}
+.svip-identification small{display:block;font-size:12px;margin-top:4px;color:#d7edbb}
+.svip-reward-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.svip-reward-tile{min-height:125px;border:2px solid #54e78b;border-radius:13px;background:linear-gradient(145deg,#0a4c2c,#062719);box-shadow:inset 0 0 12px #4eff8a22;padding:10px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#fff5d4;font-size:12px}
+.svip-reward-art{height:64px;width:100%;display:flex;align-items:center;justify-content:center;font-size:42px;color:#ffdf70;text-shadow:0 0 12px #e6c55b}
+.svip-reward-art img{width:64px;height:64px;object-fit:contain}
+.svip-plan-heading{text-align:center;color:#ffe68b;margin:18px 0 5px}
+.svip-plan-note{text-align:center;color:#d9eacb;font-size:11px;margin:0 0 12px}
+#svipPageStatus{text-align:center;border:1px solid #e2c76688;border-radius:12px;padding:10px;margin:12px 0;background:#092f20;color:#ffe99a;font-size:12px}
+#svipPagePlans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#svipPagePlans .svip-level-card{background:linear-gradient(145deg,#164d2c,#08291e);border:1px solid #d6bd58;border-radius:14px;padding:12px;text-align:center;color:#fff2c5}
+#svipPagePlans h3{margin:0 0 5px}
+#svipPagePlans .svip-style-name{margin:0 0 7px;color:#cdebb4;font-size:12px}
+#svipPagePlans .svip-price{display:block;color:#ffe17a;margin:6px 0}
+#svipPagePlans .svip-days{display:block;font-size:10px;color:#d9e7ce;margin-bottom:9px}
+#svipPagePlans .svip-buy-btn{border:0;border-radius:20px;background:linear-gradient(90deg,#f7d66c,#fff0a6);color:#3b2a06;font-weight:900;padding:8px 15px}
+.svip-page-close{display:block;margin:18px auto 0;border:1px solid #f0d875;background:#173f27;color:#fff1b6;border-radius:22px;padding:10px 25px}
+@media(max-width:360px){.svip-showcase{grid-template-columns:minmax(0,1fr) 82px}.svip-stage{min-height:290px}.svip-level-rail img{width:44px;height:40px}.svip-reward-tile{min-height:110px;font-size:10px}}
 
 </style>
 
