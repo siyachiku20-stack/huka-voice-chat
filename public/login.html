@@ -98,7 +98,7 @@ body {
         🛡️ Staff Login with Google
     </button>
 
-    <a href="#" class="back" onclick="localStorage.removeItem('hukaLoggedOut'); window.location.href='index.html'; return false;">‹ Return to Old Account</a>
+    <p class="back">Your Huka account is protected by your Google account.</p>
     
 </div>
 
@@ -197,10 +197,8 @@ async function verifyGoogleUser(user) {
             return;
         }
 
-        alert("Google Verified Successfully!");
-
-        console.log("Google UID:", data.uid);
-        console.log("Google Email:", data.email);
+        localStorage.removeItem("hukaLoggedOut");
+        window.location.replace("/index.html");
 
     } catch (error) {
 
