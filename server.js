@@ -3588,7 +3588,7 @@ function isMember(room, socket) {
 }
 
 function findGift(giftId) {
-  return GIFTS.find(gift =>
+  return getEffectiveGifts().find(gift =>
     gift.id === String(giftId) ||
     gift.name.toLowerCase() === String(giftId).toLowerCase()
   );
@@ -6095,7 +6095,7 @@ if (bountyProfile) {
   socket.on("get-gifts", (data, callback) => {
     reply(callback, {
       ok: true,
-      gifts: GIFTS,
+      gifts: getEffectiveGifts(),
       categories: GIFT_CATEGORIES
     });
   });
