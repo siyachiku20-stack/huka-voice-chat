@@ -700,6 +700,94 @@ app.post("/api/staff/wallet/adjust", requireHukaStaff, (req, res, next) =>
   return res.json({ok:true,profileId:requestedId,oldCoins,coins:newCoins,changed:action === "add" ? amount : -amount,message:"Wallet updated and history saved."});
 });
 
+// Staff SVIP management. Only SVIP-authorized roles can grant, extend, or remove access.
+app.get("/api/staff/svip/users", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("svip", req, res, next), (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const now = Date.now();
+  const users = Object.entries(db.profiles || {})
+    .filter(([id, profile]) => id !== "100001" &&
+      (!search || id.toLowerCase().includes(search) ||
+       String(profile?.name || "").toLowerCase().includes(search)))
+    .slice(0, 100)
+    .map(([id, profile]) => {
+      const until = Number(profile?.svipUntil) || 0;
+      const active = until > now && Number(profile?.svipLevel) >= 1;
+      return {
+        profileId: id,
+        name: String(profile?.name || "Huka User"),
+        svipLevel: active ? Number(profile.svipLevel) : 0,
+        svipUntil: active ? until : 0
+      };
+    });
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, users });
+});
+
+app.post("/api/staff/svip/adjust", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("svip", req, res, next), (req, res) => {
+  const profileId = String(req.body?.profileId || "").trim();
+  const action = String(req.body?.action || "").trim();
+  const level = Number(req.body?.level);
+  const days = Number(req.body?.days);
+  const reason = String(req.body?.reason || "").trim().slice(0, 250);
+  if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (profileId === "100001") return res.status(403).json({ok:false,message:"The Owner SVIP cannot be changed by Staff."});
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  if (!["grant","remove"].includes(action)) return res.status(400).json({ok:false,message:"Choose grant or remove."});
+  if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
+  if (action === "grant" && (!Number.isInteger(level) || level < 1 || level > 11)) {
+    return res.status(400).json({ok:false,message:"SVIP level must be from 1 to 11."});
+  }
+  if (action === "grant" && (!Number.isInteger(days) || days < 1 || days > 3650)) {
+    return res.status(400).json({ok:false,message:"Duration must be 1 to 3650 days."});
+  }
+  const now = Date.now();
+  const oldLevel = Number(profile.svipUntil) > now ? Number(profile.svipLevel) || 1 : 0;
+  const oldUntil = Number(profile.svipUntil) > now ? Number(profile.svipUntil) : 0;
+  if (action === "grant") {
+    profile.svipLevel = level;
+    profile.svipUntil = Math.max(now, oldUntil) + days * 86400000;
+  } else {
+    profile.svipLevel = 0;
+    profile.svipUntil = 0;
+  }
+  profile.svipHistory ||= [];
+  profile.svipHistory.unshift({
+    action,
+    oldLevel,
+    oldUntil,
+    newLevel: action === "grant" ? level : 0,
+    newUntil: action === "grant" ? profile.svipUntil : 0,
+    days: action === "grant" ? days : 0,
+    reason,
+    staffId: String(req.hukaStaff.profileId),
+    date: now
+  });
+  profile.svipHistory = profile.svipHistory.slice(0, 100);
+  saveDB();
+  for (const [socketId, onlineUser] of online.entries()) {
+    if (String(onlineUser.id) === profileId) {
+      io.to(socketId).emit("profile-update", {
+        id: profileId,
+        svipLevel: action === "grant" ? level : 0,
+        svipUntil: action === "grant" ? profile.svipUntil : 0
+      });
+      const currentRoom = getRoom(io.sockets.sockets.get(socketId));
+      if (currentRoom) updateRoom(currentRoom);
+    }
+  }
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    ok: true,
+    profileId,
+    svipLevel: action === "grant" ? level : 0,
+    svipUntil: action === "grant" ? profile.svipUntil : 0,
+    message: action === "grant" ? "SVIP granted/extended and history saved." : "SVIP removed and history saved."
+  });
+});
+
 app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
   requireStaffModule("users", req, res, next), (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
