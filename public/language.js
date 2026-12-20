@@ -620,6 +620,7 @@ es: {
     followers: "Seguidores",
     following: "Siguiendo",
     visitors: "Visitantes"
+}
 };
 const RTL=new Set(["ar","ur"]);
 const getLang=()=>{try{return localStorage.getItem("hukaLanguage")||"en"}catch(_){return "en"}};
