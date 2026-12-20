@@ -1472,6 +1472,7 @@ button {
     <section id="familyMembersPane" class="family-pane" style="display:none">
       <h3>👥 Family Members</h3><div id="familyMembersList">Family members yahan dikhenge.</div>
       <button class="family-green-btn family-wide-btn" onclick="shareFamily()">➕ Invite Members</button>
+      <button class="family-gold-btn family-wide-btn" type="button" onclick="switchFamilyTab(\'about\')">⚙️ Manage Family</button>
     </section>
     <section id="familyChatPane" class="family-pane" style="display:none">
       <h3>💬 Family Chat</h3>
@@ -2196,19 +2197,15 @@ socket.on("family:updated", (family) => {
         return;
     }
 
+    const activeTab = document.querySelector("#familyTabs [data-family-tab].active")?.dataset.familyTab || "members";
     currentFamily = family;
-
     renderFamilyManagement();
+    openFamily().then(() => switchFamilyTab(activeTab));
 
-    if ($("familyMemberCount")) {
-        $("familyMemberCount").textContent =
-            family.memberCount || 0;
-    }
-
-    if ($("familyDisplayMembers")) {
-        $("familyDisplayMembers").textContent =
-            (family.memberCount || 0) + " / 50";
-    }
+    if ($("familyMemberCount")) $("familyMemberCount").textContent = family.memberCount || 0;
+    if ($("familyDisplayMembers")) $("familyDisplayMembers").textContent = (family.memberCount || 0) + " / 50";
+    const progress = $("familyMemberProgress");
+    if (progress) progress.style.width = Math.min(100, (Number(family.memberCount || 0) / 50) * 100) + "%";
 });
 
 socket.on("family:chat", (message) => {
@@ -2233,10 +2230,12 @@ socket.on("family:removed", (data) => {
         $("familyManagementInfo").innerHTML = "";
     }
 
-    if ($("familyChatMessages")) {
-        $("familyChatMessages").textContent =
-            data?.message || "You are no longer in this family.";
-    }
+    if ($("familyChatMessages")) $("familyChatMessages").textContent = data?.message || "You are no longer in this family.";
+    if ($("familyDetails")) $("familyDetails").style.display = "none";
+    if ($("familyTabs")) $("familyTabs").style.display = "none";
+    ["familyMembersPane","familyChatPane","familyAboutPane"].forEach(id => { if ($(id)) $(id).style.display = "none"; });
+    if ($("familyCreateJoin")) $("familyCreateJoin").style.display = "block";
+    if ($("familyInfo")) $("familyInfo").textContent = data?.message || "You are no longer in this family.";
 
     if ($("familyDetails")) {
         $("familyDetails").style.display = "none";
@@ -3632,12 +3631,22 @@ function copyFamilyCode() {
 
     const code = currentFamily.code;
 
+    const fallbackCopy = () => {
+        const field = document.createElement("textarea");
+        field.value = code;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        let copied = false;
+        try { copied = document.execCommand("copy"); } catch (error) {}
+        field.remove();
+        showToast(copied ? "Invite code copied!" : "Family Code: " + code);
+    };
     if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(code)
-            .then(() => showToast("Invite code copied!"))
-            .catch(() => showToast("Code: " + code));
+        navigator.clipboard.writeText(code).then(() => showToast("Invite code copied!")).catch(fallbackCopy);
     } else {
-        showToast("Family Code: " + code);
+        fallbackCopy();
     }
 }
 
