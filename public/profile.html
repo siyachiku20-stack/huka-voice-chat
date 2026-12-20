@@ -3394,6 +3394,60 @@ function switchFamilyTab(tab) {
   document.querySelectorAll("#familyTabs [data-family-tab]").forEach(button => button.classList.toggle("active",button.dataset.familyTab === tab));
 }
 
+function renderFamilyWeeklyRanking() {
+  const pane = $("familyMembersPane"), list = $("familyMembersList");
+  if (!pane || !list || !currentFamily) return;
+  let card = $("familyWeeklyRankingCard");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "familyWeeklyRankingCard";
+    card.style.cssText = "margin:10px 0 14px;padding:13px;border:1px solid #e5c64e;border-radius:16px;background:linear-gradient(145deg,#0b472a,#092719);color:#fff2c3;box-shadow:0 4px 14px #0005";
+    pane.insertBefore(card, list);
+  }
+  const ranking = currentFamily.weeklyRanking || {};
+  const members = Array.isArray(ranking.members) ? ranking.members : [];
+  const history = Array.isArray(currentFamily.weeklyHistory) ? currentFamily.weeklyHistory : [];
+  card.innerHTML = "";
+  const heading = document.createElement("h3");
+  heading.textContent = "🏆 Live Weekly Family Ranking";
+  heading.style.cssText = "margin:0 0 5px;color:#ffe17a;font-size:17px";
+  const week = document.createElement("div");
+  week.textContent = "Week starting: " + (ranking.weekKey || "-") + " · Updates live";
+  week.style.cssText = "font-size:11px;color:#d8e8d0;margin-bottom:9px";
+  card.append(heading, week);
+  if (!members.length) {
+    const empty = document.createElement("div");
+    empty.textContent = "Abhi ranking shuru nahi hui. Room activity, gifts aur daily active rehkar points kamaayein.";
+    empty.style.cssText = "padding:10px 0;font-size:12px;color:#e4e8d7";
+    card.appendChild(empty);
+  } else {
+    members.slice(0,10).forEach((member,index) => {
+      const row=document.createElement("div");
+      row.style.cssText="display:flex;align-items:center;gap:9px;padding:8px 2px;border-top:1px solid #d6bd5844";
+      const rank=document.createElement("b");
+      rank.textContent=["🥇","🥈","🥉"][index]||"#"+(index+1);
+      rank.style.cssText="width:28px;color:#ffe17a";
+      const name=document.createElement("span");
+      name.textContent=member.name||"Huka User";
+      name.style.cssText="flex:1;min-width:0;font-size:13px";
+      const points=document.createElement("b");
+      points.textContent=(Number(member.points)||0).toLocaleString()+" pts";
+      points.style.cssText="color:#c5f18a;font-size:12px";
+      row.append(rank,name,points); card.appendChild(row);
+    });
+  }
+  const rules=document.createElement("div");
+  rules.textContent="Points: Voice 1/min (max 120/day) · Gifts 1/1,000 coins · Daily active 100/day";
+  rules.style.cssText="margin-top:9px;padding-top:8px;border-top:1px solid #d6bd5844;font-size:10px;color:#d8e8d0;line-height:1.5";
+  card.appendChild(rules);
+  if(history.length){
+    const previous=history[0], winners=document.createElement("div");
+    winners.style.cssText="margin-top:10px;padding-top:8px;border-top:1px solid #d6bd5844;font-size:11px;color:#ffe7a0";
+    winners.textContent="Last week winners: "+(previous.winners||[]).map((item,index)=>["🥇","🥈","🥉"][index]+" "+(item.name||currentFamily.members?.find(m=>String(m.id)===String(item.userId))?.name||"User")).join(" · ");
+    card.appendChild(winners);
+  }
+}
+
 async function openFamily() {
     showModal("familyModal");
 
@@ -3444,6 +3498,7 @@ if (currentFamily) {
             currentFamily.memberCount || members.length;
     }
 
+    renderFamilyWeeklyRanking();
     const list = $("familyMembersList");
 
     if (list) {
