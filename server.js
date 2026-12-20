@@ -128,6 +128,7 @@ let db = {
   blockedUsers: {},
   families: {},
   events: {},
+  supportTickets: {},
   cpRequests: {},
   cdKeys: { HUKA100: { reward: 100000, usedBy: [] } }
 };
@@ -147,6 +148,7 @@ try {
       blockedUsers: saved.blockedUsers || {},
       families: saved.families || {},
       events: saved.events || {},
+      supportTickets: saved.supportTickets || {},
       cpRequests: saved.cpRequests || {},
       cdKeys: saved.cdKeys || { HUKA100: { reward: 100000, usedBy: [] } }
     };
@@ -163,6 +165,7 @@ const FIRESTORE_MAPS = [
   "blockedUsers",
   "families",
   "events",
+  "supportTickets",
   "cpRequests",
   "cdKeys",
   "googleAccounts",
@@ -836,6 +839,46 @@ function recordStaffFamilyChange(family, staffId, action, details = {}) {
   family.managementHistory.unshift({ action, details, staffId: String(staffId), date: Date.now() });
   family.managementHistory = family.managementHistory.slice(0, 100);
 }
+
+
+app.get("/api/staff/support", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("support", req, res, next), (req, res) => {
+  db.supportTickets ||= {};
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const tickets = Object.values(db.supportTickets).filter(ticket =>
+    !search || [ticket.id,ticket.subject,ticket.message,ticket.userId,ticket.userName,ticket.status]
+      .some(value => String(value || "").toLowerCase().includes(search))
+  ).sort((a,b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
+   .slice(0, 150);
+  res.set("Cache-Control", "no-store");
+  res.json({ok:true,tickets});
+});
+app.post("/api/staff/support/update", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("support", req, res, next), (req, res) => {
+  db.supportTickets ||= {};
+  const id = String(req.body?.ticketId || "").trim();
+  const ticket = db.supportTickets[id];
+  if (!ticket) return res.status(404).json({ok:false,message:"Ticket not found."});
+  const status = String(req.body?.status || ticket.status);
+  const reply = String(req.body?.reply || "").trim().slice(0, 2000);
+  if (!["pending","in_progress","resolved"].includes(status))
+    return res.status(400).json({ok:false,message:"Choose a valid ticket status."});
+  if (req.body?.reply !== undefined && !reply)
+    return res.status(400).json({ok:false,message:"Reply cannot be empty."});
+  ticket.status = status;
+  if (req.body?.reply !== undefined) {
+    ticket.replies ||= [];
+    ticket.replies.unshift({text:reply,staffId:String(req.hukaStaff.profileId),staffName:String(req.hukaStaff.name || "Staff"),createdAt:Date.now()});
+    ticket.replies = ticket.replies.slice(0, 30);
+    ticket.lastReplyAt = Date.now();
+  }
+  ticket.updatedAt = Date.now();
+  ticket.history ||= [];
+  ticket.history.unshift({status,staffId:String(req.hukaStaff.profileId),createdAt:Date.now()});
+  ticket.history = ticket.history.slice(0, 50);
+  saveDB();
+  res.json({ok:true,message:"Support ticket updated.",ticket});
+});
 
 function recordStaffEventChange(event, staffId, action, details = {}) {
   event.history ||= [];
