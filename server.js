@@ -120,6 +120,7 @@ let db = {
   nextUserId: 100001,
   nextRoomId: 100001,
   profiles: {},
+  staffRoles: {},
   rooms: {},
   inbox: {},
   blockedUsers: {},
@@ -152,6 +153,7 @@ try {
 
 const FIRESTORE_MAPS = [
   "profiles",
+  "staffRoles",
   "rooms",
   "inbox",
   "blockedUsers",
@@ -229,6 +231,7 @@ async function loadFirestoreDB() {
       ...db,
       ...remote,
       profiles: remote.profiles || {},
+      staffRoles: remote.staffRoles || {},
       rooms: remote.rooms || {},
       inbox: remote.inbox || {},
       blockedUsers: remote.blockedUsers || {},
@@ -407,6 +410,64 @@ app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   hukaOwnerSessions.delete(token);
   res.json({ ok: true });
+});
+
+const HUKA_STAFF_ROLES = [
+  { id: "super_admin", name: "Super Admin", description: "Owner ke diye hue high-level app permissions" },
+  { id: "admin", name: "Admin", description: "Daily app management" },
+  { id: "moderator", name: "Moderator", description: "Chat and room moderation" },
+  { id: "host", name: "Host", description: "Apne room ka management" },
+  { id: "family", name: "Family Manager", description: "Family and member management" },
+  { id: "event_manager", name: "Event Manager", description: "Events and competitions" },
+  { id: "support", name: "Customer Support", description: "User help and complaints" },
+  { id: "finance", name: "Finance", description: "Wallet and gift reports" },
+  { id: "vip_manager", name: "VIP/SVIP Manager", description: "VIP and SVIP management" },
+  { id: "content_manager", name: "Content Manager", description: "Banners, notices and app content" }
+];
+
+app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
+  db.staffRoles ||= {};
+  res.set("Cache-Control", "no-store");
+  res.json({
+    ok: true,
+    roles: HUKA_STAFF_ROLES,
+    assignments: Object.entries(db.staffRoles).map(([profileId, item]) => ({
+      profileId,
+      role: item.role,
+      roleName: HUKA_STAFF_ROLES.find(role => role.id === item.role)?.name || item.role,
+      assignedAt: item.assignedAt || 0,
+      active: item.active !== false
+    }))
+  });
+});
+
+app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
+  const profileId = String(req.body?.profileId || "").trim();
+  const role = String(req.body?.role || "").trim();
+  if (!/^\\d{4,20}$/.test(profileId)) {
+    return res.status(400).json({ ok: false, message: "Valid numeric user ID required." });
+  }
+  if (!HUKA_STAFF_ROLES.some(item => item.id === role)) {
+    return res.status(400).json({ ok: false, message: "Select a valid staff role." });
+  }
+  const profile = db.profiles?.[profileId];
+  if (!profile || String(profile.id) !== profileId) {
+    return res.status(404).json({ ok: false, message: "User ID not found." });
+  }
+  db.staffRoles ||= {};
+  db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true };
+  saveDB();
+  res.json({ ok: true, profileId, role, roleName: HUKA_STAFF_ROLES.find(item => item.id === role).name });
+});
+
+app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
+  const profileId = String(req.body?.profileId || "").trim();
+  if (!Object.prototype.hasOwnProperty.call(db.staffRoles || {}, profileId)) {
+    return res.status(404).json({ ok: false, message: "Staff assignment not found." });
+  }
+  delete db.staffRoles[profileId];
+  saveDB();
+  res.json({ ok: true, profileId });
 });
 
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
