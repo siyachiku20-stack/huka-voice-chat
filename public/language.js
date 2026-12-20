@@ -683,7 +683,7 @@ function apply(){
 window.applyHukaSharedLanguage=apply;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply,{once:true});else apply();
 try{
- new MutationObserver(records=>{const words=getWords();for(const rec of records){if(rec.type==="childList")rec.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE){translateElement(n,words);n.querySelectorAll?.("[data-huka],button,a,label,h1,h2,h3,p,span,option,input,textarea").forEach(e=>translateElement(e,words));}});else if(rec.target?.nodeType===Node.ELEMENT_NODE)translateElement(rec.target,words);}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-huka","placeholder","title","aria-label"]});
+ new MutationObserver(records=>{const words=getWords();for(const rec of records){if(rec.type==="childList")rec.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE){translateElement(n,words);translateText(n,words);n.querySelectorAll?.("[data-huka],button,a,label,h1,h2,h3,p,span,option,input,textarea").forEach(e=>{translateElement(e,words);translateText(e,words);});}});else if(rec.target?.nodeType===Node.ELEMENT_NODE)translateElement(rec.target,words);}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-huka","placeholder","title","aria-label"]});
 }catch(_){}
 window.addEventListener("storage",e=>{if(e.key==="hukaLanguage")apply()});
 })();
