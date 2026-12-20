@@ -1446,6 +1446,7 @@ button {
   <div class="modal-box family-box">
 
     <div class="family-heading">
+      <button class="family-full-back" type="button" onclick="closeModal(\'familyModal\')" aria-label="Back">‹</button>
       <div class="family-crown">👑</div>
       <h2>Huka Family</h2>
       <p>Make friends, build your family!</p>
@@ -6912,6 +6913,36 @@ startHukaAuthSocket(socket);
 #medalDetailOverlay .medal-detail-box h3{color:#ffe27a}
 #medalDetailOverlay .medal-detail-box p{color:#e5f2dc}
 #medalDetailOverlay .medal-detail-box button{border:1px solid #f1ce73;background:linear-gradient(90deg,#c3942e,#f4d66e);color:#342508}
+
+
+
+/* HUKA FAMILY — FULL-SCREEN GOLD + EMERALD PREMIUM PAGE */
+#familyModal{position:fixed!important;inset:0!important;z-index:10060!important;width:100%!important;height:100%!important;padding:0!important;margin:0!important;background:#00180f!important;align-items:stretch!important;justify-content:stretch!important}
+#familyModal .family-box{position:relative!important;width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;margin:0!important;padding:14px 12px calc(22px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;overflow-y:auto!important;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 10%,#176b38 0%,#064126 48%,#021d18 100%)!important;color:#fff8d8!important;box-shadow:none!important}
+#familyModal .family-heading{position:relative;min-height:86px;padding:8px 48px 16px!important;margin:0 -12px 12px!important;background:linear-gradient(110deg,#073b25,#176238 52%,#082d20);border-bottom:1px solid #e5c65d99}
+#familyModal .family-full-back{position:absolute;left:12px;top:12px;width:40px;height:40px;border:1px solid #e8ce70;border-radius:50%;background:linear-gradient(145deg,#27633b,#092d20);color:#ffe78a;font-size:30px;line-height:30px}
+#familyModal .family-crown{font-size:34px}
+#familyModal .family-heading h2{color:#fff3c0!important;text-shadow:0 2px 0 #75500c,0 0 15px #f4d76b;margin:2px 0!important}
+#familyModal .family-heading p{color:#e5edcf!important;margin:4px 0}
+#familyModal .family-info{background:linear-gradient(145deg,#174b2c,#082b1d)!important;border:1px solid #e6ca68;color:#ffe99b!important}
+#familyModal .family-box>div[style*="background:#241333"]{background:linear-gradient(145deg,#174b2c,#082b1d)!important;border:1px solid #d6bd58;color:#fff4d0!important}
+#familyModal .family-box>div[style*="background:#241333"] h3{color:#ffe27a}
+#familyModal .family-card{background:linear-gradient(145deg,#164d2c,#08291e)!important;border:1px solid #d6bd58!important;color:#fff2c5!important;box-shadow:inset 0 0 12px #d9c05b18,0 4px 12px #0004!important}
+#familyModal .family-row{border-color:#d6bd5844}
+#familyModal .family-row span{color:#d9e7ce}
+#familyModal .family-row strong{color:#ffe17a}
+#familyModal .family-box h3{color:#ffe68b}
+#familyModal .family-box label{color:#f8edc5}
+#familyModal .family-box input{background:#092f20!important;border:1px solid #c8a94f!important;color:#fff8d8!important}
+#familyModal .family-box input::placeholder{color:#b8c9ae}
+#familyModal .family-button,#familyModal .family-box button.primary{border:1px solid #fff0a5!important;border-radius:22px!important;background:linear-gradient(90deg,#b98a28,#f4d66e,#a8781d)!important;color:#342508!important;font-weight:900!important}
+#familyModal .family-box button.secondary{border:1px solid #d6bd58!important;border-radius:22px!important;background:linear-gradient(145deg,#174b2c,#08291d)!important;color:#ffe99b!important}
+#familyModal .family-divider{color:#f5d875}
+#familyModal #familyMembersList>div,#familyModal #familyManagementInfo>div,#familyModal #familyChatMessages>div{background:linear-gradient(145deg,#185633,#082b1d)!important;border:1px solid #c8a94f55;color:#fff4d0}
+#familyModal #familyChatMessages{background:#05291d!important;border:1px solid #c8a94f77;color:#fff4d0}
+#familyModal #familyManagementInfo button{margin:6px 4px 0 0;border:1px solid #e6ca68;border-radius:18px;background:linear-gradient(90deg,#b98a28,#f4d66e);color:#342508;font-weight:800;padding:8px 11px}
+#familyModal .family-box>button:last-child{margin-bottom:12px}
+@media(max-width:380px){#familyModal .family-box{padding-left:9px!important;padding-right:9px!important}#familyModal .family-heading{margin-left:-9px!important;margin-right:-9px!important}}
 
 </style>
 
