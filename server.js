@@ -8837,6 +8837,9 @@ function getFamilyData(family) {
   return {
     id: family.id,
     name: family.name,
+    logo: family.logo || "👨‍👩‍👧‍👦",
+    introduction: family.introduction || "",
+    country: family.country || "",
     code: family.code,
     ownerId: family.ownerId,
     members: family.members.map(id =>
