@@ -788,6 +788,43 @@ app.post("/api/staff/svip/adjust", requireHukaStaff, (req, res, next) =>
   });
 });
 
+
+// Staff gift catalogue management. Overrides are persisted without modifying base gift definitions.
+function getEffectiveGifts() {
+  return GIFTS.map(gift => ({ ...gift, ...(db.giftOverrides?.[gift.id] || {}) }))
+    .filter(gift => gift.enabled !== false);
+}
+app.get("/api/staff/gifts", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("gifts", req, res, next), (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const gifts = GIFTS.map(gift => ({ ...gift, ...(db.giftOverrides?.[gift.id] || {}) }))
+    .filter(gift => !search || gift.name.toLowerCase().includes(search) || gift.id.includes(search))
+    .map(({ id, name, icon, category, price, enabled }) => ({
+      id, name, icon, category, price, enabled: enabled !== false
+    }));
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, gifts });
+});
+app.post("/api/staff/gifts/update", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("gifts", req, res, next), (req, res) => {
+  const id = String(req.body?.id || "").trim();
+  const base = GIFTS.find(gift => gift.id === id);
+  if (!base) return res.status(404).json({ ok: false, message: "Gift not found." });
+  const name = String(req.body?.name || "").trim().slice(0, 40);
+  const icon = String(req.body?.icon || "").trim().slice(0, 12);
+  const category = String(req.body?.category || "").trim().slice(0, 60);
+  const price = Number(req.body?.price);
+  const enabled = req.body?.enabled === true;
+  if (name.length < 2 || !icon || !GIFT_CATEGORIES.includes(category) ||
+      !Number.isSafeInteger(price) || price < 1 || price > 1000000000) {
+    return res.status(400).json({ ok: false, message: "Check gift name, icon, category and price (1–1,000,000,000)." });
+  }
+  db.giftOverrides ||= {};
+  db.giftOverrides[id] = { name, icon, category, price, enabled, updatedAt: Date.now(), updatedBy: String(req.hukaStaff.profileId) };
+  saveDB();
+  return res.json({ ok: true, message: "Gift settings saved.", gift: { id, name, icon, category, price, enabled } });
+});
+
 app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
   requireStaffModule("users", req, res, next), (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
