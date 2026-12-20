@@ -3923,17 +3923,66 @@ function getFamilyData(family) {
     ),
     memberCount: family.members.length,
     admins: family.admins,
-    createdAt: family.createdAt
+    createdAt: family.createdAt,
+    weeklyRanking: getFamilyWeeklyRanking(family)
   };
 }
 
+function getFamilyWeekKey() {
+  const today = getIndiaDate();
+  const date = new Date(today + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+function ensureFamilyWeeklyRanking(family) {
+  family.weeklyRanking ||= { weekKey: getFamilyWeekKey(), members: {} };
+  const currentWeek = getFamilyWeekKey();
+  if (family.weeklyRanking.weekKey !== currentWeek) {
+    const previous = family.weeklyRanking;
+    const winners = Object.entries(previous.members || {}).map(([userId, stats]) => ({ userId, ...stats }))
+      .sort((a,b) => (Number(b.points)||0) - (Number(a.points)||0)).slice(0,3);
+    family.weeklyHistory ||= [];
+    if (winners.length) {
+      const awards = ["🥇 Family Champion","🥈 Family Runner-up","🥉 Family Star"];
+      winners.forEach((winner,index) => {
+        const profile = db.profiles[String(winner.userId)];
+        if (!profile) return;
+        profile.familyWeeklyAwards ||= [];
+        if (!profile.familyWeeklyAwards.some(item => item.weekKey === previous.weekKey && item.familyId === family.id)) {
+          profile.familyWeeklyAwards.unshift({weekKey:previous.weekKey,familyId:family.id,familyName:family.name||"Huka Family",rank:index+1,title:awards[index],points:Number(winner.points)||0,awardedAt:Date.now()});
+          profile.familyWeeklyAwards = profile.familyWeeklyAwards.slice(0,50);
+        }
+      });
+      family.weeklyHistory.unshift({weekKey:previous.weekKey,winners,closedAt:Date.now()});
+      family.weeklyHistory = family.weeklyHistory.slice(0,12);
+    }
+    family.weeklyRanking = {weekKey:currentWeek,members:{}};
+    saveDB();
+  }
+  return family.weeklyRanking;
+}
+function addFamilyWeeklyPoints(userId,type,amount) {
+  const profile = db.profiles[String(userId)];
+  const family = profile?.familyId ? db.families[profile.familyId] : null;
+  if (!family || !(family.members||[]).some(id=>String(id)===String(userId))) return;
+  const ranking = ensureFamilyWeeklyRanking(family), today = getIndiaDate();
+  const stats = ranking.members[String(userId)] ||= {userId:String(userId),points:0,voiceMinutes:0,giftPoints:0,activeDays:[]};
+  if (type === "active") { if (!stats.activeDays.includes(today)) { stats.activeDays.push(today); stats.points += 100; } }
+  else if (type === "voice") { const minutes=Math.max(0,Math.min(120,Math.floor(Number(amount)||0))); stats.voiceMinutes+=minutes; stats.points+=minutes; }
+  else if (type === "gift") { const points=Math.max(0,Math.floor((Number(amount)||0)/1000)); stats.giftPoints+=points; stats.points+=points; }
+  familyBroadcast(family);
+}
+function getFamilyWeeklyRanking(family) {
+  const ranking=ensureFamilyWeeklyRanking(family);
+  const members=Object.entries(ranking.members||{}).map(([id,stats])=>{
+    const info=getFamilyMemberInfo(id,family);
+    return {id,name:info.name,avatar:info.avatar,points:Number(stats.points)||0,voiceMinutes:Number(stats.voiceMinutes)||0,giftPoints:Number(stats.giftPoints)||0,activeDays:(stats.activeDays||[]).length};
+  }).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
+  return {weekKey:ranking.weekKey,members:members.slice(0,20),rewards:[{rank:1,title:"🥇 Family Champion"},{rank:2,title:"🥈 Family Runner-up"},{rank:3,title:"🥉 Family Star"}],scoring:{voice:"1 point per verified voice minute (maximum 120 minutes per member per day)",gifts:"1 point per 1,000 gift coins spent",active:"100 points for each unique active day"}};
+}
 function familyBroadcast(family) {
   if (!family) return;
-
-  io.to("family_" + family.id).emit(
-    "family:updated",
-    getFamilyData(family)
-  );
+  io.to("family_" + family.id).emit("family:updated", {...getFamilyData(family),weeklyRanking:getFamilyWeeklyRanking(family)});
 }
 
 function addWalletHistory(profile, type, amount, note) {
@@ -6514,6 +6563,7 @@ if (String(room.ownerId) === String(user.id)) {
     room.micStates.set(socket.id, true);
 
     const joinedProfile = db.profiles[user.id];
+    addFamilyWeeklyPoints(user.id, "active", 1);
 
     // Persist every room this user has visited, including a snapshot for rooms that later go offline.
     joinedProfile.visitedRoomCards ||= [];
@@ -7411,6 +7461,7 @@ saveDB();
     db.giftTransactions ||= [];
     db.giftTransactions.unshift({id:"gift_tx_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:"room",senderId:String(user.id),senderName:String(user.name||"Huka User"),receiverId:receiver?String(receiver.id||receiverId):"",receiverName:String(receiver?.name||"Everyone"),giftId:String(gift.id),giftName:String(gift.name||"Gift"),quantity,unitPrice:Number(gift.price)||0,totalCost,roomId:String(room.id||""),roomName:String(room.name||"Huka Room"),status:"completed",at:Date.now()});
     db.giftTransactions = db.giftTransactions.slice(0, 10000);
+    addFamilyWeeklyPoints(user.id, "gift", totalCost);
 
     completeTask(user.id, "send_gift");
 
@@ -7743,6 +7794,14 @@ socket.on("send-cp-gift", (data, callback) => {
 
     room.micStates.set(socket.id, micOn);
        
+// FAMILY WEEKLY RANKING: VERIFIED MIC SESSION TIME
+if (micOn && !socket.data.familyWeeklyMicStartedAt) socket.data.familyWeeklyMicStartedAt = Date.now();
+if (!micOn && socket.data.familyWeeklyMicStartedAt) {
+  const minutes = Math.floor((Date.now() - socket.data.familyWeeklyMicStartedAt) / 60000);
+  if (minutes > 0) addFamilyWeeklyPoints(user.id, "voice", minutes);
+  delete socket.data.familyWeeklyMicStartedAt;
+}
+
 // BOUNTY HUNTER: MIC TIME TRACKING
 const micProfile = getProfile(socket);
 
@@ -8681,6 +8740,7 @@ socket.on("get-family", callback => {
   reply(callback, {
     ok: true,
     family: getFamilyData(family),
+    weeklyRanking: getFamilyWeeklyRanking(family),
     chat: family.chat.slice(-50)
   });
 });
