@@ -132,9 +132,7 @@ button {
   gap: 6px;
 }
 .profile-public-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  display: inline;
   font-size: 11px;
   line-height: 1;
   font-weight: 700;
@@ -903,7 +901,6 @@ button {
 
     <div class="profile-details">
       <h1 id="profileName">Huka User <span id="profilePublicMeta" class="profile-public-meta" style="display:none"></span></h1>
-      <div id="profileCountryLine" class="profile-country-line" style="display:none"></div>
       <span id="profileStaffTag" class="huka-profile-staff-tag" style="display:none"></span>
       <div class="profile-id profile-id-line">
         <span class="profile-id-part">ID: <span id="profileId">Loading...</span></span>
@@ -2589,17 +2586,13 @@ function renderProfile() {
        if (publicMeta) {
            publicMeta.innerHTML = "";
            if (gender && ageValue !== null && Number.isInteger(ageValue)) {
-               publicMeta.innerHTML = '<span class="profile-public-meta-item">' + genderIcon + '</span><span class="profile-public-meta-item">' + ageValue + '</span>';
-               publicMeta.style.display = "inline-flex";
+               publicMeta.textContent = genderIcon + " " + ageValue;
+               publicMeta.style.display = "inline";
            } else {
                publicMeta.style.display = "none";
            }
        }
-       const countryLine = $("profileCountryLine");
-       if (countryLine) {
-           countryLine.textContent = country ? "🌍 " + country : "";
-           countryLine.style.display = country ? "inline-flex" : "none";
-       }
+
        const staffTagElement = $("profileStaffTag");
        const staffInfo = ({
          owner: ["👑 OWNER", "#F5B800", "#241600"],
