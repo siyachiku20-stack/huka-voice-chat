@@ -14,6 +14,12 @@
 
 
 <section class="panel" style="margin-top:14px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>App Health Dashboard</h2><button id="refreshOwnerHealth" class="btn secondary" type="button">Refresh Status</button></div>
+ <p class="muted">Live server, database connection, version and data-save status.</p>
+ <div id="ownerHealthStats" class="grid"><article class="module">Loading app health…</article></div>
+ <p class="muted" id="ownerHealthUpdated"></p><div id="ownerHealthMessage" class="error"></div>
+</section>
+<section class="panel" style="margin-top:14px">
  <h2>Backup & Restore Management</h2>
  <p class="muted">Download a copy of Huka database data or restore it from a previously downloaded Huka backup. Restore replaces current saved app data, so export a fresh backup first.</p>
  <button id="downloadOwnerBackup" class="btn" type="button">Download Database Backup</button>
@@ -70,7 +76,32 @@
 <script>
 const loginView=document.getElementById('loginView'),dashboard=document.getElementById('dashboard'),logoutButton=document.getElementById('logout');
 let token='';
-async function loadDashboard(){const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadAppHealth(){
+ const list=document.getElementById("ownerHealthStats"),message=document.getElementById("ownerHealthMessage");
+ message.textContent="";list.innerHTML="<article class=module>Checking server and database…</article>";
+ try{
+  const r=await fetch("/api/owner/health",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load app health");
+  const statusLabel=value=>value==="connected"?"Connected":value==="disconnected"?"Disconnected":value==="not_configured"?"Not configured":value==="available"?"Available":value==="not_saved_yet"?"Not saved yet":value==="running"?"Online":String(value||"Unknown").replace(/_/g," ");
+  const card=(label,value,detail)=>"<article class=module><span class=muted>"+escapeHtml(label)+"</span><b style=display:block;font-size:19px;margin-top:7px>"+escapeHtml(value)+"</b>"+(detail?"<div class=muted style=margin-top:6px>"+escapeHtml(detail)+"</div>":"")+"</article>";
+  const local=d.database.local,cloud=d.database.firestore;
+  const date=value=>value?new Date(value).toLocaleString("en-IN"):"No successful save recorded in this session";
+  list.innerHTML=[
+   card("Server",statusLabel(d.server.status),"Uptime: "+Math.floor(d.server.uptimeSeconds/60)+" minutes"),
+   card("App Version",d.server.appVersion,""),
+   card("Firestore Database",statusLabel(cloud.status),cloud.latencyMs===null?(cloud.connectionError||""):"Response: "+cloud.latencyMs+" ms"),
+   card("Local Database",statusLabel(local.status),local.lastSaveOk===false?(local.lastSaveError||"Last save failed"):"Local file status"),
+   card("Last Local Save",local.lastSaveOk===true?"Saved":local.lastSaveOk===false?"Failed":"Not recorded",date(local.lastSaveAt)),
+   card("Last Firestore Save",cloud.lastSaveOk===true?"Saved":cloud.lastSaveOk===false?"Failed":(cloud.status==="not_configured"?"Not configured":"Not recorded"),date(cloud.lastSaveAt)),
+   card("Total Users",Number(d.counts.totalUsers||0).toLocaleString("en-IN"),""),
+   card("Online Users",Number(d.counts.onlineUsers||0).toLocaleString("en-IN"),"")
+  ].join("");
+  document.getElementById("ownerHealthUpdated").textContent="Checked: "+new Date(d.generatedAt).toLocaleString("en-IN");
+ }catch(e){message.textContent=e.message;list.innerHTML="";}
+}
+document.getElementById("refreshOwnerHealth").addEventListener("click",loadAppHealth);
+
+async function loadDashboard(){await loadAppHealth();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
 
 
 document.getElementById("downloadOwnerBackup").addEventListener("click",async()=>{
