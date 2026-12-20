@@ -2678,7 +2678,17 @@ function renderProfile() {
 
     const countryDisplay = $("profileCountryDisplay");
     if (countryDisplay) {
-      countryDisplay.textContent = country ? "🌍 " + country : "";
+      const countryFlags = {
+        "india": "🇮🇳",
+        "saudi arabia": "🇸🇦",
+        "bangladesh": "🇧🇩",
+        "pakistan": "🇵🇰",
+        "nepal": "🇳🇵",
+        "united arab emirates": "🇦🇪",
+        "uae": "🇦🇪"
+      };
+      const countryFlag = countryFlags[String(country).trim().toLowerCase()] || "";
+      countryDisplay.textContent = country ? (countryFlag ? countryFlag + " " : "") + country : "";
       countryDisplay.style.display = country ? "inline-flex" : "none";
     }
     if ($("profileCountry")) $("profileCountry").textContent = country;
