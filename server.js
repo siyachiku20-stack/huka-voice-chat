@@ -712,14 +712,62 @@ app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
 
 app.get("/api/staff/rooms", requireHukaStaff, (req, res, next) =>
   requireStaffModule("rooms", req, res, next), (req, res) => {
-  const rooms = Object.entries(db.rooms || {}).slice(0, 100).map(([id, room]) => ({
-    roomId: String(id),
-    name: String(room?.name || room?.roomName || "Huka Room"),
-    ownerId: String(room?.ownerId || room?.hostId || ""),
-    status: String(room?.status || "saved")
-  }));
+  const roomIds = new Set([...Object.keys(db.rooms || {}), ...rooms.keys()]);
+  const roomList = [...roomIds].slice(0, 150).map(id => {
+    const live = rooms.get(String(id));
+    const saved = db.rooms?.[id] || {};
+    const room = live || saved;
+    return {
+      roomId: String(id),
+      name: String(room?.name || room?.roomName || "Huka Room"),
+      ownerId: String(room?.ownerId || room?.hostId || ""),
+      status: live?.members?.size ? "online" : "offline",
+      members: live?.members?.size || 0,
+      locked: room?.staffModeration?.locked === true,
+      lockReason: room?.staffModeration?.locked === true ? String(room.staffModeration.reason || "") : ""
+    };
+  });
   res.set("Cache-Control", "no-store");
-  res.json({ ok: true, rooms });
+  res.json({ ok: true, rooms: roomList });
+});
+
+app.post("/api/staff/rooms/lock", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("rooms", req, res, next), (req, res) => {
+  const roomId = String(req.body?.roomId || "").trim();
+  const reason = String(req.body?.reason || "").trim().slice(0, 250);
+  if (!/^\\d{1,20}$/.test(roomId)) return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
+  if (reason.length < 4) return res.status(400).json({ok:false,message:"Please enter a reason (at least 4 characters)."});
+  const live = rooms.get(roomId);
+  const saved = db.rooms?.[roomId];
+  if (!live && !saved) return res.status(404).json({ok:false,message:"Room not found."});
+  const record = live || saved;
+  record.staffModeration ||= {};
+  record.staffModeration.locked = true;
+  record.staffModeration.reason = reason;
+  record.staffModeration.lockedAt = Date.now();
+  record.staffModeration.lockedBy = String(req.hukaStaff.profileId);
+  if (live) updateRoom(live);
+  else { db.rooms[roomId].staffModeration = {...record.staffModeration}; saveDB(); }
+  res.set("Cache-Control", "no-store");
+  return res.json({ok:true,roomId,locked:true,message:"Room locked. New members cannot join until Staff unlocks it."});
+});
+
+app.post("/api/staff/rooms/unlock", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("rooms", req, res, next), (req, res) => {
+  const roomId = String(req.body?.roomId || "").trim();
+  if (!/^\\d{1,20}$/.test(roomId)) return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
+  const live = rooms.get(roomId);
+  const saved = db.rooms?.[roomId];
+  if (!live && !saved) return res.status(404).json({ok:false,message:"Room not found."});
+  const record = live || saved;
+  record.staffModeration ||= {};
+  record.staffModeration.locked = false;
+  record.staffModeration.unlockedAt = Date.now();
+  record.staffModeration.unlockedBy = String(req.hukaStaff.profileId);
+  if (live) updateRoom(live);
+  else { db.rooms[roomId].staffModeration = {...record.staffModeration}; saveDB(); }
+  res.set("Cache-Control", "no-store");
+  return res.json({ok:true,roomId,locked:false,message:"Staff room lock removed. Room owners' normal room settings are unchanged."});
 });
 
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
@@ -3569,6 +3617,7 @@ function updateRoom(room) {
     onlineMusicState: room.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 },
      
     settings: room.settings,
+    staffModeration: room.staffModeration || { locked: false },
     createdAt: room.createdAt
   };
 
@@ -5120,6 +5169,13 @@ socket.on("create-room", (data, callback) => {
     const activeKick = (room.kickedUsers || []).find(entry => String(entry.userId) === String(user.id));
     if (activeKick) {
       return reply(callback, { ok: false, message: "You are kicked from this room until an admin removes the kick." });
+    }
+
+    if (room.staffModeration?.locked === true) {
+      return reply(callback, {
+        ok: false,
+        message: "This room is temporarily locked by Huka Staff."
+      });
     }
 
     if (room.settings.locked && !isAdmin(room, user)) {
