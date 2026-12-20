@@ -48,13 +48,14 @@ async function loadSecurity(){
 }
 document.getElementById("securitySearchForm").addEventListener("submit",e=>{e.preventDefault();loadSecurity();});
 document.getElementById("refreshSecurity").addEventListener("click",loadSecurity);
- document.getElementById("securitySessionsList").querySelectorAll("[data-revoke-huka]").forEach(button=>button.addEventListener("click",async()=>{
-  const profileId=button.getAttribute("data-revoke-huka");
-  if(!profileId||!confirm("Logout Huka ID "+profileId+" from all active app sessions?"))return;
-  button.disabled=true;button.textContent="Logging out…";
-  try{const response=await fetch("/api/owner/security/revoke-session",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId})});const result=await response.json();if(!response.ok)throw new Error(result.message||"Could not end session");await loadSecurity();}
-  catch(error){message.textContent=error.message;button.disabled=false;button.textContent="Logout User";}
- }));
+document.getElementById("securitySessionsList").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-revoke-huka]");if(!button)return;
+ const profileId=button.getAttribute("data-revoke-huka");
+ if(!profileId||!confirm("Logout Huka ID "+profileId+" from all active app sessions?"))return;
+ const message=document.getElementById("securityMessage");button.disabled=true;button.textContent="Logging out…";
+ try{const response=await fetch("/api/owner/security/revoke-session",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId})});const result=await response.json();if(!response.ok)throw new Error(result.message||"Could not end session");await loadSecurity();}
+ catch(error){message.textContent=error.message;button.disabled=false;button.textContent="Logout User";}
+});
 async function loadOwnerActivity(){
  const message=document.getElementById('ownerActivityMessage'), list=document.getElementById('ownerActivityList');
  message.textContent=''; list.innerHTML='<p class="muted">Loading activity…</p>';
