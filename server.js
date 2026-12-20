@@ -1414,6 +1414,47 @@ function recordOwnerActivity(entry) {
   db.ownerActivity = db.ownerActivity.slice(0, 5000);
 }
 
+
+app.get("/api/owner/cd-keys", requireHukaOwner, (req, res) => {
+  db.cdKeys ||= {};
+  const items = Object.entries(db.cdKeys).map(([code, key]) => ({
+    code, reward: Math.max(0, Number(key?.reward) || 0),
+    usageLimit: Number.isFinite(Number(key?.usageLimit)) && Number(key.usageLimit) > 0 ? Number(key.usageLimit) : 0,
+    usedCount: Array.isArray(key?.usedBy) ? key.usedBy.length : 0,
+    expiresAt: Number(key?.expiresAt) || 0, enabled: key?.enabled !== false,
+    createdAt: Number(key?.createdAt) || 0,
+    redemptions: Array.isArray(key?.redemptions) ? key.redemptions.slice(-100).reverse() : []
+  })).sort((a,b) => b.createdAt-a.createdAt);
+  res.set("Cache-Control", "no-store");
+  res.json({ok:true, items});
+});
+
+app.post("/api/owner/cd-keys/create", requireHukaOwner, (req, res) => {
+  db.cdKeys ||= {};
+  const supplied = String(req.body?.code || "").trim().toUpperCase();
+  const code = supplied || ("HUKA-" + crypto.randomBytes(5).toString("hex").toUpperCase());
+  if (!/^[A-Z0-9_-]{4,30}$/.test(code)) return res.status(400).json({ok:false,message:"Code must be 4–30 letters, numbers, hyphens or underscores."});
+  if (db.cdKeys[code]) return res.status(409).json({ok:false,message:"This CD-KEY already exists."});
+  const reward = Number(req.body?.reward), usageLimit = Number(req.body?.usageLimit), expiresInDays = Number(req.body?.expiresInDays) || 0;
+  if (!Number.isSafeInteger(reward) || reward < 1 || reward > 1000000000) return res.status(400).json({ok:false,message:"Reward must be between 1 and 1,000,000,000 Coins."});
+  if (!Number.isSafeInteger(usageLimit) || usageLimit < 1 || usageLimit > 1000000) return res.status(400).json({ok:false,message:"Usage limit must be between 1 and 1,000,000."});
+  if (!Number.isInteger(expiresInDays) || expiresInDays < 0 || expiresInDays > 3650) return res.status(400).json({ok:false,message:"Expiry must be 0–3650 days."});
+  const now = Date.now();
+  db.cdKeys[code] = {reward, usageLimit, usedBy:[], redemptions:[], expiresAt:expiresInDays ? now + expiresInDays*86400000 : 0, enabled:true, createdAt:now, createdBy:"100001"};
+  recordOwnerActivity({type:"cdkey",action:"create",profileId:"100001",userName:"Huka Owner",details:"Created CD-KEY "+code+" for "+reward.toLocaleString("en-IN")+" Coins"});
+  saveDB();
+  res.json({ok:true,code,message:"CD-KEY created successfully."});
+});
+
+app.post("/api/owner/cd-keys/toggle", requireHukaOwner, (req, res) => {
+  const code = String(req.body?.code || "").trim().toUpperCase(), key = db.cdKeys?.[code];
+  if (!key) return res.status(404).json({ok:false,message:"CD-KEY not found."});
+  key.enabled = req.body?.enabled === true;
+  recordOwnerActivity({type:"cdkey",action:key.enabled?"enable":"disable",profileId:"100001",userName:"Huka Owner",details:(key.enabled?"Enabled":"Disabled")+" CD-KEY "+code});
+  saveDB();
+  res.json({ok:true,message:key.enabled?"CD-KEY enabled.":"CD-KEY disabled."});
+});
+
 app.get("/api/owner/users", requireHukaOwner, (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const users = Object.entries(db.profiles || {})
@@ -9333,10 +9374,16 @@ socket.on("leave-family", callback => {
     if (!p || !u) return reply(callback, { ok: false, message: "Register first" });
     const code = clean(data?.code, 30).toUpperCase(); const key = db.cdKeys[code];
     if (!key) return reply(callback, { ok: false, message: "Invalid CD-KEY" });
-    key.usedBy ||= []; p.redeemedKeys ||= [];
+    if (key.enabled === false) return reply(callback, { ok: false, message: "This CD-KEY is disabled" });
+    if (Number(key.expiresAt) > 0 && Number(key.expiresAt) <= Date.now()) return reply(callback, { ok: false, message: "This CD-KEY has expired" });
+    key.usedBy ||= []; key.redemptions ||= []; p.redeemedKeys ||= [];
     if (key.usedBy.includes(u.id) || p.redeemedKeys.includes(code)) return reply(callback, { ok: false, message: "This key has already been used" });
+    const usageLimit = Number(key.usageLimit) || 0;
+    if (usageLimit > 0 && key.usedBy.length >= usageLimit) return reply(callback, { ok: false, message: "This CD-KEY has reached its usage limit" });
     const reward = Math.max(0, Number(key.reward) || 0);
-    key.usedBy.push(u.id); p.redeemedKeys.push(code); p.coins = (Number(p.coins) || 0) + reward; u.coins = p.coins;
+    if (!Number.isSafeInteger(reward) || reward < 1) return reply(callback, { ok: false, message: "This CD-KEY has no valid reward" });
+    key.usedBy.push(u.id); key.redemptions.push({profileId:String(u.id),name:String(p.name||u.name||"Huka User"),at:Date.now(),reward});
+    p.redeemedKeys.push(code); p.coins = (Number(p.coins) || 0) + reward; u.coins = p.coins;
     addWalletHistory(p, "reward", reward, `CD-KEY ${code}`); saveDB();
     socket.emit("profile-update", { id: u.id, coins: p.coins });
     reply(callback, { ok: true, reward, coins: p.coins, message: `You received ${reward.toLocaleString()} Coins` });
