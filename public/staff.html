@@ -10,8 +10,8 @@
 <section id="login" class="panel"><h2>Staff Google Login</h2><p class="muted">Use the same Google account linked to your Huka profile and assigned a role by the Owner.</p><button id="googleLogin" class="btn">Continue with Google</button><p id="message" class="error"></p></section>
 <section id="dashboard" class="hidden">
 <div class="panel"><div class="profile"><div class="avatar">👤</div><div><h2 id="staffName" style="margin:0 0 5px">Staff</h2><div class="muted" id="staffInfo"></div></div></div></div>
-<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory & Moderation</b><div id="roomResults" class="muted">Loading rooms…</div></section><section id="walletTools" class="module hidden" style="margin-top:14px"><b>Coins & Wallet Management</b><input id="walletSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="walletResults" class="muted">Search users to view coin balances.</div></section><section id="svipTools" class="module hidden" style="margin-top:14px"><b>VIP / SVIP Management</b><input id="svipSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="svipResults" class="muted">Search users to view SVIP status.</div></section><section id="giftTools" class="module hidden" style="margin-top:14px"><b>Gift Catalogue Management</b><input id="giftSearch" placeholder="Search gift name or ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="giftResults" class="muted">Loading gifts…</div></section></div>
-<div class="panel"><b>Security note</b><p class="muted">User Block/Unblock and Room Lock/Unlock are enabled only for roles with the matching permission. Coins can be added or deducted only by Wallet-authorized staff; each adjustment requires a reason and is recorded in wallet history. SVIP grants/removals require SVIP permission and are recorded in SVIP history. Gift name, icon, category, price and availability can be edited only by Gifts-authorized staff; changes are recorded with editor and timestamp. Actions are checked on the server and moderation reasons are saved. A Staff room lock prevents new members from joining; it does not change the room owner's own lock setting.</p></div>
+<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory & Moderation</b><div id="roomResults" class="muted">Loading rooms…</div></section><section id="walletTools" class="module hidden" style="margin-top:14px"><b>Coins & Wallet Management</b><input id="walletSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="walletResults" class="muted">Search users to view coin balances.</div></section><section id="svipTools" class="module hidden" style="margin-top:14px"><b>VIP / SVIP Management</b><input id="svipSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="svipResults" class="muted">Search users to view SVIP status.</div></section><section id="giftTools" class="module hidden" style="margin-top:14px"><b>Gift Catalogue Management</b><input id="giftSearch" placeholder="Search gift name or ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="giftResults" class="muted">Loading gifts…</div></section><section id="familyTools" class="module hidden" style="margin-top:14px"><b>Family Management</b><input id="familySearch" placeholder="Search family name, family ID or member Huka ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="familyResults" class="muted">Loading families…</div></section></div>
+<div class="panel"><b>Security note</b><p class="muted">User Block/Unblock and Room Lock/Unlock are enabled only for roles with the matching permission. Coins can be added or deducted only by Wallet-authorized staff; each adjustment requires a reason and is recorded in wallet history. SVIP grants/removals require SVIP permission and are recorded in SVIP history. Gift name, icon, category, price and availability can be edited only by Gifts-authorized staff. Families-authorized staff can update family name/logo, add or remove members and appoint Family Managers; changes are recorded in family history. Actions are checked on the server and moderation reasons are saved. A Staff room lock prevents new members from joining; it does not change the room owner's own lock setting.</p></div>
 </section></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -137,30 +137,60 @@ async function editGift(id){
  const out=await save.json();if(!save.ok)throw new Error(out.message||"Gift update failed.");
  alert(out.message);await loadGifts(document.getElementById("giftSearch").value);
 }
+
+async function loadFamilies(search){
+ const r=await fetch("/api/staff/families?search="+encodeURIComponent(search),{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Families could not be loaded.");
+ document.getElementById("familyResults").innerHTML=(d.families||[]).map(f=>'<div style="padding:12px;border-bottom:1px solid #56336f"><b>'+escapeText(f.logo)+' '+escapeText(f.name)+'</b><div class="muted">Family ID: '+escapeText(f.id)+' • Owner: '+escapeText(f.ownerId)+' • Members: '+f.memberCount+' • Code: '+escapeText(f.code)+'</div><div style="margin:8px 0">'+f.members.map(m=>'<div class="muted" style="padding:4px 0">ID '+escapeText(m.id)+' • '+escapeText(m.name)+' • '+escapeText(m.role)+'</div>').join("")+'</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="editFamily(\''+escapeText(f.id)+'\')">Edit Name / Logo</button><button class="btn secondary" onclick="familyMemberAction(\''+escapeText(f.id)+'\',\'add\')">Add Member</button><button class="btn secondary" onclick="familyMemberAction(\''+escapeText(f.id)+'\',\'remove\')">Remove Member</button><button class="btn secondary" onclick="familyMemberAction(\''+escapeText(f.id)+'\',\'manager\')">Appoint Manager</button><button class="btn secondary" onclick="familyMemberAction(\''+escapeText(f.id)+'\',\'demote\')">Remove Manager</button></div></div>').join("")||'<p class="muted">No families found.</p>';
+}
+async function editFamily(familyId){
+ const r=await fetch("/api/staff/families?search="+encodeURIComponent(familyId),{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Family could not be loaded.");
+ const f=(d.families||[]).find(x=>x.id===familyId);if(!f)return;
+ const name=prompt("Family name:",f.name);if(name===null)return;
+ const logo=prompt("Family logo (emoji):",f.logo);if(logo===null)return;
+ if(!confirm("Save family name and logo?"))return;
+ const save=await fetch("/api/staff/families/update",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+staffToken},body:JSON.stringify({familyId,name,logo})});
+ const out=await save.json();if(!save.ok)throw new Error(out.message||"Family update failed.");
+ alert(out.message);await loadFamilies(document.getElementById("familySearch").value);
+}
+async function familyMemberAction(familyId,action){
+ const prompts={add:"Enter Huka ID to add:",remove:"Enter Huka ID to remove:",manager:"Enter member Huka ID to appoint as Family Manager:",demote:"Enter Family Manager Huka ID to remove manager role:"};
+ const memberId=prompt(prompts[action]);if(memberId===null)return;
+ if(!/^\\d{1,20}$/.test(memberId.trim())){alert("Enter a valid Huka ID.");return;}
+ if(!confirm("Confirm "+action+" for Huka ID "+memberId+"?"))return;
+ const r=await fetch("/api/staff/families/member",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+staffToken},body:JSON.stringify({familyId,memberId:memberId.trim(),action})});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Family action failed.");
+ alert(d.message);await loadFamilies(document.getElementById("familySearch").value);
+}
 function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 document.getElementById("userSearch").addEventListener("input",e=>loadUsers(e.target.value).catch(err=>document.getElementById("userResults").textContent=err.message));
 document.getElementById("walletSearch").addEventListener("input",e=>loadWalletUsers(e.target.value).catch(err=>document.getElementById("walletResults").textContent=err.message));
 document.getElementById("svipSearch").addEventListener("input",e=>loadSvipUsers(e.target.value).catch(err=>document.getElementById("svipResults").textContent=err.message));\ndocument.getElementById("giftSearch").addEventListener("input",e=>loadGifts(e.target.value).catch(err=>document.getElementById("giftResults").textContent=err.message));
+document.getElementById("familySearch").addEventListener("input",e=>loadFamilies(e.target.value).catch(err=>document.getElementById("familyResults").textContent=err.message));
 async function loadStaff(){
  const r=await fetch("/api/staff/me",{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
  const d=await r.json();if(!r.ok)throw new Error(d.message||"Staff access could not be loaded.");
  document.getElementById("staffName").textContent=d.name||"Huka Staff";
  document.getElementById("staffInfo").textContent="Huka ID: "+d.profileId+" • "+d.roleName;
  document.getElementById("roleTitle").textContent=d.roleName+" Dashboard";
- document.getElementById("modules").innerHTML=(d.modules||[]).map(key=>'<article class="module"><b>'+ (labels[key]||key) +'</b><span class="tag">ROLE ACCESS VERIFIED</span><p class="muted">'+(key==="users"?"User directory with Block/Unblock controls available below.":key==="rooms"?"Room directory with Staff Lock/Unlock controls available below.":"This role module is listed; its management actions are not enabled yet.")+'</p></article>').join("")||'<p class="muted">No modules are assigned to this role.</p>';
+ document.getElementById("modules").innerHTML=(d.modules||[]).map(key=>'<article class="module"><b>'+ (labels[key]||key) +'</b><span class="tag">ROLE ACCESS VERIFIED</span><p class="muted">'+(key==="users"?"User directory with Block/Unblock controls available below.":key==="rooms"?"Room directory with Staff Lock/Unlock controls available below.":key==="families"?"Family directory with member and manager controls available below.":"This role module is listed; its management actions are not enabled yet.")+'</p></article>').join("")||'<p class="muted">No modules are assigned to this role.</p>';
  const canUsers=(d.modules||[]).includes("users"),canRooms=(d.modules||[]).includes("rooms");
  const canWallet=(d.modules||[]).includes("wallet");
  const canSvip=(d.modules||[]).includes("svip");\n const canGifts=(d.modules||[]).includes("gifts");
+ const canFamilies=(d.modules||[]).includes("families");
  document.getElementById("userTools").classList.toggle("hidden",!canUsers);
  document.getElementById("roomTools").classList.toggle("hidden",!canRooms);
  document.getElementById("walletTools").classList.toggle("hidden",!canWallet);
  document.getElementById("svipTools").classList.toggle("hidden",!canSvip);
  document.getElementById("giftTools").classList.toggle("hidden",!canGifts);
+ document.getElementById("familyTools").classList.toggle("hidden",!canFamilies);
  if(canUsers) await loadUsers("");
  if(canRooms) await loadRooms();
  if(canWallet) await loadWalletUsers("");
  if(canSvip) await loadSvipUsers("");
  if(canGifts) await loadGifts("");
+ if(canFamilies) await loadFamilies("");
  login.classList.add("hidden");dashboard.classList.remove("hidden");logout.classList.remove("hidden");
 }
 document.getElementById("googleLogin").addEventListener("click",async()=>{
