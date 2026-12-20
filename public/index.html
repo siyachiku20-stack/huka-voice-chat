@@ -197,6 +197,14 @@ body{
   .huka-home-tabs{gap:16px}
   .banner-wrap{height:125px}
 }
+
+.owner-home-notice{display:none;margin:0 0 14px;padding:14px 16px;border-radius:16px;color:#fff;background:linear-gradient(120deg,#54218d,#b52d91);box-shadow:0 6px 18px #6b2b8a24}
+.owner-home-notice.show{display:block}
+.owner-home-notice b{display:block;font-size:14px;margin-bottom:5px}
+.owner-home-notice p{margin:0;font-size:13px;line-height:1.45;white-space:pre-wrap}
+.owner-home-notice.version{background:linear-gradient(120deg,#7b321d,#c15a35)}
+.owner-home-notice.maintenance{background:linear-gradient(120deg,#3a245f,#922d86)}
+.owner-home-notice button{margin-top:10px;border:0;border-radius:18px;padding:8px 13px;background:#fff;color:#512477;font-weight:700}
 </style>
 </head>
 <body>
@@ -251,6 +259,10 @@ body{
     <i class="dot" id="dot2"></i>
   </div>
 </section>
+
+<section id="ownerAnnouncementCard" class="owner-home-notice" aria-live="polite"><b id="ownerAnnouncementTitle"></b><p id="ownerAnnouncementText"></p></section>
+<section id="appVersionNotice" class="owner-home-notice version" aria-live="polite"><b>Huka App Update Required</b><p id="appVersionNoticeText"></p><button type="button" onclick="location.reload()">Refresh App</button></section>
+<section id="maintenanceNotice" class="owner-home-notice maintenance" aria-live="polite"><b>Huka Maintenance</b><p>Huka Voice Chat is temporarily under maintenance. Please try again later.</p></section>
 
 <!-- HUKA RANKING ROOM FRIEND -->
 <section class="feature-tiles huka-feature-tiles">
@@ -1338,8 +1350,42 @@ function saveHomeLanguage() {
   location.reload();
 }
 
+
+async function loadOwnerHomeNotices(){
+  try{
+    const response=await fetch("/api/public/app-settings",{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok||!data.ok)return;
+    if(data.announcement){
+      const card=document.getElementById("ownerAnnouncementCard");
+      document.getElementById("ownerAnnouncementTitle").textContent=data.announcement.title||"Huka Announcement";
+      document.getElementById("ownerAnnouncementText").textContent=data.announcement.message||"";
+      card.classList.add("show");
+    }
+    if(data.maintenanceMode)document.getElementById("maintenanceNotice").classList.add("show");
+    const required=String(data.minAppVersion||"").trim();
+    const current=String(data.appVersion||"1.0.0").trim();
+    const compareVersions=(a,b)=>{
+      const aa=a.split(/[.+-]/).map(x=>/^\d+$/.test(x)?Number(x):x);
+      const bb=b.split(/[.+-]/).map(x=>/^\d+$/.test(x)?Number(x):x);
+      for(let i=0;i<Math.max(aa.length,bb.length);i++){
+        const x=aa[i]??0,y=bb[i]??0;
+        if(x===y)continue;
+        if(typeof x==="number"&&typeof y==="number")return x<y?-1:1;
+        return String(x).localeCompare(String(y),undefined,{numeric:true});
+      }
+      return 0;
+    };
+    if(required&&compareVersions(current,required)<0){
+      document.getElementById("appVersionNoticeText").textContent="A newer Huka version ("+required+") is required. Your current version is "+current+". Refresh the app to load the latest version.";
+      document.getElementById("appVersionNotice").classList.add("show");
+    }
+  }catch(error){console.warn("Home notices could not be loaded:",error.message);}
+}
+
 // Apply saved language whenever Home opens
 document.addEventListener("DOMContentLoaded", translateHome);
+document.addEventListener("DOMContentLoaded", loadOwnerHomeNotices);
 startHukaAuthSocket(socket);
 </script>
   
