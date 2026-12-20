@@ -25,6 +25,9 @@
  <button id="downloadOwnerBackup" class="btn" type="button">Download Database Backup</button>
  <div style="margin-top:14px"><label for="ownerBackupFile"><b>Choose Huka backup JSON</b></label><input id="ownerBackupFile" class="input" style="display:block;margin-top:8px" type="file" accept="application/json,.json"><button id="restoreOwnerBackup" class="btn secondary" style="margin-top:10px" type="button">Restore Backup</button></div>
  <div id="ownerBackupMessage" class="error" style="margin-top:10px"></div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px"><h3>Backup History</h3><button id="refreshOwnerBackupHistory" class="btn secondary" type="button">Refresh History</button></div>
+ <p class="muted">Latest 50 manual backup downloads and restore operations. Downloaded backup files are saved on your device.</p>
+ <div id="ownerBackupHistory" style="display:grid;gap:8px"><p class="muted">Login to load backup history.</p></div>
 </section>
 <section class="panel" style="margin-top:14px">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>User Reports & Analytics</h2><button id="refreshOwnerAnalytics" class="btn secondary" type="button">Refresh Reports</button></div>
@@ -104,6 +107,16 @@ document.getElementById("refreshOwnerHealth").addEventListener("click",loadAppHe
 async function loadDashboard(){await loadAppHealth();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
 
 
+async function loadOwnerBackupHistory(){
+ const list=document.getElementById("ownerBackupHistory");
+ list.innerHTML="<p class='muted'>Loading backup history…</p>";
+ try{
+  const r=await fetch("/api/owner/backup/history",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load backup history");
+  list.innerHTML=d.items.length?d.items.map(x=>"<article class='module'><b>"+(x.type==="restore"?"Backup restored":"Backup downloaded")+"</b><div class='muted'>"+escapeHtml(new Date(x.createdAt).toLocaleString("en-IN"))+" · "+escapeHtml(x.status)+" · "+escapeHtml(x.createdBy||"Owner")+"</div></article>").join(""):"<p class='muted'>No backup activity yet.</p>";
+ }catch(e){list.innerHTML="<p class='error'>"+escapeHtml(e.message)+"</p>";}
+}
+document.getElementById("refreshOwnerBackupHistory").addEventListener("click",loadOwnerBackupHistory);
 document.getElementById("downloadOwnerBackup").addEventListener("click",async()=>{
  const status=document.getElementById("ownerBackupMessage");status.textContent="Preparing backup…";
  try{
@@ -111,7 +124,7 @@ document.getElementById("downloadOwnerBackup").addEventListener("click",async()=
   if(!r.ok){const d=await r.json();throw new Error(d.message||"Backup download failed");}
   const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="huka-voice-chat-backup.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  status.textContent="Backup downloaded successfully.";
+  status.textContent="Backup downloaded successfully.";await loadOwnerBackupHistory();
  }catch(e){status.textContent=e.message;}
 });
 document.getElementById("restoreOwnerBackup").addEventListener("click",async()=>{
@@ -126,7 +139,7 @@ document.getElementById("restoreOwnerBackup").addEventListener("click",async()=>
   const r=await fetch("/api/owner/backup/restore",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(backup)});
   const d=await r.json();if(!r.ok)throw new Error(d.message||"Restore failed");
   status.textContent=d.message+" Users: "+d.users+" · Rooms: "+d.rooms+". Reloading Owner Panel…";
-  await loadDashboard();
+  await loadDashboard();await loadOwnerBackupHistory();
  }catch(e){status.textContent=e.message;}
 });
 async function loadOwnerAnalytics(){
