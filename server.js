@@ -154,7 +154,7 @@ try {
       events: saved.events || {},
       supportTickets: saved.supportTickets || {},
       contentItems: saved.contentItems || {},
-      appSettings: { maintenanceMode: saved.appSettings?.maintenanceMode === true, registrationEnabled: saved.appSettings?.registrationEnabled !== false },
+      appSettings: { ...(saved.appSettings || {}), maintenanceMode: saved.appSettings?.maintenanceMode === true, registrationEnabled: saved.appSettings?.registrationEnabled !== false },
       ownerActivity: Array.isArray(saved.ownerActivity) ? saved.ownerActivity : [],
       securityEvents: saved.securityEvents || {},
       cpRequests: saved.cpRequests || {},
@@ -1593,10 +1593,23 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
   res.json({ok:true,total:activity.length,items:activity.slice(0,200)});
 });
 
+const OWNER_FEATURE_DEFAULTS = Object.freeze({voiceChat:true,textChat:true,gifts:true,roomCreation:true,privateRooms:true,eventsGames:true,followSystem:true});
+function getOwnerFeatureFlags(){const saved=db.appSettings?.features||{};return Object.fromEntries(Object.entries(OWNER_FEATURE_DEFAULTS).map(([key,value])=>[key,saved[key]===undefined?value:saved[key]===true]));}
+app.post("/api/owner/feature-controls", requireHukaOwner, (req,res)=>{
+ const incoming=req.body?.features;
+ if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return res.status(400).json({ok:false,message:"Invalid feature settings."});
+ const previous=getOwnerFeatureFlags(),next={...previous};
+ for(const key of Object.keys(OWNER_FEATURE_DEFAULTS))if(typeof incoming[key]==="boolean")next[key]=incoming[key];
+ const changed=Object.keys(next).filter(key=>next[key]!==previous[key]);
+ db.appSettings||={};db.appSettings.features=next;db.appSettings.updatedAt=Date.now();db.appSettings.updatedBy="100";
+ if(changed.length)recordOwnerActivity({type:"feature_control",action:"update_features",profileId:"100",userName:"Huka Owner",details:changed.map(key=>key+":"+(next[key]?"ON":"OFF")).join(", ")});
+ saveDB();res.json({ok:true,features:next,message:changed.length?"Feature controls saved.":"No feature changes."});
+});
+
 app.get("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
   res.set("Cache-Control","no-store");
-  res.json({ok:true,settings:{maintenanceMode:db.appSettings.maintenanceMode===true,registrationEnabled:db.appSettings.registrationEnabled!==false},announcements:Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,50)});
+  res.json({ok:true,settings:{maintenanceMode:db.appSettings.maintenanceMode===true,registrationEnabled:db.appSettings.registrationEnabled!==false,features:getOwnerFeatureFlags()},announcements:Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,50)});
 });
 
 app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
@@ -1606,7 +1619,7 @@ app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   const changed=[];
   if(db.appSettings.maintenanceMode!==maintenanceMode)changed.push("maintenance mode "+(maintenanceMode?"enabled":"disabled"));
   if(db.appSettings.registrationEnabled!==registrationEnabled)changed.push("new registrations "+(registrationEnabled?"enabled":"disabled"));
-  db.appSettings={maintenanceMode,registrationEnabled,updatedAt:Date.now(),updatedBy:"100"};
+  db.appSettings={...db.appSettings,maintenanceMode,registrationEnabled,updatedAt:Date.now(),updatedBy:"100"};
   if(changed.length)recordOwnerActivity({type:"app_settings",action:"update_app_settings",profileId:"100",userName:"Huka Owner",details:changed.join("; ")});
   saveDB();
   res.json({ok:true,message:changed.length?"App settings saved.":"No settings changed.",settings:db.appSettings});
@@ -5236,6 +5249,8 @@ result.followers = String(user.id) === targetProfileId
 ======================================= */
 
 socket.on("follow-user", (data, callback) => {
+  if (getOwnerFeatureFlags().followSystem !== true) return reply(callback,{ok:false,message:"Follow system is temporarily disabled by Huka Owner."});
+
   const user = getUser(socket);
   const targetId = clean(data?.userId, 20);
 
@@ -5830,6 +5845,8 @@ socket.on("unequip-bag-item", (data, callback) => {
   });
 
   socket.on("play-greedy-baby-round", (data, callback) => {
+    if (getOwnerFeatureFlags().eventsGames !== true) return reply(callback,{ok:false,message:"Events and games are temporarily disabled by Huka Owner."});
+
     const user = getUser(socket);
     const profile = getProfile(socket);
     if (!user || !profile) {
@@ -5970,6 +5987,8 @@ socket.on("unequip-bag-item", (data, callback) => {
   ======================================= */
 
 socket.on("create-room", (data, callback) => {
+  if (getOwnerFeatureFlags().roomCreation !== true) return reply(callback,{ok:false,message:"Room creation is temporarily disabled by Huka Owner."});
+
   const user = getUser(socket);
 
   if (!user) {
@@ -6094,6 +6113,8 @@ socket.on("create-room", (data, callback) => {
   ======================================= */
 
   socket.on("join-room", (data, callback) => {
+    if (getOwnerFeatureFlags().privateRooms !== true) { const requested=String(data?.roomId||""); const saved=db.rooms?.[requested]; const live=rooms.get(requested); if(saved?.settings?.private===true||live?.settings?.private===true) return reply(callback,{ok:false,message:"Private rooms are temporarily disabled by Huka Owner."}); }
+
     const user = getUser(socket);
     const roomId = clean(data?.roomId, 20);
     let room = rooms.get(roomId);
@@ -6728,6 +6749,8 @@ delete socket.data.bountySeatRoomId;
   ======================================= */
 
   socket.on("room-message", (data, callback) => {
+    if (getOwnerFeatureFlags().textChat !== true) return reply(callback,{ok:false,message:"Text chat is temporarily disabled by Huka Owner."});
+
     const room = getRoom(socket);
     const user = getUser(socket);
 
@@ -6888,6 +6911,8 @@ if (bountyProfile) {
   });
 
   socket.on("send-gift", (data, callback) => {
+    if (getOwnerFeatureFlags().gifts !== true) return reply(callback,{ok:false,message:"Gifts are temporarily disabled by Huka Owner."});
+
     const room = getRoom(socket);
     const user = getUser(socket);
     const profile = getProfile(socket);
@@ -7394,6 +7419,8 @@ socket.on("send-cp-gift", (data, callback) => {
   ======================================= */    
 
     socket.on("mic-state", (data, callback) => {
+    if (getOwnerFeatureFlags().voiceChat !== true) return reply(callback,{ok:false,message:"Voice chat is temporarily disabled by Huka Owner."});
+
     const room = getRoom(socket);
     const user = getUser(socket);
 
@@ -7612,6 +7639,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
   ======================================= */
 
   socket.on("toggle-mic", (data, callback) => {
+    if (getOwnerFeatureFlags().voiceChat !== true) return reply(callback,{ok:false,message:"Voice chat is temporarily disabled by Huka Owner."});
+
     const room = getRoom(socket);
 
     if (!room || !isMember(room, socket)) {
@@ -7942,6 +7971,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
   ======================================= */
 
   socket.on("voice-offer", data => {
+    if (getOwnerFeatureFlags().voiceChat !== true) return;
+
     const room = getRoom(socket);
     if (!room || !isMember(room, socket)) return;
 
@@ -7961,6 +7992,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
   });
 
   socket.on("voice-answer", data => {
+    if (getOwnerFeatureFlags().voiceChat !== true) return;
+
     const room = getRoom(socket);
     if (!room || !isMember(room, socket)) return;
 
@@ -7980,6 +8013,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
   });
 
   socket.on("voice-ice", data => {
+    if (getOwnerFeatureFlags().voiceChat !== true) return;
+
     const room = getRoom(socket);
     if (!room || !isMember(room, socket)) return;
 
