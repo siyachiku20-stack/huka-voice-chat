@@ -1896,6 +1896,21 @@ app.get("/api/owner/health", requireHukaOwner, async (req, res) => {
     counts: { totalUsers: Object.keys(db.profiles || {}).filter(id => String(id) !== "100001").length, onlineUsers: online.size }
   });
 });
+app.get("/api/owner/live-activity", requireHukaOwner, (req, res) => {
+  const now = Date.now();
+  const onlineUsers = [...online.entries()].map(([socketId, user]) => {
+    const socket = io.sockets.sockets.get(socketId);
+    const roomId = String(socket?.data?.roomId || "");
+    const room = roomId ? rooms.get(roomId) : null;
+    return { profileId:String(user.displayId||user.id||""), name:String(user.name||"Huka User"), level:Number(user.level)||1, roomId, roomName:String(room?.name||(roomId?db.rooms?.[roomId]?.name:"")||""), connectedAt:Number(socket?.data?.connectedAt)||0 };
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+  const activeRooms = [...rooms.values()].filter(room=>room.members?.size>0).map(room=>({roomId:String(room.id||""),roomName:String(room.name||"Huka Room"),ownerName:String(room.ownerName||""),members:Number(room.members?.size)||0})).sort((a,b)=>b.members-a.members);
+  const loginEvents = Object.values(db.securityEvents||{}).filter(item=>item.type==="login"||item.type==="security_alert").map(item=>({kind:"login",at:Number(item.at)||0,title:String(item.userName||item.profileId||"User"),details:String(item.details||item.action||"Login activity")}));
+  const giftEvents = (Array.isArray(db.giftTransactions)?db.giftTransactions:[]).slice(0,30).map(item=>({kind:"gift",at:Number(item.at)||0,title:String(item.giftName||"Gift"),details:String(item.senderName||"User")+" → "+String(item.receiverName||"Everyone")+" · "+(Number(item.totalCost)||0).toLocaleString("en-IN")+" Coins"}));
+  const recentActivity=[...loginEvents,...giftEvents].sort((a,b)=>b.at-a.at).slice(0,30);
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,generatedAt:now,totals:{onlineUsers:onlineUsers.length,activeRooms:activeRooms.length,recentActivity:recentActivity.length},onlineUsers,activeRooms,recentActivity});
+});
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
   const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001");
   const allProfiles = Object.values(db.profiles || {});
