@@ -20,6 +20,11 @@
  <p class="muted" id="ownerHealthUpdated"></p><div id="ownerHealthMessage" class="error"></div>
 </section>
 <section class="panel" style="margin-top:14px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>🛡️ User Data Protection</h2><button id="refreshDataProtection" class="btn secondary" type="button">Check Protection</button></div>
+ <p class="muted">Owner ID 100001 is reserved. Account deletion is not available through the app, and backup restore requires an extra typed confirmation. The current Owner profile is preserved during restore.</p>
+ <div id="dataProtectionChecks" class="grid"><article class="module">Checking protection status…</article></div><div id="dataProtectionMessage" class="error" style="margin-top:8px"></div>
+</section>
+<section class="panel" style="margin-top:14px">
  <h2>Backup & Restore Management</h2>
  <p class="muted">Download a copy of Huka database data or restore it from a previously downloaded Huka backup. Restore replaces current saved app data, so export a fresh backup first.</p>
  <button id="downloadOwnerBackup" class="btn" type="button">Download Database Backup</button>
@@ -104,9 +109,25 @@ async function loadAppHealth(){
 }
 document.getElementById("refreshOwnerHealth").addEventListener("click",loadAppHealth);
 
-async function loadDashboard(){await loadAppHealth();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadDashboard(){await loadAppHealth();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
 
 
+async function loadDataProtection(){
+ const list=document.getElementById("dataProtectionChecks"),message=document.getElementById("dataProtectionMessage");
+ message.textContent="";list.innerHTML="<article class=module>Checking protection status…</article>";
+ try{
+  const r=await fetch("/api/owner/data-protection",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not check protection");
+  const card=(label,ok,detail)=>"<article class=module><b>"+escapeHtml(label)+"</b><div style=font-weight:700;color:"+(ok?"#86efac":"#fda4af")+";margin-top:6px>"+(ok?"Protected":"Check needed")+"</div><div class=muted style=margin-top:5px>"+escapeHtml(detail)+"</div></article>";
+  list.innerHTML=[
+   card("Owner ID 100001",d.checks.ownerProfile,"Current Owner profile is present and reserved."),
+   card("Public Owner ID 100",d.checks.ownerPublicIdReserved,"This public ID maps to internal Owner ID 100001."),
+   card("New ID sequence",d.checks.nextUserIdSafe,"Next ID: "+d.counts.nextUserId+" · Highest saved ID: "+d.counts.highestNumericId),
+   card("Account deletion",d.checks.accountDeletion==="disabled","No account deletion action is exposed in the app.")
+  ].join("");
+ }catch(e){message.textContent=e.message;list.innerHTML="";}
+}
+document.getElementById("refreshDataProtection").addEventListener("click",loadDataProtection);
 async function loadOwnerBackupHistory(){
  const list=document.getElementById("ownerBackupHistory");
  list.innerHTML="<p class='muted'>Loading backup history…</p>";
@@ -131,12 +152,14 @@ document.getElementById("restoreOwnerBackup").addEventListener("click",async()=>
  const status=document.getElementById("ownerBackupMessage"),file=document.getElementById("ownerBackupFile").files[0];
  if(!file){status.textContent="Please choose a backup JSON file first.";return;}
  if(file.size>950000){status.textContent="This backup is larger than the current 1 MB server request limit.";return;}
- if(!confirm("Restore this backup? Current saved app data will be replaced. Download a fresh backup first. Continue?"))return;
+ if(!confirm("Restore this backup? Current saved app data will be replaced, except the current protected Owner profile. Download a fresh backup first. Continue?"))return;
+ const typed=prompt('Type RESTORE to confirm this database restore:');
+ if(typed!=="RESTORE"){status.textContent="Restore cancelled. Confirmation text did not match.";return;}
  status.textContent="Validating and restoring backup…";
  try{
   const backup=JSON.parse(await file.text());
-  if(!confirm("Final confirmation: replace current Huka data with the selected backup?"))return;
-  const r=await fetch("/api/owner/backup/restore",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(backup)});
+  if(!confirm("Final confirmation: restore the selected backup while keeping the current Owner profile?"))return;
+  const r=await fetch("/api/owner/backup/restore",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({...backup,confirmText:typed})});
   const d=await r.json();if(!r.ok)throw new Error(d.message||"Restore failed");
   status.textContent=d.message+" Users: "+d.users+" · Rooms: "+d.rooms+". Reloading Owner Panel…";
   await loadDashboard();await loadOwnerBackupHistory();
