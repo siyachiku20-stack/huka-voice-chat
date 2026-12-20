@@ -110,6 +110,17 @@
 <section class="panel" style="margin-top:14px"><h2>Existing Huka ID → Google Account</h2><p class="muted">Use only after independently verifying that the requester owns the old Huka ID. The user must have signed into Google once so Firebase can verify the email. Existing profile data is preserved.</p><form id="googleLinkForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input id="googleLinkId" class="input" style="margin:0" inputmode="numeric" placeholder="Existing Huka ID" required><input id="googleLinkEmail" class="input" style="margin:0" type="email" placeholder="Verified Google email" required><button class="btn" type="submit">Verify & Link</button></form><div id="googleLinkMessage" class="error" style="margin-top:8px"></div></section>
 <section class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>Google Account Linking List</h2><button id="refreshGoogleLinks" class="btn secondary" type="button">Refresh</button></div><p class="muted">Shows which Google email is linked to each Huka ID.</p><div id="googleLinksMessage" class="error"></div><div id="googleLinksList" style="display:grid;gap:8px;margin-top:10px"><p class="muted">Login to load linked accounts.</p></div></section>
 <section class="panel" style="margin-top:14px"><h2>Staff Roles & Access</h2><p class="muted">Owner can assign all 10 roles. Super Admin can assign Admin and lower roles; Admin can assign Moderator, Host and other standard staff roles. Only Owner can create/remove Super Admin and change Owner-level controls. All Owner Panel APIs and Owner data remain permanently Owner-only.</p><form id="staffForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input id="staffId" class="input" style="margin:0" inputmode="numeric" placeholder="User ID" required><select id="staffRole" class="input" style="margin:0" required></select><button class="btn" type="submit">Assign Role</button></form><div id="staffMessage" class="error" style="margin-top:8px"></div><div id="staffList" style="display:grid;gap:8px;margin-top:12px"></div></section>
+
+<section class="panel" style="margin-top:14px">
+ <h2>💰 Coin Seller Assignment</h2>
+ <p class="muted">Staff Roles ki tarah kisi User ki Huka ID daal kar use Coin Seller assign karein. Seller ka stock aur commission neeche Coin Seller Management section se set kiya ja sakta hai.</p>
+ <form id="quickCoinSellerForm" style="display:grid;grid-template-columns:1fr auto;gap:8px">
+  <input id="quickCoinSellerId" class="input" style="margin:0" inputmode="numeric" placeholder="User Huka ID" required>
+  <button class="btn" type="submit">Add Coin Seller</button>
+ </form>
+ <div id="quickCoinSellerMessage" class="error" style="margin-top:8px"></div>
+</section>
+
 <section class="panel" style="margin-top:14px"><h2>Management Access</h2><p class="muted">Open the Staff Panel for the existing user, room, wallet, SVIP, gifts, family, events, support, content and reports tools. Staff Panel access still requires an assigned role and its linked Google account.</p><a class="btn" href="/staff" style="display:inline-block;text-decoration:none">Open Staff Panel →</a></section><h2>Available Management Modules</h2><p class="muted">These are the management areas currently implemented in the Staff Panel. Staff permissions are checked by the server.</p><div id="modules" class="grid"></div></section>
 </main>
 <script>
@@ -432,6 +443,21 @@ document.getElementById("appSettingsForm").addEventListener("submit",async e=>{e
 document.getElementById("ownerFeatureForm").addEventListener("submit",async e=>{e.preventDefault();const msg=document.getElementById("ownerFeatureMessage");msg.textContent="Saving…";const features={voiceChat:document.getElementById("featureVoiceChat").checked,textChat:document.getElementById("featureTextChat").checked,gifts:document.getElementById("featureGifts").checked,roomCreation:document.getElementById("featureRoomCreation").checked,privateRooms:document.getElementById("featurePrivateRooms").checked,eventsGames:document.getElementById("featureEventsGames").checked,followSystem:document.getElementById("featureFollowSystem").checked};try{const r=await fetch("/api/owner/feature-controls",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({features})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not save feature controls");msg.textContent=d.message;}catch(error){msg.textContent=error.message;}});
 document.getElementById("ownerAnnouncementForm").addEventListener("submit",async e=>{e.preventDefault();const status=document.getElementById("ownerAnnouncementMessageStatus");status.textContent="Publishing…";try{const r=await fetch("/api/owner/app-announcement",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({title:document.getElementById("ownerAnnouncementTitle").value,message:document.getElementById("ownerAnnouncementMessage").value})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not publish announcement");status.textContent=d.message;document.getElementById("ownerAnnouncementForm").reset();await loadAppSettings();}catch(error){status.textContent=error.message;}});
 document.getElementById("ownerAnnouncementsList").addEventListener("click",async e=>{const button=e.target.closest("[data-owner-announcement]");if(!button)return;button.disabled=true;try{const r=await fetch("/api/owner/app-announcement/toggle",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({itemId:button.dataset.ownerAnnouncement,enabled:button.dataset.enabled==="true"})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not update announcement");document.getElementById("ownerAnnouncementMessageStatus").textContent=d.message;await loadAppSettings();}catch(error){document.getElementById("ownerAnnouncementMessageStatus").textContent=error.message;button.disabled=false;}});
+
+
+document.getElementById('quickCoinSellerForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const msg=document.getElementById('quickCoinSellerMessage');
+ const profileId=document.getElementById('quickCoinSellerId').value.trim();
+ msg.textContent='Assigning Coin Seller…';
+ try{
+  const r=await fetch('/api/owner/coin-sellers/assign',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({profileId,stock:0,commissionRate:0})});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not assign Coin Seller');
+  msg.textContent='Huka ID '+profileId+' is now a Coin Seller.';
+  document.getElementById('quickCoinSellerForm').reset();
+  await loadCoinSellers();
+ }catch(err){msg.textContent=err.message;}
+});
 
 async function loadCoinSellers(){
  const list=document.getElementById("coinSellerList"),sales=document.getElementById("coinSellerSalesList");
