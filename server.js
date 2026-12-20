@@ -1732,9 +1732,18 @@ app.post("/api/owner/app-announcement/toggle", requireHukaOwner, (req, res) => {
 });
 
 
+app.get("/api/owner/backup/history", requireHukaOwner, (req, res) => {
+  const items = Array.isArray(db.backupHistory) ? db.backupHistory.slice(0, 50) : [];
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, items });
+});
 app.get("/api/owner/backup", requireHukaOwner, (req, res) => {
-  const backup = { format: "huka-voice-chat-backup", version: 1, createdAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(db)) };
+  const createdAt = new Date().toISOString();
+  db.backupHistory ||= [];
+  db.backupHistory.unshift({ id: "BKP-" + Date.now(), type: "download", createdAt, status: "completed", createdBy: "Huka Owner" });
+  db.backupHistory = db.backupHistory.slice(0, 50);
   recordOwnerActivity({ type: "backup", action: "backup_export", profileId: "100", userName: "Huka Owner", details: "Database backup exported" });
+  const backup = { format: "huka-voice-chat-backup", version: 1, createdAt, data: JSON.parse(JSON.stringify(db)) };
   saveDB();
   res.set("Cache-Control", "no-store");
   res.set("Content-Type", "application/json; charset=utf-8");
@@ -1762,6 +1771,9 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   restored.nextUserId = Math.max(restored.nextUserId, 100001, ...numericIds(restored.profiles).map(id => id + 1));
   restored.nextRoomId = Math.max(restored.nextRoomId, 100001, ...numericIds(restored.rooms).map(id => id + 1));
   db = restored;
+  db.backupHistory ||= [];
+  db.backupHistory.unshift({ id: "BKP-" + Date.now(), type: "restore", createdAt: new Date().toISOString(), status: "completed", createdBy: "Huka Owner" });
+  db.backupHistory = db.backupHistory.slice(0, 50);
   recordOwnerActivity({ type: "backup", action: "backup_restore", profileId: "100", userName: "Huka Owner", details: "Database restored from uploaded backup" });
   saveDB();
   res.json({ ok: true, message: "Backup restored. Database save has been started.", restoredAt: Date.now(), users: Object.keys(db.profiles).length, rooms: Object.keys(db.rooms).length });
