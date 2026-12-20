@@ -75,10 +75,9 @@ app.get("/api/public/app-settings", (req,res) => {
 });
 
 app.get("/api/config", (req, res) => {
-  res.json({
-    ok: true,
-    managerUrl: process.env.MANAGER_URL || ""
-  });
+  const support=db.appSettings?.support||{};
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,managerUrl:String(support.whatsappUrl||support.websiteUrl||process.env.MANAGER_URL||""),customerSupportUrl:String(support.websiteUrl||""),supportEmail:String(support.email||"")});
 });
 
 // GOOGLE LOGIN TOKEN VERIFY
@@ -1824,6 +1823,16 @@ app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   res.json({ok:true,message:changed.length?"App settings saved.":"No settings changed.",settings:db.appSettings});
 });
 
+app.post("/api/owner/support-settings", requireHukaOwner, (req,res)=>{
+ const whatsappUrl=String(req.body?.whatsappUrl||"").trim().slice(0,500);
+ const email=String(req.body?.email||"").trim().slice(0,254);
+ const websiteUrl=String(req.body?.websiteUrl||"").trim().slice(0,500);
+ if((whatsappUrl&&!whatsappUrl.startsWith("https://"))||(websiteUrl&&!websiteUrl.startsWith("https://")))return res.status(400).json({ok:false,message:"Links must use HTTPS."});
+ if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({ok:false,message:"Enter a valid support email."});
+ db.appSettings||={};db.appSettings.support={whatsappUrl,email,websiteUrl};db.appSettings.updatedAt=Date.now();db.appSettings.updatedBy="100";
+ recordOwnerActivity({type:"support_settings",action:"update_support_contacts",profileId:"100",userName:"Huka Owner",details:"Official support contacts updated"});
+ saveDB();res.json({ok:true,message:"Official support contacts saved."});
+});
 app.post("/api/owner/app-announcement", requireHukaOwner, (req, res) => {
   db.contentItems ||= {};
   const title=String(req.body?.title||"").trim().slice(0,80);
