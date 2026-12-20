@@ -5726,6 +5726,11 @@ result.followers = String(user.id) === targetProfileId
     }
 
     if (data.coverImage !== undefined) {
+      const svipLevel = Number(profile.svipLevel || 0);
+      const svipExpiry = Number(profile.svipUntil || 0);
+      if (!(svipLevel >= 5 && svipLevel <= 11 && svipExpiry > Date.now())) {
+        return reply(callback, {ok:false,message:"Profile Cover ke liye active SVIP 5 ya usse upar chahiye."});
+      }
       const coverImage = String(data.coverImage || "");
       if (coverImage && (!coverImage.startsWith("data:image/jpeg;base64,") || coverImage.length > 500000)) {
         return reply(callback, {ok:false,message:"Cover image invalid hai ya size limit se badi hai."});
