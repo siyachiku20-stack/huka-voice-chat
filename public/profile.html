@@ -1485,8 +1485,9 @@ button {
       <button class="family-danger-btn family-wide-btn" onclick="leaveFamily()">🚪 Leave Family</button>
     </section>
     <div id="familyCreateJoin" class="family-create-join">
-      <h3>✨ Create Your Family</h3><label>Family Name</label><input id="familyName" maxlength="30" placeholder="Enter family name">
-      <button class="family-gold-btn family-wide-btn" onclick="createFamily()">👑 Create Family</button>
+      <h3 id="familyCreateHeading">✨ Create Your Family</h3><label id="familyNameLabel">Family Name</label><input id="familyName" maxlength="30" placeholder="Enter family name">
+      <button id="familyCreateButton" class="family-gold-btn family-wide-btn" onclick="createFamily()">👑 Create Family</button>
+      <p id="familyCreateLockNote" style="display:none;color:#ffe17a;font-size:12px;text-align:center">🔒 Family create karne ke liye active SVIP 7–11 chahiye.</p>
       <div class="family-divider">OR</div><h3>💚 Join a Family</h3><label>Family Invite Code</label><input id="familyCode" maxlength="12" placeholder="Enter invite code">
       <button class="family-green-btn family-wide-btn" onclick="joinFamily()">🤝 Join Family</button>
     </div>
@@ -3562,6 +3563,12 @@ if (currentFamily) {
             "💜 You are not in a family yet. Create or join one!";
 
         $("familyName").value = "";
+        const canCreateFamily = result.canCreateFamily === true;
+        ["familyCreateHeading","familyNameLabel","familyName","familyCreateButton"].forEach(id => {
+            const element = $(id);
+            if (element) element.style.display = canCreateFamily ? "" : "none";
+        });
+        if ($("familyCreateLockNote")) $("familyCreateLockNote").style.display = canCreateFamily ? "none" : "block";
     }
 }
 
