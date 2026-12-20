@@ -583,7 +583,7 @@ app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
     return res.status(404).json({ ok: false, message: "User ID not found." });
   }
   db.staffRoles ||= {};
-  db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true };
+  db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100001", assignedByRole: "owner" };
   saveDB();
   res.json({ ok: true, profileId, role, roleName: HUKA_STAFF_ROLES.find(item => item.id === role).name });
 });
@@ -629,6 +629,33 @@ const HUKA_STAFF_MODULES = {
   vip_manager: ["svip", "users"],
   content_manager: ["content"]
 };
+
+
+function staffAssignableRoles(role) {
+ const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
+ return HUKA_STAFF_ROLES.filter(item=>item.id!=="super_admin"&&(rank[item.id]||0)<(rank[role]||0));
+}
+app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
+ const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),role=String(req.body?.role||"").trim();
+ if(!staffAssignableRoles(actor.role).some(item=>item.id===role))return res.status(403).json({ok:false,message:"Your role cannot assign this staff level."});
+ if(!/^\d{4,20}$/.test(profileId))return res.status(400).json({ok:false,message:"Valid numeric Huka ID required."});
+ const profile=db.profiles?.[profileId];if(!profile||String(profile.id)!==profileId)return res.status(404).json({ok:false,message:"User ID not found."});
+ if(profileId==="100001"||profileId==="100")return res.status(403).json({ok:false,message:"Owner account is protected."});
+ db.staffRoles||={};const current=db.staffRoles[profileId];
+ if(current&&(!current.assignedByRole||current.assignedByRole==="owner"))return res.status(403).json({ok:false,message:"Only the Owner can change this staff assignment."});
+ const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
+ if(current&&(rank[current.role]||0)>=(rank[actor.role]||0))return res.status(403).json({ok:false,message:"You cannot replace an equal or higher staff role."});
+ db.staffRoles[profileId]={role,assignedAt:Date.now(),active:true,assignedById:String(actor.profileId),assignedByRole:actor.role};saveDB();
+ res.json({ok:true,profileId,role,roleName:HUKA_STAFF_ROLES.find(item=>item.id===role).name});
+});
+app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
+ const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),current=db.staffRoles?.[profileId];
+ if(!current)return res.status(404).json({ok:false,message:"Staff assignment not found."});
+ if(!current.assignedByRole||current.assignedByRole==="owner")return res.status(403).json({ok:false,message:"Only the Owner can remove this staff assignment."});
+ const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
+ if((rank[current.role]||0)>=(rank[actor.role]||0)||String(current.assignedById)!==String(actor.profileId))return res.status(403).json({ok:false,message:"You can remove only lower-level staff you assigned."});
+ delete db.staffRoles[profileId];saveDB();res.json({ok:true,profileId});
+});
 
 app.get("/staff", (req, res) => {
   res.set("Cache-Control", "no-store");
@@ -774,7 +801,9 @@ app.get("/api/staff/me", requireHukaStaff, (req, res) => {
     name: profile.name || "Huka User",
     role: role.id,
     roleName: role.name,
-    modules: HUKA_STAFF_MODULES[role.id] || []
+    modules: HUKA_STAFF_MODULES[role.id] || [],
+    canManageStaff: role.id === "super_admin" || role.id === "admin",
+    assignableRoles: staffAssignableRoles(role.id)
   });
 });
 
