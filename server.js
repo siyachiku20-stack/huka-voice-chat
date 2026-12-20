@@ -1443,7 +1443,7 @@ app.post("/api/owner/users/wallet", requireHukaOwner, (req, res) => {
   if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   if (profileId === "100" || profileId === "100001") return res.status(403).json({ok:false,message:"Owner wallet is protected from dashboard adjustments."});
   if (!["add","deduct"].includes(action)) return res.status(400).json({ok:false,message:"Choose add or deduct."});
-  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) return res.status(400).json({ok:false,message:"Amount must be 1 to 1,000,000 coins."});
+  if (!Number.isSafeInteger(amount) || amount < 1) return res.status(400).json({ok:false,message:"Enter a positive whole-number coin amount within the safe integer limit."});
   if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
