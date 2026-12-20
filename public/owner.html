@@ -12,14 +12,31 @@
 <section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Enter the private owner key configured on the server.</p><form id="loginForm"><input id="ownerKey" class="input" type="password" autocomplete="current-password" placeholder="Owner key" required><button class="btn" type="submit">Secure Login</button></form><div id="loginError" class="error"></div></section>
 <section id="dashboard" class="hidden"><div class="panel"><h2>Dashboard Overview</h2><p class="muted">Live summary from the Huka server.</p><div class="stats"><div class="stat">Total users<b id="users">—</b></div><div class="stat">Online now<b id="online">—</b></div><div class="stat">Saved rooms<b id="rooms">—</b></div><div class="stat">Active rooms<b id="activeRooms">—</b></div><div class="stat">Gifts<b id="gifts">—</b></div><div class="stat">Families<b id="families">—</b></div></div><div id="loadError" class="error"></div></div>
 <section class="panel" style="margin-top:14px"><h2>Existing Huka ID → Google Account</h2><p class="muted">Use only after independently verifying that the requester owns the old Huka ID. The user must have signed into Google once so Firebase can verify the email. Existing profile data is preserved.</p><form id="googleLinkForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input id="googleLinkId" class="input" style="margin:0" inputmode="numeric" placeholder="Existing Huka ID" required><input id="googleLinkEmail" class="input" style="margin:0" type="email" placeholder="Verified Google email" required><button class="btn" type="submit">Verify & Link</button></form><div id="googleLinkMessage" class="error" style="margin-top:8px"></div></section>
+<section class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>Google Account Linking List</h2><button id="refreshGoogleLinks" class="btn secondary" type="button">Refresh</button></div><p class="muted">Shows which Google email is linked to each Huka ID.</p><div id="googleLinksMessage" class="error"></div><div id="googleLinksList" style="display:grid;gap:8px;margin-top:10px"><p class="muted">Login to load linked accounts.</p></div></section>
 <section class="panel" style="margin-top:14px"><h2>Staff Roles & Access</h2><p class="muted">Assign a Huka user ID to a staff role. This saves the assignment; separate staff logins and action permissions are a later step.</p><form id="staffForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input id="staffId" class="input" style="margin:0" inputmode="numeric" placeholder="User ID" required><select id="staffRole" class="input" style="margin:0" required></select><button class="btn" type="submit">Assign Role</button></form><div id="staffMessage" class="error" style="margin-top:8px"></div><div id="staffList" style="display:grid;gap:8px;margin-top:12px"></div></section>
 <h2>Management Sections</h2><p class="muted">These sections are listed as the control-panel roadmap. Controls will be enabled only after their server-side permission checks and actions are implemented.</p><div id="modules" class="grid"></div></section>
 </main>
 <script>
 const loginView=document.getElementById('loginView'),dashboard=document.getElementById('dashboard'),logoutButton=document.getElementById('logout');
 let token='';
-async function loadDashboard(){const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families'}))document.getElementById(id).textContent=d.stats[key]??0;await loadStaff();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+m.name+'</b><span class="tag">CONTROL MODULE — NOT ENABLED YET</span></article>').join('');}
+async function loadDashboard(){const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families'}))document.getElementById(id).textContent=d.stats[key]??0;await loadStaff();await loadGoogleLinks();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+m.name+'</b><span class="tag">CONTROL MODULE — NOT ENABLED YET</span></article>').join('');}
 const roleNames={super_admin:'Super Admin',admin:'Admin',moderator:'Moderator',host:'Host',family:'Family Manager',event_manager:'Event Manager',support:'Customer Support',finance:'Finance',vip_manager:'VIP/SVIP Manager',content_manager:'Content Manager'};
+async function loadGoogleLinks(){
+ const message=document.getElementById('googleLinksMessage');
+ const list=document.getElementById('googleLinksList');
+ message.textContent=''; list.innerHTML='<p class="muted">Loading linked accounts…</p>';
+ try{
+  const r=await fetch('/api/owner/accounts/google',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const d=await r.json(); if(!r.ok)throw new Error(d.message||'Could not load linked accounts');
+  list.innerHTML=d.accounts.length?d.accounts.map(x=>'<div class="module"><b>Huka ID: '+escapeHtml(x.profileId)+'</b><div>'+escapeHtml(x.email)+'</div><span class="tag">'+escapeHtml(x.name)+'</span></div>').join(''):'<p class="muted">No Google accounts linked yet.</p>';
+ }catch(e){message.textContent=e.message;list.innerHTML='';}
+}
+function escapeHtml(value){
+ return String(value).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+ });
+}
+document.getElementById('refreshGoogleLinks').addEventListener('click',loadGoogleLinks);
 async function loadStaff(){
  const r=await fetch('/api/owner/staff',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load staff roles');
