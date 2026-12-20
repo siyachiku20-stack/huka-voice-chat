@@ -2035,17 +2035,31 @@ button {
   </div>
 </div>
   
-<!-- HUKA SUPPORT CENTER -->
+<!-- HUKA CUSTOMER SERVICE CENTER -->
 <div class="modal" id="supportCenterModal">
-  <div class="modal-box" style="max-height:88vh;overflow-y:auto">
-    <h2>🎧 Huka Customer Support</h2>
-    <p style="font-size:13px;color:#777">Send a support request and track staff replies here.</p>
-    <label>Subject</label>
-    <input id="supportSubject" maxlength="80" placeholder="What do you need help with?">
-    <label>Message</label>
+  <div class="modal-box" style="max-height:90vh;overflow-y:auto;background:linear-gradient(160deg,#fff 0%,#fff7fd 100%)">
+    <h2 style="color:#7b2ca5">🎧 Customer Service</h2>
+    <p style="font-size:13px;color:#765d80">Choose a topic, submit a ticket and track replies from the Huka Support Team.</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0">
+      <div style="padding:10px;border:1px solid #ead7f7;border-radius:12px;background:#fff"><b>🔐 Account & Login</b><small style="display:block;color:#765d80">Huka ID and access help</small></div>
+      <div style="padding:10px;border:1px solid #ead7f7;border-radius:12px;background:#fff"><b>🪙 Coins & Wallet</b><small style="display:block;color:#765d80">Missing or incorrect coins</small></div>
+      <div style="padding:10px;border:1px solid #ead7f7;border-radius:12px;background:#fff"><b>👑 SVIP</b><small style="display:block;color:#765d80">Membership and activation</small></div>
+      <div style="padding:10px;border:1px solid #ead7f7;border-radius:12px;background:#fff"><b>🛡️ Report a User</b><small style="display:block;color:#765d80">Safety and conduct reports</small></div>
+    </div>
+    <label for="supportCategory">Issue Category</label>
+    <select id="supportCategory" style="width:100%;padding:12px;border:1px solid #ddc5ed;border-radius:10px;background:#fff;color:#30233b">
+      <option>Account & Login</option><option>Coins & Wallet</option><option>SVIP</option><option>Payment</option><option>Report a User</option><option>Technical Issue</option><option>Other</option>
+    </select>
+    <label for="supportSubject">Subject</label>
+    <input id="supportSubject" maxlength="80" placeholder="Short title for your issue">
+    <label for="supportTicketMessage">Message</label>
     <textarea id="supportTicketMessage" maxlength="1500" placeholder="Explain your issue (at least 10 characters)"></textarea>
-    <button class="primary" style="width:100%;margin-top:12px" onclick="submitSupportTicket()">Submit Support Request</button>
-    <h3 style="margin:20px 0 8px">My Support Requests</h3>
+    <button class="primary" style="width:100%;margin-top:12px" onclick="submitSupportTicket()">Submit Support Ticket</button>
+    <h3 style="margin:20px 0 8px;color:#7b2ca5">❔ Quick Help (FAQ)</h3>
+    <details style="padding:10px;border:1px solid #ead7f7;border-radius:10px;margin:7px 0;background:#fff"><summary>My Coins did not arrive. What should I do?</summary><p style="font-size:13px">Check your Wallet History first. If coins are still missing, submit a Coins & Wallet ticket with transaction details. Never share your password or OTP.</p></details>
+    <details style="padding:10px;border:1px solid #ead7f7;border-radius:10px;margin:7px 0;background:#fff"><summary>My SVIP is not active.</summary><p style="font-size:13px">Open the SVIP page and check membership status. If it is still not active, submit an SVIP ticket.</p></details>
+    <details style="padding:10px;border:1px solid #ead7f7;border-radius:10px;margin:7px 0;background:#fff"><summary>How can I report a user?</summary><p style="font-size:13px">Choose Report a User and include the user's Huka ID and a clear description.</p></details>
+    <h3 style="margin:20px 0 8px;color:#7b2ca5">📩 My Support Tickets</h3>
     <div id="mySupportTickets" style="font-size:13px">Loading your requests…</div>
     <button class="secondary" style="width:100%;margin-top:12px" onclick="closeModal('supportCenterModal')">Close</button>
   </div>
@@ -6091,6 +6105,7 @@ async function sendFeedback() {
 async function openSupportCenter() {
     $("supportSubject").value = "";
     $("supportTicketMessage").value = "";
+    if ($("supportCategory")) $("supportCategory").value = "Account & Login";
     showModal("supportCenterModal");
     await loadMySupportTickets();
 }
@@ -6117,7 +6132,8 @@ async function submitSupportTicket() {
         showToast("Subject (3+) aur message (10+) characters likhein.");
         return;
     }
-    const result = await emitRequest("create-support-ticket", {subject,message});
+    const category = $("supportCategory")?.value || "Other";
+    const result = await emitRequest("create-support-ticket", {category,subject,message});
     if (isSuccess(result)) {
         showToast(result.message || "Support request submitted.");
         $("supportSubject").value = "";
