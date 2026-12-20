@@ -10,7 +10,7 @@
 <section id="login" class="panel"><h2>Staff Google Login</h2><p class="muted">Use the same Google account linked to your Huka profile and assigned a role by the Owner.</p><button id="googleLogin" class="btn">Continue with Google</button><p id="message" class="error"></p></section>
 <section id="dashboard" class="hidden">
 <div class="panel"><div class="profile"><div class="avatar">👤</div><div><h2 id="staffName" style="margin:0 0 5px">Staff</h2><div class="muted" id="staffInfo"></div></div></div></div>
-<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div></div>
+<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view basic account details.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory</b><div id="roomResults" class="muted">Loading rooms…</div></section></div>
 <div class="panel"><b>Security note</b><p class="muted">This version provides verified sign-in and role-based dashboard visibility. Individual management actions (such as blocking users, changing coins/SVIP, or editing rooms) will be enabled only with their own server-side permission checks.</p></div>
 </section></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -28,13 +28,30 @@ firebase.initializeApp({
 const auth=firebase.auth();let staffToken="";
 const labels={users:"Users & Accounts",rooms:"Rooms & Moderation",wallet:"Coins & Wallet",svip:"VIP / SVIP Management",gifts:"Gifts & Store",families:"Family Management",events:"Events & Games",support:"Customer Support",content:"Content & Announcements",reports:"Finance & Reports",settings:"App Settings",my_room:"My Room Management"};
 const login=document.getElementById("login"),dashboard=document.getElementById("dashboard"),message=document.getElementById("message"),logout=document.getElementById("logout");
+async function loadUsers(search){
+ const r=await fetch("/api/staff/users?search="+encodeURIComponent(search),{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Users could not be loaded.");
+ document.getElementById("userResults").innerHTML=(d.users||[]).map(u=>'<div style="padding:10px;border-bottom:1px solid #56336f"><b>'+escapeText(u.name)+'</b><div class="muted">ID: '+escapeText(u.profileId)+' • Level '+u.level+' • '+(u.svipLevel?'SVIP '+u.svipLevel:'No active SVIP')+' • '+(u.googleLinked?'Google linked':'Not linked')+'</div></div>').join("")||'<p class="muted">No matching users.</p>';
+}
+async function loadRooms(){
+ const r=await fetch("/api/staff/rooms",{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Rooms could not be loaded.");
+ document.getElementById("roomResults").innerHTML=(d.rooms||[]).map(x=>'<div style="padding:10px;border-bottom:1px solid #56336f"><b>'+escapeText(x.name)+'</b><div class="muted">Room: '+escapeText(x.roomId)+' • Owner: '+escapeText(x.ownerId||"Unknown")+' • '+escapeText(x.status)+'</div></div>').join("")||'<p class="muted">No saved rooms.</p>';
+}
+function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+document.getElementById("userSearch").addEventListener("input",e=>loadUsers(e.target.value).catch(err=>document.getElementById("userResults").textContent=err.message));
 async function loadStaff(){
  const r=await fetch("/api/staff/me",{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
  const d=await r.json();if(!r.ok)throw new Error(d.message||"Staff access could not be loaded.");
  document.getElementById("staffName").textContent=d.name||"Huka Staff";
  document.getElementById("staffInfo").textContent="Huka ID: "+d.profileId+" • "+d.roleName;
  document.getElementById("roleTitle").textContent=d.roleName+" Dashboard";
- document.getElementById("modules").innerHTML=(d.modules||[]).map(key=>'<article class="module"><b>'+ (labels[key]||key) +'</b><span class="tag">ROLE ACCESS VERIFIED</span><p class="muted">Management controls are being connected securely.</p></article>').join("")||'<p class="muted">No modules are assigned to this role.</p>';
+ document.getElementById("modules").innerHTML=(d.modules||[]).map(key=>'<article class="module"><b>'+ (labels[key]||key) +'</b><span class="tag">ROLE ACCESS VERIFIED</span><p class="muted">'+(key==="users"?"User directory available below.":key==="rooms"?"Room directory available below.":"This role module is listed; its management actions are not enabled yet.")+'</p></article>').join("")||'<p class="muted">No modules are assigned to this role.</p>';
+ const canUsers=(d.modules||[]).includes("users"),canRooms=(d.modules||[]).includes("rooms");
+ document.getElementById("userTools").classList.toggle("hidden",!canUsers);
+ document.getElementById("roomTools").classList.toggle("hidden",!canRooms);
+ if(canUsers) await loadUsers("");
+ if(canRooms) await loadRooms();
  login.classList.add("hidden");dashboard.classList.remove("hidden");logout.classList.remove("hidden");
 }
 document.getElementById("googleLogin").addEventListener("click",async()=>{
