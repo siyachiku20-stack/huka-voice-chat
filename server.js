@@ -476,6 +476,14 @@ app.post("/api/owner/security/revoke-session", requireHukaOwner, (req, res) => {
   saveDB();
   res.json({ok:true,revoked:sockets.length,message:"Active session(s) ended."});
 });
+app.post("/api/owner/security/revoke-all-owner-sessions", requireHukaOwner, (req, res) => {
+  const revoked = [...hukaOwnerSessions.values()].filter(session => session.expiresAt > Date.now()).length;
+  hukaOwnerSessions.clear();
+  recordSecurityEvent({type:"session",source:"owner",action:"owner_all_sessions_revoked",profileId:"100",userName:"Huka Owner",details:"Owner ended all active Owner Panel sessions ("+revoked+")"});
+  saveDB();
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,revoked,message:"All Owner Panel sessions have been logged out. Sign in again to continue."});
+});
 app.get("/api/owner/security", requireHukaOwner, (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0,60);
   const events = Object.values(db.securityEvents || {}).sort((a,b)=>Number(b.at)-Number(a.at)).filter(item => !search || [item.profileId,item.userName,item.source,item.action,item.details].some(value=>String(value||"").toLowerCase().includes(search))).slice(0,200).map(item=>({id:String(item.id),at:Number(item.at)||0,type:String(item.type||"event"),source:String(item.source||"app"),action:String(item.action||""),profileId:String(item.profileId||""),userName:String(item.userName||""),details:String(item.details||"")}));
