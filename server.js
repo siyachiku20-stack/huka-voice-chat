@@ -5071,6 +5071,13 @@ function leaveRoom(socket) {
 
   const room = rooms.get(roomId);
   const user = getUser(socket);
+
+  // FAMILY WEEKLY RANKING: SAVE MIC TIME WHEN LEAVING OR DISCONNECTING
+  if (socket.data.familyWeeklyMicStartedAt && user) {
+    const familyMinutes = Math.floor((Date.now() - socket.data.familyWeeklyMicStartedAt) / 60000);
+    if (familyMinutes > 0) addFamilyWeeklyPoints(user.id, "voice", familyMinutes);
+  }
+  delete socket.data.familyWeeklyMicStartedAt;
    
   // BOUNTY HUNTER: ROOM TIME TRACKING
   const bountyStart = socket.data.bountyJoinedAt;
