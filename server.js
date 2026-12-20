@@ -1278,29 +1278,54 @@ app.post("/api/staff/rooms/unlock", requireHukaStaff, (req, res, next) =>
 });
 
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
-  const profiles = Object.values(db.profiles || {});
+  const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001");
+  const allProfiles = Object.values(db.profiles || {});
   const roomRecords = Object.values(db.rooms || {});
+  const tickets = Object.values(db.supportTickets || {});
+  const events = Object.values(db.events || {});
+  const contentItems = Object.values(db.contentItems || {});
+  const now = Date.now();
+  const totalCoins = allProfiles.reduce((sum, profile) => sum + Math.max(0, Number(profile.coins) || 0), 0);
+  const activeSvip = allProfiles.filter(profile => Number(profile.svipLevel) > 0 && Number(profile.svipUntil) > now).length;
+  const ticketCounts = { pending: 0, inProgress: 0, resolved: 0 };
+  for (const ticket of tickets) {
+    if (ticket.status === "pending") ticketCounts.pending++;
+    else if (ticket.status === "in_progress") ticketCounts.inProgress++;
+    else if (ticket.status === "resolved") ticketCounts.resolved++;
+  }
   res.set("Cache-Control", "no-store");
   res.json({
     ok: true,
+    generatedAt: now,
     stats: {
       users: profiles.length,
       online: online.size,
+      blocked: Object.keys(db.blockedUsers || {}).filter(id => String(id) !== "100001").length,
       rooms: roomRecords.length,
       activeRooms: [...rooms.values()].filter(room => room.members && room.members.size > 0).length,
-      gifts: Array.isArray(GIFTS) ? GIFTS.length : 0,
-      families: Object.keys(db.families || {}).length
+      gifts: typeof getEffectiveGifts === "function" ? getEffectiveGifts().length : (Array.isArray(GIFTS) ? GIFTS.length : 0),
+      families: Object.keys(db.families || {}).length,
+      coins: totalCoins,
+      activeSvip,
+      events: events.length,
+      enabledEvents: events.filter(event => event.enabled === true).length,
+      supportOpen: ticketCounts.pending + ticketCounts.inProgress,
+      supportTotal: tickets.length,
+      announcements: contentItems.filter(item => item.enabled === true && String(item.audience || "all") === "all").length,
+      staff: Object.keys(db.staffRoles || {}).length
     },
     modules: [
-      { id: "users", name: "Users & Accounts", status: "planned" },
-      { id: "wallet", name: "Coins & Wallet", status: "planned" },
-      { id: "svip", name: "SVIP 1–11", status: "planned" },
-      { id: "rooms", name: "Rooms & Moderation", status: "planned" },
-      { id: "gifts", name: "Gifts & Store", status: "planned" },
-      { id: "events", name: "Events & Games", status: "planned" },
-      { id: "social", name: "Social & Families", status: "planned" },
-      { id: "settings", name: "App Settings & Notices", status: "planned" },
-      { id: "audit", name: "Owner Activity & Backups", status: "planned" }
+      { id: "users", name: "Users & Accounts", status: "available" },
+      { id: "rooms", name: "Rooms & Moderation", status: "available" },
+      { id: "wallet", name: "Coins & Wallet", status: "available" },
+      { id: "svip", name: "VIP / SVIP 1–11", status: "available" },
+      { id: "gifts", name: "Gifts & Store", status: "available" },
+      { id: "families", name: "Family Management", status: "available" },
+      { id: "events", name: "Events & Games Listings", status: "available" },
+      { id: "support", name: "Customer Support", status: "available" },
+      { id: "content", name: "Content & Announcements", status: "available" },
+      { id: "reports", name: "Reports & Analytics", status: "available" },
+      { id: "staff", name: "Staff Roles & Access", status: "owner" }
     ]
   });
 });
