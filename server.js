@@ -3287,6 +3287,7 @@ function getMembers(room) {
     return {
       id: user.id,
       userId: user.id,
+      displayId: String(user.id) === "100001" ? "100" : String(user.id),
       name: user.name,
       avatar: profile.avatar || user.avatar || "",
       level: user.level || 1,
@@ -3726,6 +3727,8 @@ io.on("connection", socket => {
       if(!profile.name)profile.name=requestedName;
     }
     db.googleAccounts[googleUid]=id;
+    // Keep 100001 as the stable internal key; show 100 as the owner's public Huka ID.
+    profile.displayId = id === "100001" ? "100" : id;
     profile.coins=Number(profile.coins)||0;profile.diamonds=Number(profile.diamonds)||0;
     profile.ownedFrames||=["frame_free"];profile.bagItems||=[];
     profile.equippedCosmetics||={vehicle:"",chatBubble:"",profileCard:"",rgbName:"",entryEffect:"",micEffect:"",nameDecoration:"",specialEffect:""};
@@ -3734,7 +3737,7 @@ io.on("connection", socket => {
     profile.svipUntil=Number(profile.svipUntil)||0;profile.medals||=[];profile.familyId||="";profile.redeemedKeys||=[];profile.feedback||=[];
     if(!profile.avatar||profile.avatar==="/assets/default-avatar.png")profile.avatar="/assets/huka-default-dp.svg";
     socket.data.googleUid=googleUid;socket.data.userId=id;
-    const user={id,name:profile.name,avatar:profile.avatar||"/assets/huka-default-dp.svg",coins:Number(profile.coins)||0,diamonds:Number(profile.diamonds)||0,level:Number(profile.level)||1,frame:profile.frame||"frame_free"};
+    const user={id,displayId:profile.displayId||id,name:profile.name,avatar:profile.avatar||"/assets/huka-default-dp.svg",coins:Number(profile.coins)||0,diamonds:Number(profile.diamonds)||0,level:Number(profile.level)||1,frame:profile.frame||"frame_free"};
     profile.frame||="frame_free";online.set(socket.id,user);saveDB();
     reply(callback,{ok:true,isNewUser,welcomeReward:isNewUser?WELCOME_REWARD_COINS:0,user});io.emit("online-count",online.size);
   });
@@ -3852,6 +3855,10 @@ socket.on("get-profile", (data, callback) => {
   }
 
   const result = { ...profile };
+  // Public ID is display-only; lookups and permissions continue using internal IDs.
+  result.displayId = String(profile.id || targetId || user.id) === "100001"
+    ? "100"
+    : String(profile.id || targetId || user.id);
 
   // FOLLOWERS AND FOLLOWING COUNTS
   result.following ||= [];
