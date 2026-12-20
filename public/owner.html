@@ -161,9 +161,26 @@ async function loadOwnerRooms(){
   const r=await fetch("/api/owner/rooms",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),d=await r.json();
   if(!r.ok)throw new Error(d.message||"Could not load rooms");
   summary.textContent="Total rooms: "+d.total+" · Online: "+d.rooms.filter(x=>x.status==="online").length+" · Offline: "+d.rooms.filter(x=>x.status!=="online").length;
-  list.innerHTML=d.rooms.length?d.rooms.map(room=>'<article class="module"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>'+escapeHtml(room.name)+'</b><div class="muted">Room ID: '+escapeHtml(room.roomId)+' · Owner: '+escapeHtml(room.ownerName)+' (ID '+escapeHtml(room.ownerId||"—")+')</div><div class="muted">'+(room.status==="online"?"🟢 Online":"⚪ Offline")+' · Online members: '+Number(room.members||0)+' · '+(room.locked?"🔒 Locked":"Unlocked")+'</div>'+(room.lockReason?'<div class="muted">Reason: '+escapeHtml(room.lockReason)+'</div>':'')+'</div><div style="display:flex;gap:6px;align-items:center"><button class="btn secondary" data-room-action="'+(room.locked?"unlock":"lock")+'" data-room-id="'+escapeHtml(room.roomId)+'">'+(room.locked?"Unlock":"Lock")+'</button></div></div></article>').join(''):'<p class="muted">No rooms found.</p>';
-  list.querySelectorAll("[data-room-action]").forEach(btn=>btn.addEventListener("click",()=>changeOwnerRoomLock(btn.dataset.roomId,btn.dataset.roomAction)));
+  list.innerHTML=d.rooms.length?d.rooms.map(room=>'<article class="module"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>'+escapeHtml(room.name)+'</b><div class="muted">Room ID: '+escapeHtml(room.roomId)+' · Owner: '+escapeHtml(room.ownerName)+' (ID '+escapeHtml(room.ownerId||"—")+')</div><div class="muted">'+(room.status==="online"?"🟢 Online":"⚪ Offline")+' · Online members: '+Number(room.members||0)+' · '+(room.locked?"🔒 Locked":"Unlocked")+'</div>'+(room.lockReason?'<div class="muted">Reason: '+escapeHtml(room.lockReason)+'</div>':'')+'</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn secondary" data-room-action="'+(room.locked?"unlock":"lock")+'" data-room-id="'+escapeHtml(room.roomId)+'">'+(room.locked?"Unlock":"Lock")+'</button><button class="btn secondary" data-room-action="rename" data-room-id="'+escapeHtml(room.roomId)+'">Rename</button><button class="btn secondary" data-room-action="transfer" data-room-id="'+escapeHtml(room.roomId)+'">Change Owner</button><button class="btn secondary" data-room-action="delete" data-room-id="'+escapeHtml(room.roomId)+'">Delete</button></div></div></article>').join(''):'<p class="muted">No rooms found.</p>';
+  list.querySelectorAll("[data-room-action]").forEach(btn=>btn.addEventListener("click",()=>changeOwnerRoomAction(btn.dataset.roomId,btn.dataset.roomAction)));
  }catch(e){message.textContent=e.message;list.innerHTML="";}
+}
+async function changeOwnerRoomAction(roomId,action){
+ if(action==="lock"||action==="unlock"){await changeOwnerRoomLock(roomId,action);return;}
+ let endpoint="",payload={roomId},confirmText="";
+ if(action==="rename"){
+  const name=prompt("New room name (3–40 characters):");if(name===null)return;if(name.trim().length<3){alert("Room name must have at least 3 characters.");return;}endpoint="rename";payload.name=name.trim();confirmText="Change the name of Room "+roomId+"?";
+ }else if(action==="transfer"){
+  const ownerId=prompt("Enter the new owner's Huka ID:");if(ownerId===null)return;if(!/^\\d{1,20}$/.test(ownerId.trim())){alert("Enter a valid Huka ID.");return;}endpoint="transfer";payload.ownerId=ownerId.trim();confirmText="Transfer ownership of Room "+roomId+" to Huka ID "+ownerId+"? The previous owner may remain an admin.";
+ }else if(action==="delete"){
+  endpoint="delete";confirmText="Permanently delete offline Room "+roomId+"? Online rooms cannot be deleted.";
+ }else return;
+ if(!confirm(confirmText))return;
+ try{
+  const r=await fetch("/api/owner/rooms/"+endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Room update failed");
+  document.getElementById("ownerRoomsMessage").textContent=d.message;await loadOwnerRooms();
+ }catch(e){document.getElementById("ownerRoomsMessage").textContent=e.message;}
 }
 async function changeOwnerRoomLock(roomId,action){
  let reason="";
