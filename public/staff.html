@@ -10,8 +10,8 @@
 <section id="login" class="panel"><h2>Staff Google Login</h2><p class="muted">Use the same Google account linked to your Huka profile and assigned a role by the Owner.</p><button id="googleLogin" class="btn">Continue with Google</button><p id="message" class="error"></p></section>
 <section id="dashboard" class="hidden">
 <div class="panel"><div class="profile"><div class="avatar">👤</div><div><h2 id="staffName" style="margin:0 0 5px">Staff</h2><div class="muted" id="staffInfo"></div></div></div></div>
-<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory & Moderation</b><div id="roomResults" class="muted">Loading rooms…</div></section><section id="walletTools" class="module hidden" style="margin-top:14px"><b>Coins & Wallet Management</b><input id="walletSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="walletResults" class="muted">Search users to view coin balances.</div></section></div>
-<div class="panel"><b>Security note</b><p class="muted">User Block/Unblock and Room Lock/Unlock are enabled only for roles with the matching permission. Coins can be added or deducted only by Wallet-authorized staff; each adjustment requires a reason and is recorded in wallet history. The Owner wallet is protected. Actions are checked on the server and moderation reasons are saved. A Staff room lock prevents new members from joining; it does not change the room owner's own lock setting.</p></div>
+<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory & Moderation</b><div id="roomResults" class="muted">Loading rooms…</div></section><section id="walletTools" class="module hidden" style="margin-top:14px"><b>Coins & Wallet Management</b><input id="walletSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="walletResults" class="muted">Search users to view coin balances.</div></section><section id="svipTools" class="module hidden" style="margin-top:14px"><b>VIP / SVIP Management</b><input id="svipSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="svipResults" class="muted">Search users to view SVIP status.</div></section></div>
+<div class="panel"><b>Security note</b><p class="muted">User Block/Unblock and Room Lock/Unlock are enabled only for roles with the matching permission. Coins can be added or deducted only by Wallet-authorized staff; each adjustment requires a reason and is recorded in wallet history. SVIP grants/removals require SVIP permission and are recorded in SVIP history. The Owner wallet and SVIP are protected. Actions are checked on the server and moderation reasons are saved. A Staff room lock prevents new members from joining; it does not change the room owner's own lock setting.</p></div>
 </section></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -88,9 +88,36 @@ async function adjustCoins(profileId,action){
  alert("Wallet updated. New balance: "+Number(d.coins).toLocaleString("en-IN")+" coins.");
  await loadWalletUsers(document.getElementById("walletSearch").value);
 }
+async function loadSvipUsers(search){
+ const r=await fetch("/api/staff/svip/users?search="+encodeURIComponent(search),{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"SVIP users could not be loaded.");
+ document.getElementById("svipResults").innerHTML=(d.users||[]).map(u=>'<div style="padding:12px;border-bottom:1px solid #56336f"><b>'+escapeText(u.name)+'</b><div class="muted">Huka ID: '+escapeText(u.profileId)+' • '+(u.svipLevel?'SVIP '+u.svipLevel+' • Expires '+new Date(u.svipUntil).toLocaleString():'No active SVIP')+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="adjustSvip(\''+escapeText(u.profileId)+'\',\'grant\')">Grant / Extend SVIP</button>'+(u.svipLevel?'<button class="btn secondary" onclick="adjustSvip(\''+escapeText(u.profileId)+'\',\'remove\')">Remove SVIP</button>':'')+'</div></div>').join("")||'<p class="muted">No matching users.</p>';
+}
+async function adjustSvip(profileId,action){
+ let level=0,days=0;
+ if(action==="grant"){
+  const rawLevel=prompt("SVIP Level (1 to 11):");
+  if(rawLevel===null)return;
+  level=Number(rawLevel);
+  if(!Number.isInteger(level)||level<1||level>11){alert("Enter SVIP level 1 to 11.");return;}
+  const rawDays=prompt("Duration in days (1 to 3650):");
+  if(rawDays===null)return;
+  days=Number(rawDays);
+  if(!Number.isInteger(days)||days<1||days>3650){alert("Enter duration 1 to 3650 days.");return;}
+ }
+ const reason=prompt("Enter the reason (4–250 characters):");
+ if(reason===null)return;
+ if(reason.trim().length<4){alert("Please enter a clear reason.");return;}
+ const description=action==="grant"?"Grant/extend SVIP "+level+" for "+days+" days to Huka ID "+profileId:"Remove SVIP from Huka ID "+profileId;
+ if(!confirm(description+"? This change will be saved in SVIP history."))return;
+ const r=await fetch("/api/staff/svip/adjust",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+staffToken},body:JSON.stringify({profileId,action,level,days,reason})});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"SVIP update failed.");
+ alert(d.message);await loadSvipUsers(document.getElementById("svipSearch").value);
+}
 function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 document.getElementById("userSearch").addEventListener("input",e=>loadUsers(e.target.value).catch(err=>document.getElementById("userResults").textContent=err.message));
 document.getElementById("walletSearch").addEventListener("input",e=>loadWalletUsers(e.target.value).catch(err=>document.getElementById("walletResults").textContent=err.message));
+document.getElementById("svipSearch").addEventListener("input",e=>loadSvipUsers(e.target.value).catch(err=>document.getElementById("svipResults").textContent=err.message));
 async function loadStaff(){
  const r=await fetch("/api/staff/me",{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
  const d=await r.json();if(!r.ok)throw new Error(d.message||"Staff access could not be loaded.");
@@ -100,12 +127,15 @@ async function loadStaff(){
  document.getElementById("modules").innerHTML=(d.modules||[]).map(key=>'<article class="module"><b>'+ (labels[key]||key) +'</b><span class="tag">ROLE ACCESS VERIFIED</span><p class="muted">'+(key==="users"?"User directory with Block/Unblock controls available below.":key==="rooms"?"Room directory with Staff Lock/Unlock controls available below.":"This role module is listed; its management actions are not enabled yet.")+'</p></article>').join("")||'<p class="muted">No modules are assigned to this role.</p>';
  const canUsers=(d.modules||[]).includes("users"),canRooms=(d.modules||[]).includes("rooms");
  const canWallet=(d.modules||[]).includes("wallet");
+ const canSvip=(d.modules||[]).includes("svip");
  document.getElementById("userTools").classList.toggle("hidden",!canUsers);
  document.getElementById("roomTools").classList.toggle("hidden",!canRooms);
  document.getElementById("walletTools").classList.toggle("hidden",!canWallet);
+ document.getElementById("svipTools").classList.toggle("hidden",!canSvip);
  if(canUsers) await loadUsers("");
  if(canRooms) await loadRooms();
  if(canWallet) await loadWalletUsers("");
+ if(canSvip) await loadSvipUsers("");
  login.classList.add("hidden");dashboard.classList.remove("hidden");logout.classList.remove("hidden");
 }
 document.getElementById("googleLogin").addEventListener("click",async()=>{
