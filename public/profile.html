@@ -3240,10 +3240,39 @@ async function buySVIP(planId) {
 
 let hukaMedalItems = [];
 
+async function openMedals() {
+  const page = $("medalFullPage");
+  if (!page) return;
+  page.style.display = "flex";
+  document.body.style.overflow = "hidden";
+  const current = profile || {};
+  const avatar = $("medalProfileAvatar");
+  if (avatar) avatar.src = current.avatar || current.dp || "/assets/huka-default-dp.svg";
+  $("medalProfileName").textContent = current.name || getUserName() || "Huka User";
+  $("medalProfileId").textContent = "ID: " + (current.displayId || current.id || getUserId() || "—");
+  const activeSvip = Number(current.svipUntil) > Date.now();
+  $("medalProfileVIP").textContent = activeSvip ? "👑 SVIP " + (Number(current.svipLevel)||1) : "Huka Member";
+  $("medalList").innerHTML = '<p class="medal-loading">Loading medals...</p>';
+  const result = await emitRequest("get-medals");
+  if (!result?.ok || !Array.isArray(result.medals)) {
+    $("medalList").innerHTML = '<p class="medal-loading">Medals load nahi ho paaye. Dobara kholkar try karein.</p>';
+    showToast(result?.message || "Medals load nahi hue.");
+    return;
+  }
+  hukaMedalItems = result.medals;
+  const unlocked = Number(result.unlockedCount) || hukaMedalItems.filter(item => item.earned).length;
+  $("medalTotalCount").textContent = unlocked + "/" + hukaMedalItems.length;
+  $("medalLevelValue").textContent = Math.max(1, Math.floor(unlocked / 3) + 1);
+  const summary = document.querySelector("#medalFullPage .medal-summary");
+  if (summary) summary.textContent = "Unlocked " + unlocked + " of " + hukaMedalItems.length + " medals";
+  filterMedals("all", document.querySelector('.medal-tabs button[data-medal-filter="all"]'));
+}
+
 function closeMedals() {
   const page = $("medalFullPage");
   if (page) page.style.display = "none";
   document.body.style.overflow = "";
+  closeMedalDetails();
 }
 
 function filterMedals(category,button){
