@@ -1526,6 +1526,67 @@ app.post("/api/owner/rooms/unlock", requireHukaOwner, (req, res) => {
   return res.json({ok:true,roomId,locked:false,message:"Room unlocked."});
 });
 
+app.post("/api/owner/rooms/rename", requireHukaOwner, (req, res) => {
+  const roomId = String(req.body?.roomId || "").trim();
+  const name = String(req.body?.name || "").trim().replace(/\\s+/g, " ").slice(0, 40);
+  if (!/^\\d{1,20}$/.test(roomId) || name.length < 3) return res.status(400).json({ok:false,message:"Enter a valid Room ID and a room name (3–40 characters)."});
+  const live = rooms.get(roomId), saved = db.rooms?.[roomId];
+  if (!live && !saved) return res.status(404).json({ok:false,message:"Room not found."});
+  const room = live || saved;
+  const oldName = String(room.name || room.roomName || "Huka Room");
+  room.name = name;
+  if (live) updateRoom(live); else { saved.name = name; saveDB(); }
+  recordOwnerActivity({type:"room",action:"room_rename",profileId:"100",userName:"Huka Owner",details:"Renamed room "+roomId+" from "+oldName+" to "+name});
+  updateRooms();
+  res.json({ok:true,message:"Room name updated."});
+});
+app.post("/api/owner/rooms/transfer", requireHukaOwner, (req, res) => {
+  const roomId = String(req.body?.roomId || "").trim();
+  const requestedOwner = String(req.body?.ownerId || "").trim();
+  if (!/^\\d{1,20}$/.test(roomId) || !/^\\d{1,20}$/.test(requestedOwner)) return res.status(400).json({ok:false,message:"Enter valid Room ID and Huka ID."});
+  const ownerId = requestedOwner === "100" ? "100001" : requestedOwner;
+  const profile = db.profiles?.[ownerId];
+  if (!profile) return res.status(404).json({ok:false,message:"New room owner Huka ID was not found."});
+  const live = rooms.get(roomId), saved = db.rooms?.[roomId];
+  if (!live && !saved) return res.status(404).json({ok:false,message:"Room not found."});
+  const room = live || saved, previousOwner = String(room.ownerId || "");
+  if (previousOwner === ownerId) return res.status(400).json({ok:false,message:"This user already owns the room."});
+  room.admins ||= live ? new Set() : [];
+  if (live) {
+    room.admins.delete(ownerId);
+    if (previousOwner && db.profiles?.[previousOwner]) room.admins.add(previousOwner);
+    room.ownerId = ownerId;
+    room.ownerName = String(profile.name || profile.username || "Huka User");
+    updateRoom(live);
+  } else {
+    const admins = new Set((room.admins || []).map(String));
+    admins.delete(ownerId);
+    if (previousOwner && db.profiles?.[previousOwner]) admins.add(previousOwner);
+    room.admins = [...admins];
+    room.ownerId = ownerId;
+    room.ownerName = String(profile.name || profile.username || "Huka User");
+    saved.ownerId = ownerId; saved.ownerName = room.ownerName; saved.admins = room.admins;
+    saveDB();
+  }
+  recordOwnerActivity({type:"room",action:"room_owner_transfer",profileId:ownerId,userName:String(profile.name||"Huka User"),details:"Transferred room "+roomId+" from Huka ID "+previousOwner+" to "+ownerId});
+  updateRooms();
+  res.json({ok:true,message:"Room ownership transferred. Previous owner was retained as an admin when their profile exists."});
+});
+app.post("/api/owner/rooms/delete", requireHukaOwner, (req, res) => {
+  const roomId = String(req.body?.roomId || "").trim();
+  if (!/^\\d{1,20}$/.test(roomId)) return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
+  const live = rooms.get(roomId), saved = db.rooms?.[roomId];
+  if (!live && !saved) return res.status(404).json({ok:false,message:"Room not found."});
+  if (live && live.members?.size > 0) return res.status(409).json({ok:false,message:"This room is online. Ask everyone to leave before deleting it."});
+  const roomName = String((live || saved).name || "Huka Room");
+  if (live) rooms.delete(roomId);
+  delete db.rooms[roomId];
+  saveDB();
+  recordOwnerActivity({type:"room",action:"room_delete",profileId:"100",userName:"Huka Owner",details:"Deleted offline room "+roomId+" ("+roomName+")"});
+  updateRooms();
+  res.json({ok:true,message:"Offline room deleted."});
+});
+
 app.get("/api/owner/user-activity", requireHukaOwner, (req, res) => {
   const requested = String(req.query.profileId || "").trim();
   if (!/^\d{1,20}$/.test(requested)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
