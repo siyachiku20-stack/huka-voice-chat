@@ -1085,7 +1085,7 @@ button {
     </select>
 
     <label>Gender</label>
-    <select id="editGender">
+    <select id="editGender" required>
       <option value="">Select Gender</option>
       <option>Male</option>
       <option>Female</option>
@@ -1093,7 +1093,7 @@ button {
       <option>Prefer not to say</option>
     </select>
     <label>🎂 Age (private)</label>
-    <input id="editAge" type="number" min="13" max="120" step="1" placeholder="Enter age">
+    <input id="editAge" type="number" min="13" max="120" step="1" placeholder="Enter age" required>
     <p style="font-size:11px;color:#8b8497;margin:6px 0 0">Age, Country and Gender can be saved only once. Only Huka Owner can change them later.</p>
 
     <div class="modal-actions">
@@ -2827,8 +2827,12 @@ async function saveProfile() {
         return;
     }
 
-    if (age !== null && (!Number.isInteger(age) || age < 13 || age > 120)) {
-        showToast("Age 13 se 120 ke beech honi chahiye.");
+    if (age === null || !Number.isInteger(age) || age < 13 || age > 120) {
+        showToast("Age 13 se 120 ke beech enter karein.");
+        return;
+    }
+    if (!country || !gender) {
+        showToast("Country aur Gender dono select karein.");
         return;
     }
     const updates = { name, bio };
