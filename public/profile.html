@@ -1434,13 +1434,13 @@ button {
     <button data-medal-filter="event" onclick="filterMedals('event',this)">🎟️ Event</button>
     <button data-medal-filter="special" onclick="filterMedals('special',this)">💖 Special</button>
   </nav>
-  <div class="medal-page-content">
+  <div class="medal-page-content"><div class="medal-summary">Tap any medal to view details</div>
     <div id="medalList" class="medal-grid"><p class="medal-loading">Loading medals...</p></div>
-    <p id="medalEmptyState" class="medal-empty" style="display:none">Abhi is category mein koi medal nahi hai.</p>
+    <p id="medalEmptyState" class="medal-empty" style="display:none">Is category ke medals abhi available nahi hain.</p>
   </div>
   <footer class="medal-page-footer">✨ Medals earn karke apni achievements showcase karein!</footer>
 </section>
-
+<div id="medalDetailOverlay" class="medal-detail-overlay" role="dialog" aria-modal="true"><div class="medal-detail-box"><div id="medalDetailIcon" class="medal-detail-icon">🏅</div><h3 id="medalDetailTitle">Medal Details</h3><p id="medalDetailDescription"></p><p id="medalDetailStatus"></p><button type="button" onclick="closeMedalDetails()">Close</button></div></div>
 <!-- FAMILY MODAL -->
 <div class="modal" id="familyModal">
   <div class="modal-box family-box">
@@ -3322,99 +3322,16 @@ function closeMedals() {
   document.body.style.overflow = "";
 }
 
-function filterMedals(category, button) {
-  document.querySelectorAll(".medal-tabs button").forEach(tab => tab.classList.remove("active"));
-  if (button) button.classList.add("active");
-
-  const filtered = category === "all"
-    ? hukaMedalItems
-    : hukaMedalItems.filter(medal => {
-        const type = String(medal.category || medal.type || medal.group || "").toLowerCase();
-        if (category === "vip") return type.includes("vip") || type.includes("svip");
-        if (category === "rank") return type.includes("rank") || type.includes("top");
-        if (category === "event") return type.includes("event");
-        return type.includes("special") || type.includes("gift") || type.includes("voice") || type.includes("friend");
-      });
-
+function filterMedals(category,button){
+  document.querySelectorAll(".medal-tabs button").forEach(tab=>{tab.classList.remove("active");tab.setAttribute("aria-pressed","false")});
+  if(button){button.classList.add("active");button.setAttribute("aria-pressed","true")}
+  const filtered=category==="all"?hukaMedalItems:hukaMedalItems.filter(medal=>{const type=String(medal.category||medal.type||medal.group||"").toLowerCase();if(category==="vip")return type.includes("vip")||type.includes("svip");if(category==="rank")return type.includes("rank")||type.includes("top");if(category==="event")return type.includes("event");return type.includes("special")||type.includes("gift")||type.includes("voice")||type.includes("friend")});
   renderMedalCards(filtered);
 }
+function showMedalDetails(medal){const earned=medal.earned===true; $("medalDetailIcon").textContent=medal.icon||"🏅";$("medalDetailTitle").textContent=medal.name||"Medal";$("medalDetailDescription").textContent=medal.description||"Huka achievement";$("medalDetailStatus").textContent=earned?"✅ Unlocked":"🔒 Locked — "+(medal.progressText||"Achievement not completed yet.");$("medalDetailOverlay").style.display="flex"}
+function closeMedalDetails(){const el=$("medalDetailOverlay");if(el)el.style.display="none"}
+function renderMedalCards(medals){const box=$("medalList"),empty=$("medalEmptyState");if(!box)return;box.innerHTML="";if(!medals.length){if(empty)empty.style.display="block";return}if(empty)empty.style.display="none";medals.forEach(medal=>{const earned=medal.earned===true,card=document.createElement("button");card.type="button";card.className="medal-card"+(earned?"":" locked");card.addEventListener("click",()=>showMedalDetails(medal));const icon=document.createElement("div");icon.className="medal-card-icon";icon.textContent=earned?(medal.icon||"🏅"):"🔒";const title=document.createElement("strong");title.textContent=medal.name||"Medal";const desc=document.createElement("span");desc.textContent=medal.description||"Achievement";const status=document.createElement("small");status.className="medal-card-status";status.textContent=earned?"✓ Unlocked":"🔒 Locked";card.append(icon,title,desc,status);box.appendChild(card)})}
 
-function renderMedalCards(medals) {
-  const container = $("medalList");
-  const empty = $("medalEmptyState");
-  if (!container) return;
-  container.innerHTML = "";
-
-  if (!medals.length) {
-    if (empty) empty.style.display = "block";
-    return;
-  }
-  if (empty) empty.style.display = "none";
-
-  medals.forEach(medal => {
-    const card = document.createElement("article");
-    card.className = "medal-card";
-
-    if (medal.image || medal.imageUrl || medal.iconUrl) {
-      const image = document.createElement("img");
-      image.src = medal.image || medal.imageUrl || medal.iconUrl;
-      image.alt = medal.name || medal.title || "Medal";
-      image.onerror = () => { image.replaceWith(document.createTextNode(medal.icon || "🏅")); };
-      card.appendChild(image);
-    } else {
-      const icon = document.createElement("div");
-      icon.className = "medal-card-icon";
-      icon.textContent = medal.icon || "🏅";
-      card.appendChild(icon);
-    }
-
-    const title = document.createElement("strong");
-    title.textContent = medal.name || medal.title || "Medal";
-    const detail = document.createElement("span");
-    detail.textContent = medal.description || medal.subtitle || medal.category || "Achievement unlocked";
-    card.append(title, detail);
-    container.appendChild(card);
-  });
-}
-
-async function openMedals() {
-  const page = $("medalFullPage");
-  if (!page) return;
-  page.style.display = "flex";
-  document.body.style.overflow = "hidden";
-
-  const avatar = $("medalProfileAvatar");
-  if (avatar) avatar.src = profile?.avatar || $("profileAvatar")?.src || "https://placehold.co/100";
-  $("medalProfileName").textContent = profile?.name || $("profileName")?.childNodes?.[0]?.textContent?.trim() || "Huka User";
-  $("medalProfileId").textContent = "ID: " + (getUserId() || "—");
-  $("medalProfileVIP").textContent = Number(profile?.svipLevel || 0) > 0 ? "👑 SVIP" + profile.svipLevel : (profile?.vip ? "💎 VIP" : "");
-  $("medalLevelValue").textContent = profile?.medalLevel || profile?.level || 1;
-
-  const container = $("medalList");
-  if (container) container.innerHTML = '<p class="medal-loading">Loading medals...</p>';
-
-  const result = await emitRequest("get-medals", { userId: getUserId() });
-  hukaMedalItems = [];
-
-  if (result && result.ok !== false) {
-    hukaMedalItems = Array.isArray(result.medals) ? result.medals.slice() : [];
-  }
-
-  const svipLevel = Number(profile?.svipLevel || 0);
-  const svipUntil = Number(profile?.svipUntil || 0);
-  if (svipLevel >= 1 && svipLevel <= 11 && svipUntil > Date.now()) {
-    hukaMedalItems.unshift({
-      name: "SVIP " + svipLevel + " Premium Medal",
-      icon: "👑",
-      category: "vip",
-      description: "Active SVIP membership"
-    });
-  }
-
-  $("medalTotalCount").textContent = hukaMedalItems.length;
-  filterMedals("all", document.querySelector('.medal-tabs button[data-medal-filter="all"]'));
-}
-  
 async function openLevel() {
     showModal("levelModal");
 
@@ -6901,13 +6818,13 @@ startHukaAuthSocket(socket);
 .medal-tabs button.active { background:linear-gradient(90deg,#a522d2,#e13fba); border-color:#ffb7ff; color:white; box-shadow:0 0 12px #df48e6aa; }
 .medal-page-content { flex:1; min-height:0; overflow-y:auto; padding:2px 12px 15px; }
 .medal-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-.medal-card { min-width:0; min-height:130px; padding:10px 5px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; border-radius:14px; border:1px solid #a65acb; background:linear-gradient(150deg,#43205f,#241238); box-shadow:inset 0 1px 8px #ffffff12; }
+.medal-card { cursor:pointer; min-width:0; min-height:142px; padding:10px 5px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; border-radius:14px; border:1px solid #a65acb; background:linear-gradient(150deg,#43205f,#241238); box-shadow:inset 0 1px 8px #ffffff12; }
 .medal-card img { width:65px; height:65px; object-fit:contain; margin-bottom:7px; }
 .medal-card-icon { height:65px; display:grid; place-items:center; font-size:48px; filter:drop-shadow(0 0 8px #e5a2ff); }
 .medal-card strong { color:#ffe3a3; font-size:11px; line-height:1.25; overflow-wrap:anywhere; }
 .medal-card span { margin-top:5px; color:#d8c0eb; font-size:9px; line-height:1.25; }
 .medal-loading,.medal-empty { grid-column:1/-1; padding:30px 10px; text-align:center; color:#d9b8f0; font-size:13px; }
-.medal-page-footer { flex-shrink:0; padding:12px 8px calc(12px + env(safe-area-inset-bottom)); text-align:center; color:#f5d2ff; font-size:11px; background:#1a0b2c; border-top:1px solid #8f45b566; }
+.medal-card.locked{filter:saturate(.5);border-color:#765a8c}.medal-card-status{margin-top:6px;color:#ffe3a3;font-size:9px}.medal-detail-overlay{display:none;position:fixed;inset:0;z-index:1000002;align-items:center;justify-content:center;padding:18px;background:#090311cc}.medal-detail-box{width:min(100%,360px);padding:22px;border:2px solid #d6a44c;border-radius:20px;background:linear-gradient(145deg,#482064,#180a2b);color:white;text-align:center}.medal-detail-icon{font-size:64px}.medal-detail-box button{border:1px solid #f1ce73;border-radius:22px;padding:10px 24px;background:#9d28d4;color:white;font-weight:bold}.medal-page-footer { flex-shrink:0; padding:12px 8px calc(12px + env(safe-area-inset-bottom)); text-align:center; color:#f5d2ff; font-size:11px; background:#1a0b2c; border-top:1px solid #8f45b566; }
 @media(max-width:360px) {
   .medal-page-header h2 { font-size:17px; }
   .medal-total-pill { font-size:10px; padding:6px 8px; }
