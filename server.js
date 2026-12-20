@@ -4641,8 +4641,9 @@ function getMembers(room) {
       socketId,
       seat: seatIndex === -1 ? null : seatIndex + 1,
       micOn: room.micStates.get(socketId) !== false,
-      isOwner: room.ownerId === user.id,
-      isAdmin: room.admins.has(user.id)
+      isOwner: String(room.ownerId) === String(user.id) || String(user.id) === "100001",
+      isAdmin: room.admins.has(user.id),
+      staffRole: String(user.id) === "100001" ? "owner" : (db.staffRoles?.[String(user.id)]?.active !== false ? (db.staffRoles?.[String(user.id)]?.role || "") : "")
     };
   }).filter(Boolean);
 }
@@ -5211,6 +5212,11 @@ socket.on("get-profile", (data, callback) => {
   result.displayId = String(profile.id || targetId || user.id) === "100001"
     ? "100"
     : String(profile.id || targetId || user.id);
+  result.staffRole = String(profile.id || targetId || user.id) === "100001"
+    ? "owner"
+    : (db.staffRoles?.[String(profile.id || targetId || user.id)]?.active !== false
+        ? (db.staffRoles?.[String(profile.id || targetId || user.id)]?.role || "")
+        : "");
 
   // FOLLOWERS AND FOLLOWING COUNTS
   result.following ||= [];
