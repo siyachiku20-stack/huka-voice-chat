@@ -470,6 +470,49 @@ app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
   res.json({ ok: true, profileId });
 });
 
+// STAFF GOOGLE LOGIN: verify Google identity and match the Owner-assigned Huka profile.
+app.post("/api/staff/google-login", async (req, res) => {
+  try {
+    if (!firebaseReady) {
+      return res.status(503).json({ ok: false, message: "Google Login service unavailable." });
+    }
+    const idToken = String(req.body?.idToken || "");
+    if (!idToken) return res.status(400).json({ ok: false, message: "Google token missing." });
+
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const googleUid = String(decoded.uid || "");
+    const match = Object.entries(db.profiles || {}).find(([, profile]) =>
+      String(profile.googleUid || "") === googleUid
+    );
+
+    if (!match) {
+      return res.status(403).json({ ok: false, message: "This Google account is not linked to a Huka profile. First link Google from that Huka account." });
+    }
+
+    const [profileId, profile] = match;
+    const assignment = db.staffRoles?.[profileId];
+    if (!assignment || assignment.active === false) {
+      return res.status(403).json({ ok: false, message: "No active staff role is assigned to this Huka ID." });
+    }
+
+    const role = HUKA_STAFF_ROLES.find(item => item.id === assignment.role);
+    if (!role) return res.status(403).json({ ok: false, message: "Staff role is not valid." });
+
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      ok: true,
+      profileId,
+      name: profile.name || "Huka User",
+      role: role.id,
+      roleName: role.name,
+      email: decoded.email || ""
+    });
+  } catch (error) {
+    console.error("Staff Google Login Error:", error.message);
+    return res.status(401).json({ ok: false, message: "Google verification failed." });
+  }
+});
+
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
   const profiles = Object.values(db.profiles || {});
   const roomRecords = Object.values(db.rooms || {});
