@@ -3440,6 +3440,17 @@ function renderFamilyWeeklyRanking() {
   rules.textContent="Points: Voice 1/min (max 120/day) · Gifts 1/1,000 coins · Daily active 100/day";
   rules.style.cssText="margin-top:9px;padding-top:8px;border-top:1px solid #d6bd5844;font-size:10px;color:#d8e8d0;line-height:1.5";
   card.appendChild(rules);
+  const rewardLine = document.createElement("div");
+  rewardLine.textContent = "Weekly rewards: 🥇 Champion Badge · 🥈 Runner-up Badge · 🥉 Family Star Badge (awarded after the week closes)";
+  rewardLine.style.cssText = "margin-top:7px;font-size:10px;color:#ffe7a0;line-height:1.5";
+  card.appendChild(rewardLine);
+  const myAwards = Array.isArray(profile?.familyWeeklyAwards) ? profile.familyWeeklyAwards.filter(item => String(item.familyId) === String(currentFamily.id)).slice(0,3) : [];
+  if (myAwards.length) {
+    const awardLine = document.createElement("div");
+    awardLine.textContent = "Your awards: " + myAwards.map(item => item.title + " (" + item.weekKey + ")").join(" · ");
+    awardLine.style.cssText = "margin-top:6px;font-size:10px;color:#c5f18a;line-height:1.5";
+    card.appendChild(awardLine);
+  }
   if(history.length){
     const previous=history[0], winners=document.createElement("div");
     winners.style.cssText="margin-top:10px;padding-top:8px;border-top:1px solid #d6bd5844;font-size:11px;color:#ffe7a0";
