@@ -1434,6 +1434,25 @@ app.get("/api/owner/users", requireHukaOwner, (req, res) => {
   res.json({ok:true,users});
 });
 
+app.post("/api/owner/users/profile-details", requireHukaOwner, (req, res) => {
+  const profileId = String(req.body?.profileId || "").trim();
+  if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (profileId === "100" || profileId === "100001") return res.status(403).json({ok:false,message:"Owner profile details are protected."});
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  const age = Number(req.body?.age), country = clean(req.body?.country,60), gender = clean(req.body?.gender,20);
+  if (!Number.isInteger(age) || age < 13 || age > 120) return res.status(400).json({ok:false,message:"Age must be between 13 and 120."});
+  if (!country) return res.status(400).json({ok:false,message:"Country is required."});
+  if (!["Male","Female","Other","Prefer not to say",""].includes(gender)) return res.status(400).json({ok:false,message:"Invalid gender."});
+  const previous = {age:profile.age ?? null,country:profile.country || "",gender:profile.gender || ""};
+  profile.age=age; profile.country=country; profile.gender=gender;
+  recordOwnerActivity({type:"profile",action:"owner_profile_details_updated",profileId,userName:String(profile.name||"Huka User"),details:"Owner updated age, country and gender",previousAge:previous.age,newAge:age,previousCountry:previous.country,newCountry:country,previousGender:previous.gender,newGender:gender});
+  saveDB();
+  for (const [socketId, onlineUser] of online.entries()) if (String(onlineUser.id)===profileId) io.to(socketId).emit("profile-update",{id:profileId,age,country,gender});
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,profileId,age,country,gender,message:"Age, Country and Gender updated by Owner."});
+});
+
 app.post("/api/owner/users/moderation", requireHukaOwner, (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   const action = String(req.body?.action || "").trim();
@@ -5499,20 +5518,21 @@ result.followers = String(user.id) === targetProfileId
     }
 
     if (data.country !== undefined) {
-      profile.country = clean(data.country, 60);
+      const nextCountry = clean(data.country, 60);
+      if (profile.country && nextCountry !== profile.country) return reply(callback, {ok:false,message:"Country can only be changed by Huka Owner."});
+      if (!profile.country) profile.country = nextCountry;
     }
-
     if (data.gender !== undefined) {
       const gender = clean(data.gender, 20);
-
-      if (!["Male", "Female", "Other", "Prefer not to say", ""].includes(gender)) {
-        return reply(callback, {
-          ok: false,
-          message: "Invalid gender selection"
-        });
-      }
-
-      profile.gender = gender;
+      if (!["Male", "Female", "Other", "Prefer not to say", ""].includes(gender)) return reply(callback, {ok:false,message:"Invalid gender selection"});
+      if (profile.gender && gender !== profile.gender) return reply(callback, {ok:false,message:"Gender can only be changed by Huka Owner."});
+      if (!profile.gender) profile.gender = gender;
+    }
+    if (data.age !== undefined) {
+      const age = Number(data.age);
+      if (!Number.isInteger(age) || age < 13 || age > 120) return reply(callback, {ok:false,message:"Enter a valid age."});
+      if (profile.age !== undefined && profile.age !== null && profile.age !== "" && Number(profile.age) !== age) return reply(callback, {ok:false,message:"Age can only be changed by Huka Owner."});
+      if (profile.age === undefined || profile.age === null || profile.age === "") profile.age = age;
     }
 
     saveDB();
