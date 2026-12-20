@@ -666,7 +666,7 @@ app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
   requireStaffModule("users", req, res, next), (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
-  if (!/^\\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   if (reason.length < 4) return res.status(400).json({ok:false,message:"Please enter a reason (at least 4 characters)."});
   const profileId = requestedId === "100" ? "100001" : requestedId;
   const profile = db.profiles?.[profileId];
@@ -694,7 +694,7 @@ app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
 app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
   requireStaffModule("users", req, res, next), (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
-  if (!/^\\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   const profileId = requestedId === "100" ? "100001" : requestedId;
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
