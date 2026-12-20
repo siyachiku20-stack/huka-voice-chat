@@ -30,6 +30,13 @@
 </section>
 <section class="panel" style="margin-top:14px"><h2>App Settings Control</h2><p class="muted">Control maintenance access, new Google account registration and public announcements.</p><form id="appSettingsForm" style="display:grid;gap:12px"><label class="module"><input id="maintenanceMode" type="checkbox"> <b style="display:inline">Maintenance Mode</b><div class="muted">When enabled, non-owner accounts cannot enter the app.</div></label><label class="module"><input id="registrationEnabled" type="checkbox" checked> <b style="display:inline">New User Registration</b><div class="muted">Turn off to stop creation of new Huka accounts. Existing accounts remain allowed unless maintenance is on.</div></label><button class="btn" type="submit">Save App Settings</button></form><div id="appSettingsMessage" class="error"></div><div class="divider" style="height:1px;background:#56336f;margin:16px 0"></div><h3>Publish App Announcement</h3><form id="ownerAnnouncementForm" style="display:grid;gap:8px"><input id="ownerAnnouncementTitle" class="input" style="margin:0" maxlength="80" placeholder="Announcement title" required><textarea id="ownerAnnouncementMessage" class="input" style="margin:0;min-height:90px" maxlength="1200" placeholder="Announcement message" required></textarea><button class="btn" type="submit">Publish Announcement</button></form><div id="ownerAnnouncementMessageStatus" class="error"></div><h3>Owner Announcements</h3><div id="ownerAnnouncementsList" style="display:grid;gap:8px"><p class="muted">Login to load announcements.</p></div></section><section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
 
+
+<section class="panel" style="margin-top:14px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Room Management</h2><button id="refreshOwnerRooms" class="btn secondary" type="button">Refresh Rooms</button></div>
+ <p class="muted">View saved and live rooms, owner ID, online member count and moderation lock status. Locking prevents new members from joining.</p>
+ <div id="ownerRoomsSummary" class="muted"></div><div id="ownerRoomsMessage" class="error" style="margin-top:8px"></div>
+ <div id="ownerRoomsList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading rooms…</p></div>
+</section>
 <section class="panel" style="margin-top:14px">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>User Activity History</h2><button id="refreshUserActivity" class="btn secondary" type="button">Refresh History</button></div>
  <p class="muted">Search a Huka ID to view recorded Google logins, room visits, gifts and available wallet/Owner actions. Older records may be limited to the latest saved room visit.</p>
@@ -139,6 +146,29 @@ async function loadOwnerActivity(){
  }catch(e){message.textContent=e.message;list.innerHTML='';}
 }
 
+
+async function loadOwnerRooms(){
+ const list=document.getElementById("ownerRoomsList"),message=document.getElementById("ownerRoomsMessage"),summary=document.getElementById("ownerRoomsSummary");
+ message.textContent="";list.innerHTML='<p class="muted">Loading rooms…</p>';
+ try{
+  const r=await fetch("/api/owner/rooms",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),d=await r.json();
+  if(!r.ok)throw new Error(d.message||"Could not load rooms");
+  summary.textContent="Total rooms: "+d.total+" · Online: "+d.rooms.filter(x=>x.status==="online").length+" · Offline: "+d.rooms.filter(x=>x.status!=="online").length;
+  list.innerHTML=d.rooms.length?d.rooms.map(room=>'<article class="module"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>'+escapeHtml(room.name)+'</b><div class="muted">Room ID: '+escapeHtml(room.roomId)+' · Owner: '+escapeHtml(room.ownerName)+' (ID '+escapeHtml(room.ownerId||"—")+')</div><div class="muted">'+(room.status==="online"?"🟢 Online":"⚪ Offline")+' · Online members: '+Number(room.members||0)+' · '+(room.locked?"🔒 Locked":"Unlocked")+'</div>'+(room.lockReason?'<div class="muted">Reason: '+escapeHtml(room.lockReason)+'</div>':'')+'</div><div style="display:flex;gap:6px;align-items:center"><button class="btn secondary" data-room-action="'+(room.locked?"unlock":"lock")+'" data-room-id="'+escapeHtml(room.roomId)+'">'+(room.locked?"Unlock":"Lock")+'</button></div></div></article>').join(''):'<p class="muted">No rooms found.</p>';
+  list.querySelectorAll("[data-room-action]").forEach(btn=>btn.addEventListener("click",()=>changeOwnerRoomLock(btn.dataset.roomId,btn.dataset.roomAction)));
+ }catch(e){message.textContent=e.message;list.innerHTML="";}
+}
+async function changeOwnerRoomLock(roomId,action){
+ let reason="";
+ if(action==="lock"){reason=prompt("Reason for locking Room "+roomId+" (minimum 4 characters):");if(reason===null)return;if(reason.trim().length<4){alert("Please enter a reason with at least 4 characters.");return;}}
+ if(!confirm((action==="lock"?"Lock":"Unlock")+" Room "+roomId+"?"))return;
+ try{
+  const r=await fetch("/api/owner/rooms/"+action,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({roomId,reason})});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Room update failed");
+  document.getElementById("ownerRoomsMessage").textContent=d.message;await loadOwnerRooms();
+ }catch(e){document.getElementById("ownerRoomsMessage").textContent=e.message;}
+}
+document.getElementById("refreshOwnerRooms").addEventListener("click",loadOwnerRooms);
 async function loadUserActivity(){
  const id=document.getElementById("userActivityProfileId").value.trim(),message=document.getElementById("userActivityMessage"),profile=document.getElementById("userActivityProfile"),list=document.getElementById("userActivityList");
  message.textContent="";profile.textContent="";
