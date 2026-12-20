@@ -442,6 +442,19 @@ app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post("/api/owner/security/revoke-session", requireHukaOwner, (req, res) => {
+  const requestedId = String(req.body?.profileId || "").trim();
+  if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (requestedId === "100" || requestedId === "100001") return res.status(403).json({ok:false,message:"Owner session cannot be revoked from this control."});
+  const targetId = requestedId;
+  const sockets = [...online.entries()].filter(([,user]) => String(user.id) === targetId || String(user.displayId) === targetId);
+  if (!sockets.length) return res.status(404).json({ok:false,message:"No active app session found for this Huka ID."});
+  const target = sockets[0][1];
+  for (const [socketId] of sockets) { const client = io.sockets.sockets.get(socketId); if (client) client.disconnect(true); online.delete(socketId); }
+  recordSecurityEvent({type:"session",source:"owner",action:"owner_revoked_user_session",profileId:String(target.displayId||target.id),userName:String(target.name||"Huka User"),details:"Owner ended "+sockets.length+" active app session(s)"});
+  saveDB();
+  res.json({ok:true,revoked:sockets.length,message:"Active session(s) ended."});
+});
 app.get("/api/owner/security", requireHukaOwner, (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0,60);
   const events = Object.values(db.securityEvents || {}).sort((a,b)=>Number(b.at)-Number(a.at)).filter(item => !search || [item.profileId,item.userName,item.source,item.action,item.details].some(value=>String(value||"").toLowerCase().includes(search))).slice(0,200).map(item=>({id:String(item.id),at:Number(item.at)||0,type:String(item.type||"event"),source:String(item.source||"app"),action:String(item.action||""),profileId:String(item.profileId||""),userName:String(item.userName||""),details:String(item.details||"")}));
