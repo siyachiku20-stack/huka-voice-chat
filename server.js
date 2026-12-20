@@ -1477,6 +1477,51 @@ app.post("/api/owner/users/svip", requireHukaOwner, (req, res) => {
 });
 
 
+
+app.get("/api/owner/rooms", requireHukaOwner, (req, res) => {
+  const roomIds = new Set([...Object.keys(db.rooms || {}), ...rooms.keys()]);
+  const roomList = [...roomIds].slice(0, 300).map(id => {
+    const live = rooms.get(String(id));
+    const saved = db.rooms?.[id] || {};
+    const room = live || saved;
+    return {
+      roomId: String(id),
+      name: String(room?.name || room?.roomName || "Huka Room"),
+      ownerId: String(room?.ownerId || room?.hostId || ""),
+      ownerName: String(room?.ownerName || room?.hostName || "Unknown"),
+      status: live?.members?.size ? "online" : "offline",
+      members: live?.members?.size || 0,
+      locked: room?.staffModeration?.locked === true,
+      lockReason: room?.staffModeration?.locked === true ? String(room.staffModeration.reason || "") : ""
+    };
+  }).sort((a,b)=>Number(b.status==="online")-Number(a.status==="online") || a.roomId.localeCompare(b.roomId));
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,total:roomList.length,rooms:roomList});
+});
+app.post("/api/owner/rooms/lock", requireHukaOwner, (req, res) => {
+  const roomId=String(req.body?.roomId||"").trim(),reason=String(req.body?.reason||"").trim().slice(0,250);
+  if(!/^\d{1,20}$/.test(roomId))return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
+  if(reason.length<4)return res.status(400).json({ok:false,message:"Please enter a reason (at least 4 characters)."});
+  const live=rooms.get(roomId),saved=db.rooms?.[roomId];
+  if(!live&&!saved)return res.status(404).json({ok:false,message:"Room not found."});
+  const record=live||saved;record.staffModeration||={};record.staffModeration.locked=true;
+  record.staffModeration.reason=reason;record.staffModeration.lockedAt=Date.now();record.staffModeration.lockedBy="100";
+  if(live)updateRoom(live);else{db.rooms[roomId].staffModeration={...record.staffModeration};saveDB();}
+  recordOwnerActivity({type:"room",action:"room_lock",profileId:"100",userName:"Huka Owner",details:"Locked room "+roomId+": "+reason});
+  return res.json({ok:true,roomId,locked:true,message:"Room locked. New members cannot join until unlocked."});
+});
+app.post("/api/owner/rooms/unlock", requireHukaOwner, (req, res) => {
+  const roomId=String(req.body?.roomId||"").trim();
+  if(!/^\d{1,20}$/.test(roomId))return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
+  const live=rooms.get(roomId),saved=db.rooms?.[roomId];
+  if(!live&&!saved)return res.status(404).json({ok:false,message:"Room not found."});
+  const record=live||saved;record.staffModeration||={};record.staffModeration.locked=false;
+  record.staffModeration.unlockedAt=Date.now();record.staffModeration.unlockedBy="100";
+  if(live)updateRoom(live);else{db.rooms[roomId].staffModeration={...record.staffModeration};saveDB();}
+  recordOwnerActivity({type:"room",action:"room_unlock",profileId:"100",userName:"Huka Owner",details:"Unlocked room "+roomId});
+  return res.json({ok:true,roomId,locked:false,message:"Room unlocked."});
+});
+
 app.get("/api/owner/user-activity", requireHukaOwner, (req, res) => {
   const requested = String(req.query.profileId || "").trim();
   if (!/^\d{1,20}$/.test(requested)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
