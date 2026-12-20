@@ -415,13 +415,55 @@ function contactManager(){
   showInfo('Contact Huka Manager','The manager contact link has not been configured yet. The Huka app owner must add HUKA_MANAGER_URL in the hosting environment.');
 }
 
-function rotateBanners(){
-  bannerIndex=1-bannerIndex;
-  $('bannerWelcome').classList.toggle('active',bannerIndex===0);
-  $('bannerHelp').classList.toggle('active',bannerIndex===1);
-  $('dot1').classList.toggle('active',bannerIndex===0);
-  $('dot2').classList.toggle('active',bannerIndex===1);
+let homeBannerSlides=[];
+function setHomeBanner(index){
+  if(!homeBannerSlides.length)return;
+  bannerIndex=(index+homeBannerSlides.length)%homeBannerSlides.length;
+  homeBannerSlides.forEach((slide,i)=>slide.classList.toggle('active',i===bannerIndex));
+  const dots=$('homeBannerDots');
+  if(dots)dots.querySelectorAll('.dot').forEach((dot,i)=>dot.classList.toggle('active',i===bannerIndex));
 }
+function rotateBanners(){setHomeBanner(bannerIndex+1);}
+async function loadHomeAnnouncements(){
+  try{
+    const response=await fetch('/api/content/announcements',{cache:'no-store'});
+    const data=await response.json();
+    if(!response.ok||!Array.isArray(data.items)||!data.items.length)return;
+    const wrap=document.querySelector('.banner-wrap');
+    const dots=$('homeBannerDots');
+    if(!wrap||!dots)return;
+    const palette=[
+      'linear-gradient(115deg,#32145f,#8c35a8 55%,#e65c9b)',
+      'linear-gradient(115deg,#063b53,#087f9b 55%,#36b8b0)',
+      'linear-gradient(115deg,#562313,#b65b27 55%,#e5a33c)',
+      'linear-gradient(115deg,#18245d,#4d55b8 55%,#9b68d2)'
+    ];
+    data.items.forEach((item,index)=>{
+      const card=document.createElement('article');
+      card.className='banner';
+      card.style.background=palette[index%palette.length];
+      const copy=document.createElement('div');copy.className='banner-copy';
+      const tag=document.createElement('small');tag.textContent=String(item.type||'notice').replace('_',' ').toUpperCase();
+      const heading=document.createElement('h2');heading.textContent=item.title||'Huka Announcement';
+      const message=document.createElement('p');message.textContent=item.message||'';
+      copy.append(tag,heading,message);
+      const art=document.createElement('div');art.className='banner-art';
+      art.textContent=item.type==='maintenance'?'🛠️':item.type==='promotion'?'🎁':item.type==='update'?'✨':'📢';
+      card.append(copy,art);
+      wrap.insertBefore(card,dots);
+    });
+    homeBannerSlides=Array.from(wrap.querySelectorAll('.banner'));
+    dots.innerHTML='';
+    homeBannerSlides.forEach((slide,index)=>{
+      const dot=document.createElement('i');dot.className='dot';
+      dot.addEventListener('click',()=>setHomeBanner(index));
+      dots.appendChild(dot);
+    });
+    setHomeBanner(0);
+  }catch(error){console.warn('Home announcements unavailable:',error.message);}
+}
+homeBannerSlides=Array.from(document.querySelectorAll('.banner'));
+loadHomeAnnouncements();
 setInterval(rotateBanners,5500);
 
 fetch('/api/config')
