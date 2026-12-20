@@ -10,7 +10,8 @@ function hukaStaffTagInfo(role) {
     support: ["🎧 CUSTOMER SUPPORT", "#0D9488", "#FFFFFF"],
     finance: ["💰 FINANCE", "#CA8A04", "#241600"],
     vip_manager: ["💎 VIP/SVIP MANAGER", "#8B5CF6", "#FFFFFF"],
-    content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"]
+    content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"],
+    coin_seller: ["💰 COIN SELLER", "#F59E0B", "#241600"]
   };
   return tags[String(role || "")] || null;
 }
@@ -825,7 +826,7 @@ if (activeSVIP) {
 }
 
 name.textContent = member.name || "Huka User";
-const staffTag = createHukaStaffTag(member.staffRole || (member.isOwner ? "owner" : ""));
+const staffTag = createHukaStaffTag(member.isCoinSeller ? "coin_seller" : (member.staffRole || (member.isOwner ? "owner" : "")));
 if (staffTag) name.appendChild(staffTag);
 
 // PREMIUM USER ID
