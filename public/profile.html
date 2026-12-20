@@ -1385,13 +1385,19 @@ button {
    </div>
    <div class="svip-identification">Identification <small id="svipIdentificationCount">9/9</small></div>
    <div class="svip-reward-grid">
-    <div class="svip-reward-tile"><div class="svip-reward-art">🏷️</div><b>SVIP Tag</b></div>
-    <div class="svip-reward-tile"><div class="svip-reward-art"><img id="svipRewardBadge" src="/assets/svip_06.png" alt="SVIP Badge"></div><b>SVIP Badge</b></div>
-    <div class="svip-reward-tile"><div class="svip-reward-art">🚪</div><b>Entry Tag</b></div>
-    <div class="svip-reward-tile"><div class="svip-reward-art">🖼️</div><b>Profile Frame</b></div>
-    <div class="svip-reward-tile"><div class="svip-reward-art">✨</div><b>Special Effects</b></div>
-    <div class="svip-reward-tile"><div class="svip-reward-art">🎁</div><b>SVIP Gifts</b></div>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('tag')"><div class="svip-reward-art">🏷️</div><b>SVIP Tag</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('badge')"><div class="svip-reward-art"><img id="svipRewardBadge" src="/assets/svip_06.png" alt="SVIP Badge"></div><b>SVIP Badge</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('entry')"><div class="svip-reward-art">🚪</div><b>Entry Tag</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('frame')"><div class="svip-reward-art">🖼️</div><b>Profile Frame</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('effects')"><div class="svip-reward-art">✨</div><b>Special Effects</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('gifts')"><div class="svip-reward-art">🎁</div><b>SVIP Gifts</b><small>Tap for details</small></button>
    </div>
+   <section id="svipRewardDetail" class="svip-reward-detail" role="dialog" aria-modal="true" aria-labelledby="svipRewardDetailTitle" style="display:none">
+    <button type="button" class="svip-reward-detail-close" onclick="closeSVIPRewardDetail()" aria-label="Close">×</button>
+    <div id="svipRewardDetailIcon" class="svip-reward-detail-icon">🏷️</div>
+    <h3 id="svipRewardDetailTitle">SVIP Reward</h3><p id="svipRewardDetailText"></p><small id="svipRewardDetailLevel"></small>
+    <button type="button" class="svip-page-close" onclick="closeSVIPRewardDetail()">Got it</button>
+   </section>
    <div id="svipPageStatus">Loading SVIP details...</div>
    <h3 class="svip-plan-heading">Choose Your SVIP Level</h3>
    <p class="svip-plan-note">Every membership is valid for 30 days.</p>
@@ -3146,6 +3152,9 @@ function formatSVIPCoins(value) {
   return (Number(value) || 0).toLocaleString("en-IN");
 }
 
+const SVIP_REWARD_DETAILS={tag:{icon:"🏷️",title:"SVIP Tag",text:"A special SVIP identity tag for your profile name when supported and active."},badge:{icon:"👑",title:"SVIP Badge",text:"Your selected SVIP level badge. The preview changes when you choose another level."},entry:{icon:"🚪",title:"Entry Tag",text:"A special room-entry identity effect for SVIP members, where supported."},frame:{icon:"🖼️",title:"Profile Frame",text:"A premium profile-picture frame based on your active SVIP level."},effects:{icon:"✨",title:"Special Effects",text:"Decorative premium visual effects associated with SVIP; availability depends on your active level."},gifts:{icon:"🎁",title:"SVIP Gifts",text:"Special gifts associated with SVIP membership. Availability and prices appear in the gift area."}};
+function showSVIPRewardDetail(key){const item=SVIP_REWARD_DETAILS[key];if(!item)return;$("svipRewardDetailIcon").textContent=item.icon;$("svipRewardDetailTitle").textContent=item.title;$("svipRewardDetailText").textContent=item.text;$("svipRewardDetailLevel").textContent="Selected preview: SVIP "+selectedSVIPLevel;$("svipRewardDetail").style.display="block";}
+function closeSVIPRewardDetail(){const panel=$("svipRewardDetail");if(panel)panel.style.display="none";}
 let selectedSVIPLevel = 6;
 let currentSVIPData = null;
 
@@ -6925,6 +6934,7 @@ startHukaAuthSocket(socket);
 .svip-page-close{display:block;margin:18px auto 0;border:1px solid #f0d875;background:#173f27;color:#fff1b6;border-radius:22px;padding:10px 25px}
 @media(max-width:360px){.svip-showcase{grid-template-columns:minmax(0,1fr) 82px}.svip-stage{min-height:290px}.svip-level-rail img{width:44px;height:40px}.svip-reward-tile{min-height:110px;font-size:10px}}
 
+.svip-reward-tile{cursor:pointer;font:inherit;transition:transform .16s ease,border-color .16s ease}.svip-reward-tile:active{transform:scale(.96)}.svip-reward-tile small{font-size:9px;color:#cde8bd}.svip-reward-detail{position:fixed;z-index:10070;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,360px);padding:22px 18px 18px;border:2px solid #e4c65d;border-radius:22px;background:linear-gradient(155deg,#14502d,#06251b);box-shadow:0 15px 55px #000b,inset 0 0 22px #d9c05b22;text-align:center;color:#fff4d0}.svip-reward-detail-close{position:absolute;right:10px;top:8px;border:0;background:#ffffff18;color:#fff;font-size:25px;border-radius:50%;width:34px;height:34px}.svip-reward-detail-icon{font-size:54px;color:#ffdf72;text-shadow:0 0 15px #f3d45a;margin:8px}.svip-reward-detail h3{color:#ffe27a;margin:8px 0}.svip-reward-detail p{font-size:13px;line-height:1.55;color:#e5f2dc}.svip-reward-detail small{color:#ffe8a0}
 </style>
 
 <script>
