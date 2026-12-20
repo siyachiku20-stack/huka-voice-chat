@@ -378,9 +378,17 @@ body{
 </div>
 <div id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const socket=io();
+const HUKA_FIREBASE_CONFIG = {apiKey:"AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w",authDomain:"huka-voice-chat.firebaseapp.com",projectId:"huka-voice-chat",storageBucket:"huka-voice-chat.firebasestorage.app",messagingSenderId:"99109803783",appId:"1:99109803783:web:d31f5232066e107399d7a2"};
+if(!firebase.apps.length)firebase.initializeApp(HUKA_FIREBASE_CONFIG);
+const hukaAuth=firebase.auth();
+let hukaIdToken="";
+function startHukaAuthSocket(socket){hukaAuth.onAuthStateChanged(async user=>{if(!user){window.location.replace("/login.html");return;}try{hukaIdToken=await user.getIdToken(true);socket.auth={idToken:hukaIdToken};socket.connect();}catch(e){window.location.replace("/login.html");}});}
+
+const socket=io({autoConnect:false});
 let currentUser=null,allRooms=[],visitedRoomCards=[],activeCountry='All',bannerIndex=0,managerUrl='',showVisitedOnly=false;
 const $=id=>document.getElementById(id);
 
@@ -431,7 +439,8 @@ function register(){
 
   socket.emit('register',{
     name,
-    profileId:localStorage.getItem('hukaUserId')||''
+    profileId:localStorage.getItem('hukaUserId')||'',
+    idToken:hukaIdToken
   },res=>{
     if(!res||!res.ok){
       status(res?.error||'Profile registration failed');
@@ -1289,6 +1298,7 @@ function saveHomeLanguage() {
 
 // Apply saved language whenever Home opens
 document.addEventListener("DOMContentLoaded", translateHome);
+startHukaAuthSocket(socket);
 </script>
   
 </body>
