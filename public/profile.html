@@ -6108,6 +6108,15 @@ async function openSupportCenter() {
     if ($("supportCategory")) $("supportCategory").value = "Account & Login";
     showModal("supportCenterModal");
     await loadMySupportTickets();
+    if(window.hukaSupportPoll) clearInterval(window.hukaSupportPoll);
+    window.hukaSupportPoll=setInterval(()=>{if($("supportCenterModal")?.style.display!=="none")loadMySupportTickets();},5000);
+}
+async function sendSupportChatMessage(ticketId) {
+    const field=$("support-chat-"+ticketId), message=field?.value.trim()||"";
+    if(message.length<2){showToast("Message likhein.");return;}
+    const result=await emitRequest("send-support-message",{ticketId,message});
+    if(isSuccess(result)){showToast(result.message||"Message sent.");await loadMySupportTickets();}
+    else showToast(result.message||"Message send nahi hua.");
 }
 async function loadMySupportTickets() {
     const result = await emitRequest("get-my-support-tickets");
@@ -6119,7 +6128,7 @@ async function loadMySupportTickets() {
         const replies = (ticket.replies || []).map(reply =>
             '<div style="margin-top:8px;padding:10px;border-radius:10px;background:#f5eaff"><b>'+escapeHTML(reply.staffName || "Huka Support")+'</b><p style="margin:5px 0">'+escapeHTML(reply.text)+'</p></div>'
         ).join("");
-        return '<div style="padding:12px;margin:9px 0;border:1px solid #ead7f7;border-radius:12px"><b>'+escapeHTML(ticket.subject)+'</b><div style="color:#7b5597;margin:5px 0">Ticket '+escapeHTML(ticket.id)+' • '+status+'</div><p>'+escapeHTML(ticket.message)+'</p>'+ (replies || '<small style="color:#777">No staff reply yet.</small>') +'</div>';
+        return '<div style="padding:12px;margin:9px 0;border:1px solid #ead7f7;border-radius:12px"><b>'+escapeHTML(ticket.subject)+'</b><div style="color:#7b5597;margin:5px 0">'+escapeHTML(ticket.category||"General Help")+' • Ticket '+escapeHTML(ticket.id)+' • '+status+'</div><p>'+escapeHTML(ticket.message)+'</p>'+(replies || '<small style="color:#777">No replies yet.</small>')+(ticket.status!=="resolved"?'<textarea id="support-chat-'+escapeHTML(ticket.id)+'" placeholder="Write a message to Support" maxlength="1500" style="width:100%;margin-top:8px"></textarea><button class="primary" onclick="sendSupportChatMessage(\''+escapeHTML(ticket.id)+'\')">Send Message</button>':'<small>This ticket is resolved.</small>')+'</div>';
     }).join("");
 }
 function escapeHTML(value) {
