@@ -10,8 +10,8 @@
 <section id="login" class="panel"><h2>Staff Google Login</h2><p class="muted">Use the same Google account linked to your Huka profile and assigned a role by the Owner.</p><button id="googleLogin" class="btn">Continue with Google</button><p id="message" class="error"></p></section>
 <section id="dashboard" class="hidden">
 <div class="panel"><div class="profile"><div class="avatar">👤</div><div><h2 id="staffName" style="margin:0 0 5px">Staff</h2><div class="muted" id="staffInfo"></div></div></div></div>
-<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory</b><div id="roomResults" class="muted">Loading rooms…</div></section></div>
-<div class="panel"><b>Security note</b><p class="muted">User Block/Unblock is enabled for roles with Users permission. Every action is checked on the server, records the staff member, time and reason, and disconnects blocked users.</p></div>
+<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory & Moderation</b><div id="roomResults" class="muted">Loading rooms…</div></section></div>
+<div class="panel"><b>Security note</b><p class="muted">User Block/Unblock and Room Lock/Unlock are enabled only for roles with the matching permission. Actions are checked on the server and moderation reasons are saved. A Staff room lock prevents new members from joining; it does not change the room owner's own lock setting.</p></div>
 </section></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -51,7 +51,22 @@ async function unblockUser(profileId){
 async function loadRooms(){
  const r=await fetch("/api/staff/rooms",{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
  const d=await r.json();if(!r.ok)throw new Error(d.message||"Rooms could not be loaded.");
- document.getElementById("roomResults").innerHTML=(d.rooms||[]).map(x=>'<div style="padding:10px;border-bottom:1px solid #56336f"><b>'+escapeText(x.name)+'</b><div class="muted">Room: '+escapeText(x.roomId)+' • Owner: '+escapeText(x.ownerId||"Unknown")+' • '+escapeText(x.status)+'</div></div>').join("")||'<p class="muted">No saved rooms.</p>';
+ document.getElementById("roomResults").innerHTML=(d.rooms||[]).map(x=>'<div style="padding:12px;border-bottom:1px solid #56336f"><b>'+escapeText(x.name)+'</b><div class="muted">Room: '+escapeText(x.roomId)+' • Owner: '+escapeText(x.ownerId||"Unknown")+' • '+escapeText(x.status)+' • '+x.members+' member(s)</div><div style="margin:8px 0;color:'+(x.locked?'#fda4af':'#86efac')+'">'+(x.locked?'STAFF LOCKED • '+escapeText(x.lockReason||'No reason saved'):'OPEN')+'</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(x.locked?'<button class="btn secondary" onclick="unlockRoom(\''+escapeText(x.roomId)+'\')">Unlock Room</button>':'<button class="btn" onclick="lockRoom(\''+escapeText(x.roomId)+'\')">Lock Room</button>')+'</div></div>').join("")||'<p class="muted">No saved rooms.</p>';
+}
+async function lockRoom(roomId){
+ const reason=prompt("Enter the reason for locking this room (4–250 characters):");
+ if(reason===null)return;
+ if(reason.trim().length<4){alert("Please enter a clear reason.");return;}
+ if(!confirm("Lock room "+roomId+"? New members will not be able to join."))return;
+ const r=await fetch("/api/staff/rooms/lock",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+staffToken},body:JSON.stringify({roomId,reason})});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Room lock failed.");
+ alert(d.message);await loadRooms();
+}
+async function unlockRoom(roomId){
+ if(!confirm("Remove Staff lock from room "+roomId+"?"))return;
+ const r=await fetch("/api/staff/rooms/unlock",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+staffToken},body:JSON.stringify({roomId})});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Room unlock failed.");
+ alert(d.message);await loadRooms();
 }
 function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 document.getElementById("userSearch").addEventListener("input",e=>loadUsers(e.target.value).catch(err=>document.getElementById("userResults").textContent=err.message));
@@ -61,7 +76,7 @@ async function loadStaff(){
  document.getElementById("staffName").textContent=d.name||"Huka Staff";
  document.getElementById("staffInfo").textContent="Huka ID: "+d.profileId+" • "+d.roleName;
  document.getElementById("roleTitle").textContent=d.roleName+" Dashboard";
- document.getElementById("modules").innerHTML=(d.modules||[]).map(key=>'<article class="module"><b>'+ (labels[key]||key) +'</b><span class="tag">ROLE ACCESS VERIFIED</span><p class="muted">'+(key==="users"?"User directory with Block/Unblock controls available below.":key==="rooms"?"Room directory available below.":"This role module is listed; its management actions are not enabled yet.")+'</p></article>').join("")||'<p class="muted">No modules are assigned to this role.</p>';
+ document.getElementById("modules").innerHTML=(d.modules||[]).map(key=>'<article class="module"><b>'+ (labels[key]||key) +'</b><span class="tag">ROLE ACCESS VERIFIED</span><p class="muted">'+(key==="users"?"User directory with Block/Unblock controls available below.":key==="rooms"?"Room directory with Staff Lock/Unlock controls available below.":"This role module is listed; its management actions are not enabled yet.")+'</p></article>').join("")||'<p class="muted">No modules are assigned to this role.</p>';
  const canUsers=(d.modules||[]).includes("users"),canRooms=(d.modules||[]).includes("rooms");
  document.getElementById("userTools").classList.toggle("hidden",!canUsers);
  document.getElementById("roomTools").classList.toggle("hidden",!canRooms);
