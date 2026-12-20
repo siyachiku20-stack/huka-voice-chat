@@ -1488,9 +1488,9 @@ button {
     <div id="familyCreateJoin" class="family-create-join">
       <h3 id="familyCreateHeading">✨ Create Your Family</h3>
       <label id="familyNameLabel">Family Name</label><input id="familyName" maxlength="30" placeholder="Enter family name">
-      <label for="familyLogo">Family Logo / Emoji</label><input id="familyLogo" maxlength="8" value="👨‍👩‍👧‍👦" placeholder="Choose a family emoji">
-      <label for="familyIntroduction">Family Introduction</label><textarea id="familyIntroduction" maxlength="240" placeholder="Tell members about your Family (max 240 characters)"></textarea>
-      <label for="familyCountry">Family Country</label>
+      <label id="familyLogoLabel" for="familyLogo">Family Logo / Emoji</label><input id="familyLogo" maxlength="8" value="👨‍👩‍👧‍👦" placeholder="Choose a family emoji">
+      <label id="familyIntroductionLabel" for="familyIntroduction">Family Introduction</label><textarea id="familyIntroduction" maxlength="240" placeholder="Tell members about your Family (max 240 characters)"></textarea>
+      <label id="familyCountryLabel" for="familyCountry">Family Country</label>
       <select id="familyCountry"><option value="India">🇮🇳 India</option><option value="Saudi Arabia">🇸🇦 Saudi Arabia</option><option value="Bangladesh">🇧🇩 Bangladesh</option><option value="Pakistan">🇵🇰 Pakistan</option><option value="Nepal">🇳🇵 Nepal</option><option value="UAE">🇦🇪 UAE</option><option value="Other">🌍 Other</option></select>
       <button id="familyCreateButton" class="family-gold-btn family-wide-btn" onclick="createFamily()">👑 Create Family</button>
       <p id="familyCreateLockNote" style="display:none;color:#ffe17a;font-size:12px;text-align:center">🔒 Family create karne ke liye active SVIP 7–11 chahiye.</p>
@@ -3643,7 +3643,7 @@ if (currentFamily) {
 
         $("familyName").value = "";
         const canCreateFamily = result.canCreateFamily === true;
-        ["familyCreateHeading","familyNameLabel","familyName","familyCreateButton"].forEach(id => {
+        ["familyCreateHeading","familyNameLabel","familyName","familyLogoLabel","familyLogo","familyIntroductionLabel","familyIntroduction","familyCountryLabel","familyCountry","familyCreateButton"].forEach(id => {
             const element = $(id);
             if (element) element.style.display = canCreateFamily ? "" : "none";
         });
