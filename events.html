@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -117,7 +116,10 @@ function loadState(){
 }
 let state=loadState();
 let activeTab='daily';
+loadHukaWheelSetting();
 let spinning=false;
+let hukaWheelEnabled=true;
+async function loadHukaWheelSetting(){try{const r=await fetch('/api/public/app-settings',{cache:'no-store'});const d=await r.json();hukaWheelEnabled=d.ok&&d.features?d.features.wheelGame!==false:true;}catch(e){hukaWheelEnabled=true;}if(!hukaWheelEnabled&&activeTab==='daily')render();}
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function dateKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function yesterdayKey(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -173,6 +175,7 @@ function renderDaily(main){
  const spin=document.createElement('button');spin.className='btn full';spin.id='spinBtn';spin.textContent=state.wheelDate===dateKey()?'✓ Already Spun Today':'🎡 Spin the Wheel';spin.disabled=state.wheelDate===dateKey();if(spin.disabled)spin.style.opacity='.6';spin.onclick=spinWheel;wheel.appendChild(spin);main.appendChild(wheel);
 }
 function spinWheel(){
+ if(!hukaWheelEnabled){showToast('Lucky Wheel is temporarily disabled by Huka Owner.');return;}
  if(spinning)return;
  if(state.wheelDate===dateKey()){showToast('You have already spun today.');return}
  spinning=true;
