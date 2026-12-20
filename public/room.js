@@ -1,3 +1,28 @@
+function hukaStaffTagInfo(role) {
+  const tags = {
+    owner: ["👑 OWNER", "#F5B800", "#241600"],
+    super_admin: ["⭐ SUPER ADMIN", "#A855F7", "#FFFFFF"],
+    admin: ["🛡️ ADMIN", "#3B82F6", "#FFFFFF"],
+    moderator: ["🔰 MODERATOR", "#16A34A", "#FFFFFF"],
+    host: ["🎤 HOST", "#06B6D4", "#082F49"],
+    family: ["👨‍👩‍👧 FAMILY MANAGER", "#EC4899", "#FFFFFF"],
+    event_manager: ["🎉 EVENT MANAGER", "#F97316", "#351300"],
+    support: ["🎧 CUSTOMER SUPPORT", "#0D9488", "#FFFFFF"],
+    finance: ["💰 FINANCE", "#CA8A04", "#241600"],
+    vip_manager: ["💎 VIP/SVIP MANAGER", "#8B5CF6", "#FFFFFF"],
+    content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"]
+  };
+  return tags[String(role || "")] || null;
+}
+function createHukaStaffTag(role, compact = false) {
+  const info = hukaStaffTagInfo(role);
+  if (!info) return null;
+  const tag = document.createElement("span");
+  tag.className = "huka-staff-tag" + (compact ? " huka-staff-tag-compact" : "");
+  tag.textContent = info[0];
+  tag.style.cssText = "display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;white-space:nowrap;padding:" + (compact ? "2px 6px" : "4px 9px") + ";margin-left:6px;border-radius:7px;font-size:" + (compact ? "9px" : "10px") + ";font-weight:900;letter-spacing:.35px;line-height:1.35;color:" + info[2] + ";background:linear-gradient(135deg," + info[1] + ",#F0ABFC);border:1px solid rgba(255,255,255,.48);box-shadow:0 0 10px " + info[1] + "88, inset 0 1px 2px #ffffff66;";
+  return tag;
+}
 /* ==========================================
    HUKA VOICE CHAT - ROOM JAVASCRIPT
    Galaxy Room + Live Chat + Gifts + Seats
@@ -799,10 +824,9 @@ if (activeSVIP) {
   name.classList.add(`svip-name-${svipLevel}`);
 }
 
-name.textContent =
-  (member.isOwner ? "👑 " : "") +
-  (member.isAdmin ? "🛡️ " : "") +
-  member.name;
+name.textContent = member.name || "Huka User";
+const staffTag = createHukaStaffTag(member.staffRole || (member.isOwner ? "owner" : ""));
+if (staffTag) name.appendChild(staffTag);
 
 // PREMIUM USER ID
 const userIdText = document.createElement("span");
@@ -1044,6 +1068,9 @@ function appendChatMessage(message) {
 
   name.className = "message-name";
   name.textContent = message.name || "Huka User";
+  const chatMember = currentMembers.find(item => String(item.id) === String(message.userId));
+  const chatStaffTag = createHukaStaffTag(chatMember?.staffRole || "");
+  if (chatStaffTag) name.appendChild(chatStaffTag);
 
   if (activeSVIP) {
     const badge = document.createElement("span");
@@ -1111,8 +1138,10 @@ function appendGiftMessage(event) {
 
   title.className = "message-name";
 
-  title.textContent =
-    `🎁 ${event.from || "User"}`;
+  title.textContent = `🎁 ${event.from || "User"}`;
+  const giftMember = currentMembers.find(item => String(item.id) === String(event.fromId));
+  const giftStaffTag = createHukaStaffTag(giftMember?.staffRole || "", true);
+  if (giftStaffTag) title.appendChild(giftStaffTag);
 
   if (activeSVIP) {
     const badge = document.createElement("span");
