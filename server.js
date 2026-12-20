@@ -1443,7 +1443,7 @@ app.post("/api/owner/users/profile-details", requireHukaOwner, (req, res) => {
   const age = Number(req.body?.age), country = clean(req.body?.country,60), gender = clean(req.body?.gender,20);
   if (!Number.isInteger(age) || age < 13 || age > 120) return res.status(400).json({ok:false,message:"Age must be between 13 and 120."});
   if (!country) return res.status(400).json({ok:false,message:"Country is required."});
-  if (!["Male","Female","Other","Prefer not to say",""].includes(gender)) return res.status(400).json({ok:false,message:"Invalid gender."});
+  if (!["Male","Female","Other","Prefer not to say"].includes(gender)) return res.status(400).json({ok:false,message:"Select a valid gender option."});
   const previous = {age:profile.age ?? null,country:profile.country || "",gender:profile.gender || ""};
   profile.age=age; profile.country=country; profile.gender=gender;
   recordOwnerActivity({type:"profile",action:"owner_profile_details_updated",profileId,userName:String(profile.name||"Huka User"),details:"Owner updated age, country and gender",previousAge:previous.age,newAge:age,previousCountry:previous.country,newCountry:country,previousGender:previous.gender,newGender:gender});
@@ -5524,7 +5524,7 @@ result.followers = String(user.id) === targetProfileId
     }
     if (data.gender !== undefined) {
       const gender = clean(data.gender, 20);
-      if (!["Male", "Female", "Other", "Prefer not to say", ""].includes(gender)) return reply(callback, {ok:false,message:"Invalid gender selection"});
+      if (!["Male", "Female", "Other", "Prefer not to say"].includes(gender)) return reply(callback, {ok:false,message:"Select a valid gender option."});
       if (profile.gender && gender !== profile.gender) return reply(callback, {ok:false,message:"Gender can only be changed by Huka Owner."});
       if (!profile.gender) profile.gender = gender;
     }
