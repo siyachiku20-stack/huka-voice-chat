@@ -653,10 +653,61 @@ app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
       name: String(profile?.name || "Huka User"),
       level: Number(profile?.level) || 1,
       svipLevel: Number(profile?.svipUntil) > Date.now() ? Number(profile?.svipLevel) || 1 : 0,
-      googleLinked: Boolean(profile?.googleUid)
+      googleLinked: Boolean(profile?.googleUid),
+      blocked: profile?.moderation?.blocked === true,
+      blockReason: profile?.moderation?.blocked === true ? String(profile.moderation.reason || "") : ""
     }));
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, users });
+});
+
+// Staff user moderation: server-side permission check, persisted reason and audit trail.
+app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("users", req, res, next), (req, res) => {
+  const requestedId = String(req.body?.profileId || "").trim();
+  const reason = String(req.body?.reason || "").trim().slice(0, 250);
+  if (!/^\\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (reason.length < 4) return res.status(400).json({ok:false,message:"Please enter a reason (at least 4 characters)."});
+  const profileId = requestedId === "100" ? "100001" : requestedId;
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  if (profileId === "100001") return res.status(403).json({ok:false,message:"The Owner account cannot be blocked by Staff."});
+  profile.moderation ||= {};
+  profile.moderation.blocked = true;
+  profile.moderation.reason = reason;
+  profile.moderation.blockedAt = Date.now();
+  profile.moderation.blockedBy = String(req.hukaStaff.profileId);
+  profile.moderationHistory ||= [];
+  profile.moderationHistory.unshift({action:"block",reason,by:String(req.hukaStaff.profileId),at:Date.now()});
+  profile.moderationHistory = profile.moderationHistory.slice(0, 50);
+  saveDB();
+  for (const [socketId, onlineUser] of online.entries()) {
+    if (String(onlineUser.id) === profileId) {
+      const activeSocket = io.sockets.sockets.get(socketId);
+      if (activeSocket) activeSocket.disconnect(true);
+    }
+  }
+  res.set("Cache-Control", "no-store");
+  return res.json({ok:true,profileId:profileId === "100001" ? "100" : profileId,blocked:true,message:"User blocked. Active session disconnected."});
+});
+
+app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("users", req, res, next), (req, res) => {
+  const requestedId = String(req.body?.profileId || "").trim();
+  if (!/^\\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  const profileId = requestedId === "100" ? "100001" : requestedId;
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  profile.moderation ||= {};
+  profile.moderation.blocked = false;
+  profile.moderation.unblockedAt = Date.now();
+  profile.moderation.unblockedBy = String(req.hukaStaff.profileId);
+  profile.moderationHistory ||= [];
+  profile.moderationHistory.unshift({action:"unblock",reason:"",by:String(req.hukaStaff.profileId),at:Date.now()});
+  profile.moderationHistory = profile.moderationHistory.slice(0, 50);
+  saveDB();
+  res.set("Cache-Control", "no-store");
+  return res.json({ok:true,profileId:profileId === "100001" ? "100" : profileId,blocked:false,message:"User unblocked. They can sign in again."});
 });
 
 app.get("/api/staff/rooms", requireHukaStaff, (req, res, next) =>
@@ -3769,6 +3820,10 @@ io.on("connection", socket => {
       if(!profile.name)profile.name=requestedName;
     }
     db.googleAccounts[googleUid]=id;
+    // Enforce Owner/Staff moderation before opening a user session.
+    if (profile.moderation?.blocked === true) {
+      return reply(callback, { ok:false, error:"This Huka account is temporarily blocked. Contact Huka Support." });
+    }
     // Keep 100001 as the stable internal key; show 100 as the owner's public Huka ID.
     profile.displayId = id === "100001" ? "100" : id;
     profile.coins=Number(profile.coins)||0;profile.diamonds=Number(profile.diamonds)||0;
