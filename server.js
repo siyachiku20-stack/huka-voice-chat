@@ -638,6 +638,68 @@ function requireStaffModule(moduleName, req, res, next) {
   next();
 }
 
+// Staff wallet view and audited coin adjustments. Wallet permission is checked server-side.
+app.get("/api/staff/wallet/users", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("wallet", req, res, next), (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const users = Object.entries(db.profiles || {})
+    .filter(([id, profile]) => {
+      const publicId = id === "100001" ? "100" : id;
+      return id !== "100001" && (!search || publicId.includes(search) ||
+        String(profile?.name || "").toLowerCase().includes(search));
+    })
+    .slice(0, 100)
+    .map(([id, profile]) => ({
+      profileId: id,
+      displayId: id,
+      name: String(profile?.name || "Huka User"),
+      coins: Math.max(0, Math.floor(Number(profile?.coins) || 0)),
+      level: Number(profile?.level) || 1
+    }));
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, users });
+});
+
+app.post("/api/staff/wallet/adjust", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("wallet", req, res, next), (req, res) => {
+  const requestedId = String(req.body?.profileId || "").trim();
+  const action = String(req.body?.action || "").trim();
+  const amount = Number(req.body?.amount);
+  const reason = String(req.body?.reason || "").trim().slice(0, 250);
+  if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (requestedId === "100" || requestedId === "100001") return res.status(403).json({ok:false,message:"The Owner wallet cannot be changed by Staff."});
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) return res.status(400).json({ok:false,message:"Coin amount must be 1 to 1,000,000."});
+  if (!["add","deduct"].includes(action)) return res.status(400).json({ok:false,message:"Choose add or deduct."});
+  if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
+  const profile = db.profiles?.[requestedId];
+  if (!profile) return res.status(404).json({ok:false,message:"User not found."});
+  const oldCoins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+  const newCoins = action === "add" ? oldCoins + amount : oldCoins - amount;
+  if (!Number.isSafeInteger(newCoins) || newCoins < 0) return res.status(400).json({ok:false,message:"Not enough coins for this deduction."});
+  profile.coins = newCoins;
+  profile.walletHistory ||= [];
+  profile.walletHistory.unshift({
+    id: "staff_wallet_" + Date.now() + "_" + crypto.randomBytes(4).toString("hex"),
+    type: action === "add" ? "staff_coin_add" : "staff_coin_deduct",
+    amount: action === "add" ? amount : -amount,
+    note: reason,
+    staffId: String(req.hukaStaff.profileId),
+    oldBalance: oldCoins,
+    newBalance: newCoins,
+    date: Date.now()
+  });
+  profile.walletHistory = profile.walletHistory.slice(0, 100);
+  saveDB();
+  for (const [socketId, onlineUser] of online.entries()) {
+    if (String(onlineUser.id) === requestedId) {
+      onlineUser.coins = newCoins;
+      io.to(socketId).emit("profile-update", { id: requestedId, coins: newCoins });
+    }
+  }
+  res.set("Cache-Control", "no-store");
+  return res.json({ok:true,profileId:requestedId,oldCoins,coins:newCoins,changed:action === "add" ? amount : -amount,message:"Wallet updated and history saved."});
+});
+
 app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
   requireStaffModule("users", req, res, next), (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
