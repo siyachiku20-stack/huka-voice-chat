@@ -10,7 +10,7 @@
 <section id="login" class="panel"><h2>Staff Google Login</h2><p class="muted">Use the same Google account linked to your Huka profile and assigned a role by the Owner.</p><button id="googleLogin" class="btn">Continue with Google</button><p id="message" class="error"></p></section>
 <section id="dashboard" class="hidden">
 <div class="panel"><div class="profile"><div class="avatar">👤</div><div><h2 id="staffName" style="margin:0 0 5px">Staff</h2><div class="muted" id="staffInfo"></div></div></div></div>
-<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory & Moderation</b><div id="roomResults" class="muted">Loading rooms…</div></section><section id="walletTools" class="module hidden" style="margin-top:14px"><b>Coins & Wallet Management</b><input id="walletSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="walletResults" class="muted">Search users to view coin balances.</div></section><section id="svipTools" class="module hidden" style="margin-top:14px"><b>VIP / SVIP Management</b><input id="svipSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="svipResults" class="muted">Search users to view SVIP status.</div></section><section id="giftTools" class="module hidden" style="margin-top:14px"><b>Gift Catalogue Management</b><input id="giftSearch" placeholder="Search gift name or ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="giftResults" class="muted">Loading gifts…</div></section><section id="eventTools" class="module hidden" style="margin-top:14px"><b>Events & Games Management</b><button class="btn" onclick="createHukaEvent()">+ Create Event / Game</button><input id="eventSearch" placeholder="Search event title or ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="eventResults" class="muted">Loading events…</div></section><section id="reportTools" class="module hidden" style="margin-top:14px"><b>Reports & Analytics</b><p class="muted">Live aggregate overview of Huka activity and staff actions.</p><button class="btn" onclick="loadStaffReports()">Refresh Reports</button><div id="reportResults" class="muted" style="margin-top:12px">Loading reports…</div></section><section id="familyTools" class="module hidden" style="margin-top:14px"><b>Family Management</b><input id="familySearch" placeholder="Search family name, family ID or member Huka ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="familyResults" class="muted">Loading families…</div></section><section id="supportTools" class="module hidden" style="margin-top:14px"><b>Customer Support & Complaints</b><input id="supportSearch" placeholder="Search ticket, user ID or subject" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="supportResults" class="muted">Loading support tickets…</div></section></div>
+<div class="panel"><h2 id="roleTitle">Your Staff Dashboard</h2><p class="muted">Only modules allowed for your assigned role are shown. Server verifies your role on each staff request.</p><div id="modules" class="grid"></div><section id="userTools" class="module hidden" style="margin-top:14px"><b>User Directory & Moderation</b><input id="userSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="userResults" class="muted">Search users to view account details and moderation status.</div></section><section id="roomTools" class="module hidden" style="margin-top:14px"><b>Room Directory & Moderation</b><div id="roomResults" class="muted">Loading rooms…</div></section><section id="walletTools" class="module hidden" style="margin-top:14px"><b>Coins & Wallet Management</b><input id="walletSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="walletResults" class="muted">Search users to view coin balances.</div></section><section id="svipTools" class="module hidden" style="margin-top:14px"><b>VIP / SVIP Management</b><input id="svipSearch" placeholder="Search Huka ID or name" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="svipResults" class="muted">Search users to view SVIP status.</div></section><section id="giftTools" class="module hidden" style="margin-top:14px"><b>Gift Catalogue Management</b><input id="giftSearch" placeholder="Search gift name or ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="giftResults" class="muted">Loading gifts…</div></section><section id="eventTools" class="module hidden" style="margin-top:14px"><b>Events & Games Management</b><button class="btn" onclick="createHukaEvent()">+ Create Event / Game</button><input id="eventSearch" placeholder="Search event title or ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="eventResults" class="muted">Loading events…</div></section><section id="contentTools" class="module hidden" style="margin-top:14px"><b>Content & Announcements</b><p class="muted">Create and manage notices, maintenance alerts, promotions and updates.</p><button class="btn" onclick="createContentItem()">+ Create Content</button><input id="contentSearch" placeholder="Search content title, ID or message" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="contentResults" class="muted">Loading content…</div></section><section id="reportTools" class="module hidden" style="margin-top:14px"><b>Reports & Analytics</b><p class="muted">Live aggregate overview of Huka activity and staff actions.</p><button class="btn" onclick="loadStaffReports()">Refresh Reports</button><div id="reportResults" class="muted" style="margin-top:12px">Loading reports…</div></section><section id="familyTools" class="module hidden" style="margin-top:14px"><b>Family Management</b><input id="familySearch" placeholder="Search family name, family ID or member Huka ID" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="familyResults" class="muted">Loading families…</div></section><section id="supportTools" class="module hidden" style="margin-top:14px"><b>Customer Support & Complaints</b><input id="supportSearch" placeholder="Search ticket, user ID or subject" style="width:100%;padding:12px;border-radius:10px;border:1px solid #65417b;background:#160d24;color:white;margin:10px 0"><div id="supportResults" class="muted">Loading support tickets…</div></section></div>
 <div class="panel"><b>Security note</b><p class="muted">User Block/Unblock and Room Lock/Unlock are enabled only for roles with the matching permission. Coins can be added or deducted only by Wallet-authorized staff; each adjustment requires a reason and is recorded in wallet history. SVIP grants/removals require SVIP permission and are recorded in SVIP history. Gift name, icon, category, price and availability can be edited only by Gifts-authorized staff. Families-authorized staff can update family name/logo, add or remove members and appoint Family Managers. Events-authorized staff can create and edit event/game listings, set dates and coin reward values, and enable or disable listings; changes are recorded in event history. Support-authorized staff can review support tickets, reply to users and update ticket status. Actions are checked on the server and moderation reasons are saved. A Staff room lock prevents new members from joining; it does not change the room owner's own lock setting.</p></div>
 </section></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -141,6 +141,34 @@ async function editGift(id){
 
 
 
+
+async function loadContent(search){
+ const r=await fetch("/api/staff/content?search="+encodeURIComponent(search),{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Content could not be loaded.");
+ document.getElementById("contentResults").innerHTML=(d.items||[]).map(item=>'<div style="padding:12px;border-bottom:1px solid #56336f"><b>'+escapeText(item.title)+'</b><div class="muted">ID: '+escapeText(item.id)+' • '+escapeText(item.type)+' • Audience: '+escapeText(item.audience)+' • '+(item.enabled?'ENABLED':'DISABLED')+'</div><p>'+escapeText(item.message)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="editContentItem(\''+escapeText(item.id)+'\')">Edit</button><button class="btn secondary" onclick="toggleContentItem(\''+escapeText(item.id)+'\','+(!item.enabled)+')">'+(item.enabled?'Disable':'Enable')+'</button></div></div>').join("")||'<p class="muted">No content items yet.</p>';
+}
+async function saveContentItem(itemId,existing){
+ const title=prompt("Content title:",existing?.title||"");if(title===null)return;
+ const message=prompt("Message (up to 1200 characters):",existing?.message||"");if(message===null)return;
+ const type=prompt("Type: notice, maintenance, promotion, update",existing?.type||"notice");if(type===null)return;
+ const audience=prompt("Audience: all, rooms, new_users",existing?.audience||"all");if(audience===null)return;
+ const enabled=confirm("Enable this content now? OK = Enabled, Cancel = Disabled");
+ const r=await fetch("/api/staff/content/save",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+staffToken},body:JSON.stringify({itemId,title,message,type,audience,enabled})});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Content could not be saved.");
+ alert(d.message);await loadContent(document.getElementById("contentSearch").value);
+}
+async function createContentItem(){await saveContentItem("",null);}
+async function editContentItem(id){
+ const r=await fetch("/api/staff/content?search="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Content could not be loaded.");
+ const item=(d.items||[]).find(x=>x.id===id);if(item)await saveContentItem(id,item);
+}
+async function toggleContentItem(itemId,enabled){
+ if(!confirm((enabled?"Enable":"Disable")+" this content item?"))return;
+ const r=await fetch("/api/staff/content/toggle",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+staffToken},body:JSON.stringify({itemId,enabled})});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||"Content status could not be changed.");
+ alert(d.message);await loadContent(document.getElementById("contentSearch").value);
+}
 async function loadStaffReports(){
  const box=document.getElementById("reportResults");box.textContent="Loading reports…";
  const r=await fetch("/api/staff/reports",{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
@@ -240,6 +268,7 @@ document.getElementById("giftSearch").addEventListener("input",e=>loadGifts(e.ta
 document.getElementById("familySearch").addEventListener("input",e=>loadFamilies(e.target.value).catch(err=>document.getElementById("familyResults").textContent=err.message));
 document.getElementById("eventSearch").addEventListener("input",e=>loadEvents(e.target.value).catch(err=>document.getElementById("eventResults").textContent=err.message));
 document.getElementById("supportSearch").addEventListener("input",e=>loadSupport(e.target.value).catch(err=>document.getElementById("supportResults").textContent=err.message));
+document.getElementById("contentSearch").addEventListener("input",e=>loadContent(e.target.value).catch(err=>document.getElementById("contentResults").textContent=err.message));
 async function loadStaff(){
  const r=await fetch("/api/staff/me",{headers:{Authorization:"Bearer "+staffToken},cache:"no-store"});
  const d=await r.json();if(!r.ok)throw new Error(d.message||"Staff access could not be loaded.");
@@ -255,6 +284,7 @@ async function loadStaff(){
  const canEvents=(d.modules||[]).includes("events");
  const canSupport=(d.modules||[]).includes("support");
  const canReports=(d.modules||[]).includes("reports");
+ const canContent=(d.modules||[]).includes("content");
  document.getElementById("userTools").classList.toggle("hidden",!canUsers);
  document.getElementById("roomTools").classList.toggle("hidden",!canRooms);
  document.getElementById("walletTools").classList.toggle("hidden",!canWallet);
@@ -264,6 +294,7 @@ async function loadStaff(){
  document.getElementById("eventTools").classList.toggle("hidden",!canEvents);
  document.getElementById("supportTools").classList.toggle("hidden",!canSupport);
  document.getElementById("reportTools").classList.toggle("hidden",!canReports);
+ document.getElementById("contentTools").classList.toggle("hidden",!canContent);
  if(canUsers) await loadUsers("");
  if(canRooms) await loadRooms();
  if(canWallet) await loadWalletUsers("");
@@ -273,6 +304,7 @@ async function loadStaff(){
  if(canEvents) await loadEvents("");
  if(canSupport) await loadSupport("");
  if(canReports) await loadStaffReports();
+ if(canContent) await loadContent("");
  login.classList.add("hidden");dashboard.classList.remove("hidden");logout.classList.remove("hidden");
 }
 document.getElementById("googleLogin").addEventListener("click",async()=>{
