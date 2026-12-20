@@ -2103,6 +2103,8 @@ button {
 
     <button onclick="openSettingPage('backup')">🛡️ Permanent Account & Data Backup <span>›</span></button>
 
+    <button id="ownerPanelButton" type="button" onclick="window.location.href='/owner'" style="display:none;color:#b66cff;font-weight:700">👑 Owner Panel <span>›</span></button>
+
   </div>
 </div>
 
@@ -2478,6 +2480,8 @@ function renderProfile() {
     const name = profile.name || getUserName();
     const avatar = profile.avatar || profile.dp || "";
     const userId = profile.userId || profile.id || getUserId();
+    const ownerButton = $("ownerPanelButton");
+    if (ownerButton) ownerButton.style.display = String(userId) === "100001" ? "flex" : "none";
     const bio = profile.bio || "";
     const country = profile.country || "India";
     const gender = profile.gender || "Not selected";
