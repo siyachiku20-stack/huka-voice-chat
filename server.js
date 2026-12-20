@@ -122,6 +122,7 @@ let db = {
   profiles: {},
   staffRoles: {},
   giftOverrides: {},
+  giftTransactions: [],
   googleAccounts: {},
   rooms: {},
   inbox: {},
@@ -147,6 +148,7 @@ try {
       ...db,
       ...saved,
       profiles: saved.profiles || {},
+      giftTransactions: Array.isArray(saved.giftTransactions) ? saved.giftTransactions : [],
       rooms: saved.rooms || {}, 
       inbox: saved.inbox || {},
       blockedUsers: saved.blockedUsers || {},
@@ -182,7 +184,8 @@ const FIRESTORE_MAPS = [
   "cdKeys",
   "googleAccounts",
   "adminCoinGrants",
-  "giftOverrides"
+  "giftOverrides",
+  "giftTransactions"
 ];
 
 const FIRESTORE_ROOT = "huka_voice_chat";
@@ -260,7 +263,8 @@ async function loadFirestoreDB() {
       cpRequests: remote.cpRequests || {},
       cdKeys: remote.cdKeys || db.cdKeys,
       googleAccounts: remote.googleAccounts || {},
-      adminCoinGrants: remote.adminCoinGrants || {}
+      adminCoinGrants: remote.adminCoinGrants || {},
+      giftTransactions: Array.isArray(remote.giftTransactions) ? remote.giftTransactions : []
     };
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
@@ -1698,6 +1702,20 @@ app.post("/api/owner/complaints/update", requireHukaOwner, (req,res)=>{
  else{const m=id.match(/^feedback:(\d+):(\d+)$/);if(!m)return res.status(400).json({ok:false,message:"Invalid feedback reference."});const p=db.profiles?.[m[1]],v=p?.feedback?.[Number(m[2])];if(!v)return res.status(404).json({ok:false,message:"Feedback not found; refresh."});v.status="reviewed";v.reviewedAt=Date.now();v.reviewedBy="owner";recordOwnerActivity({type:"feedback",action:"feedback_reviewed",profileId:m[1],userName:String(p.name||"Huka User"),details:"Reviewed profile feedback"});}
  saveDB();res.json({ok:true,message:"Record updated."});
 });
+app.get("/api/owner/gift-transactions", requireHukaOwner, (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 80);
+  const type = String(req.query.type || "all");
+  const all = Array.isArray(db.giftTransactions) ? db.giftTransactions : [];
+  const items = all.filter(item => {
+    if (type !== "all" && String(item.type || "room") !== type) return false;
+    if (!search) return true;
+    return [item.id, item.senderId, item.senderName, item.receiverId, item.receiverName, item.giftName, item.roomId, item.roomName, item.type, item.status].some(value => String(value || "").toLowerCase().includes(search));
+  }).sort((a, b) => Number(b.at) - Number(a.at)).slice(0, 500);
+  const totalCoins = items.reduce((sum, item) => sum + Math.max(0, Number(item.totalCost) || 0), 0);
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, total: items.length, totalCoins, items });
+});
+
 app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
@@ -7122,6 +7140,10 @@ if (db.rooms[room.id]) {
 
 saveDB();
      
+    db.giftTransactions ||= [];
+    db.giftTransactions.unshift({id:"gift_tx_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:"room",senderId:String(user.id),senderName:String(user.name||"Huka User"),receiverId:receiver?String(receiver.id||receiverId):"",receiverName:String(receiver?.name||"Everyone"),giftId:String(gift.id),giftName:String(gift.name||"Gift"),quantity,unitPrice:Number(gift.price)||0,totalCost,roomId:String(room.id||""),roomName:String(room.name||"Huka Room"),status:"completed",at:Date.now()});
+    db.giftTransactions = db.giftTransactions.slice(0, 10000);
+
     completeTask(user.id, "send_gift");
 
   recordUserActivity(user.id,{type:"gift",action:"gift_sent",details:"Sent "+String(gift.name||"gift")+" to "+String(receiver?.name||"Everyone"),roomId:room.id,roomName:room.name||"Huka Room",giftName:gift.name,amount:totalCost});
@@ -7293,6 +7315,10 @@ socket.on("send-cp-gift", (data, callback) => {
     2000
   );
    
+  db.giftTransactions ||= [];
+  db.giftTransactions.unshift({id:"gift_tx_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:"cp",senderId:String(user.id),senderName:String(user.name||"Huka User"),receiverId:String(partner.id),receiverName:String(partner.name||"Huka User"),giftId:String(gift.id),giftName:String(gift.name||"Gift"),quantity,unitPrice:Number(gift.price)||0,totalCost,roomId:"",roomName:"CP Partner",status:"completed",at:Date.now()});
+  db.giftTransactions = db.giftTransactions.slice(0, 10000);
+
   // Update online user coins.
   user.coins = profile.coins;
 
