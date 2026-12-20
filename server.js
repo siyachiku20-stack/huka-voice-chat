@@ -629,6 +629,48 @@ app.post("/api/staff/google-login", async (req, res) => {
   }
 });
 
+
+function requireStaffModule(moduleName, req, res, next) {
+  const allowed = HUKA_STAFF_MODULES[req.hukaStaff?.role] || [];
+  if (!allowed.includes(moduleName)) {
+    return res.status(403).json({ ok: false, message: "Your staff role does not have access to this module." });
+  }
+  next();
+}
+
+app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("users", req, res, next), (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const users = Object.entries(db.profiles || {})
+    .filter(([id, profile]) => {
+      const publicId = id === "100001" ? "100" : id;
+      return !search || publicId.includes(search) ||
+        String(profile?.name || "").toLowerCase().includes(search);
+    })
+    .slice(0, 100)
+    .map(([id, profile]) => ({
+      profileId: id === "100001" ? "100" : id,
+      name: String(profile?.name || "Huka User"),
+      level: Number(profile?.level) || 1,
+      svipLevel: Number(profile?.svipUntil) > Date.now() ? Number(profile?.svipLevel) || 1 : 0,
+      googleLinked: Boolean(profile?.googleUid)
+    }));
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, users });
+});
+
+app.get("/api/staff/rooms", requireHukaStaff, (req, res, next) =>
+  requireStaffModule("rooms", req, res, next), (req, res) => {
+  const rooms = Object.entries(db.rooms || {}).slice(0, 100).map(([id, room]) => ({
+    roomId: String(id),
+    name: String(room?.name || room?.roomName || "Huka Room"),
+    ownerId: String(room?.ownerId || room?.hostId || ""),
+    status: String(room?.status || "saved")
+  }));
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, rooms });
+});
+
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
   const profiles = Object.values(db.profiles || {});
   const roomRecords = Object.values(db.rooms || {});
