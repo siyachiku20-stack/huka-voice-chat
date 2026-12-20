@@ -1092,6 +1092,9 @@ button {
       <option>Other</option>
       <option>Prefer not to say</option>
     </select>
+    <label>🎂 Age (private)</label>
+    <input id="editAge" type="number" min="13" max="120" step="1" placeholder="Enter age">
+    <p style="font-size:11px;color:#8b8497;margin:6px 0 0">Age, Country and Gender can be saved only once. Only Huka Owner can change them later.</p>
 
     <div class="modal-actions">
       <button class="secondary" onclick="closeModal('editModal')">Cancel</button>
@@ -2668,8 +2671,9 @@ function renderProfile() {
 
     if ($("editName")) $("editName").value = name;
     if ($("editBio")) $("editBio").value = bio;
-    if ($("editCountry")) $("editCountry").value = country;
-    if ($("editGender")) $("editGender").value = gender;
+    if ($("editCountry")) { $("editCountry").value = country; $("editCountry").disabled = Boolean(profile.country); }
+    if ($("editGender")) { $("editGender").value = gender; $("editGender").disabled = Boolean(profile.gender); }
+    if ($("editAge")) { $("editAge").value = profile.age || ""; $("editAge").disabled = profile.age !== undefined && profile.age !== null && profile.age !== ""; }
 
     if ($("settingsId")) {
         $("settingsId").textContent = displayUserId;
@@ -2809,8 +2813,9 @@ function previewAvatar(event) {
 async function saveProfile() {
     const name = $("editName")?.value.trim() || "";
     const bio = $("editBio")?.value.trim() || "";
-    const country = $("editCountry")?.value || "India";
-    const gender = $("editGender")?.value || "";
+    const country = $("editCountry")?.value || profile?.country || "India";
+    const gender = $("editGender")?.value || profile?.gender || "";
+    const age = $("editAge")?.value === "" ? null : Number($("editAge")?.value);
 
     if (!name) {
         showToast("Apna naam likhein.");
@@ -2822,12 +2827,16 @@ async function saveProfile() {
         return;
     }
 
-    const updates = {
-        name,
-        bio,
-        country,
-        gender
-    };
+    if (age !== null && (!Number.isInteger(age) || age < 13 || age > 120)) {
+        showToast("Age 13 se 120 ke beech honi chahiye.");
+        return;
+    }
+    const updates = { name, bio };
+    if (!profile?.country) updates.country = country;
+    if (!profile?.gender) updates.gender = gender;
+    if (profile?.age === undefined || profile?.age === null || profile?.age === "") {
+        if (age !== null) updates.age = age;
+    }
 
     if (selectedAvatar) {
         updates.avatar = selectedAvatar;
