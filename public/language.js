@@ -733,7 +733,7 @@ es:{"Room Music":"Música de la sala","Upload Song":"Subir canción","Share Link
 };
 Object.keys(ROOM_EVENT_TERMS).forEach(lang=>Object.assign(EXTRA[lang]||(EXTRA[lang]={}),ROOM_EVENT_TERMS[lang]));
 
-const RTL=new Set(["ar","ur"]);
+const RTL=new Set(["ar","ur","ku"]);
 const originals=new WeakMap();
 function getLang(){try{return localStorage.getItem("hukaLanguage")||"en"}catch(_){return "en"}}
 function makeMap(lang){
