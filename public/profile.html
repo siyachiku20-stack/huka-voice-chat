@@ -6401,6 +6401,55 @@ function openSettingPage(type) {
         return;
     }
 
+    if (type === "backup") {
+        const card = (icon, title, value, note) => {
+            const item = document.createElement("div");
+            item.style.cssText = "display:flex;align-items:flex-start;gap:12px;margin:10px 0;padding:15px;background:#fff;border:1px solid #efd8fa;border-radius:15px;box-shadow:0 3px 10px #8b5aa012;";
+            const symbol = document.createElement("div");
+            symbol.textContent = icon;
+            symbol.style.cssText = "width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#f3e8ff,#ffe4f1);font-size:22px;";
+            const details = document.createElement("div");
+            details.style.cssText = "min-width:0;flex:1;";
+            const heading = document.createElement("strong");
+            heading.textContent = title;
+            heading.style.cssText = "display:block;color:#57306f;font-size:14px;";
+            const status = document.createElement("div");
+            status.textContent = value;
+            status.style.cssText = "margin-top:5px;color:#7c3e9b;font-size:13px;font-weight:700;overflow-wrap:anywhere;";
+            const description = document.createElement("div");
+            description.textContent = note;
+            description.style.cssText = "margin-top:4px;color:#8a7a91;font-size:11px;line-height:1.5;";
+            details.append(heading, status, description);
+            item.append(symbol, details);
+            content.appendChild(item);
+        };
+        const safe = value => String(value ?? "").trim();
+        const userId = safe(profile?.displayId || profile?.id || getUserId()) || "Not available";
+        const googleEmail = safe(profile?.googleEmail);
+        const phone = safe(profile?.phoneNumber || profile?.mobileNumber || profile?.phone);
+        const coins = Number(profile?.coins || 0).toLocaleString("en-IN");
+        const diamonds = Number(profile?.diamonds || 0).toLocaleString("en-IN");
+        const level = Math.max(1, Number(profile?.level || 1));
+        const svipLevel = Number(profile?.svipLevel || 0);
+        const svipActive = svipLevel > 0 && Number(profile?.svipUntil || 0) > Date.now();
+        const familyStatus = profile?.familyId ? "Family joined" : "No Family joined";
+        const medalCount = Array.isArray(profile?.medals) ? profile.medals.length : 0;
+        const intro = document.createElement("p");
+        intro.textContent = "Apni Huka ID ko secure rakhein. Account details aur progress yahan check kar sakte hain.";
+        intro.style.cssText = "margin:0 0 14px;padding:16px;background:#fff;border:1px solid #efd8fa;border-radius:14px;color:#654574;line-height:1.6;font-size:13px;";
+        content.appendChild(intro);
+        card("🆔", "Huka ID", userId, "Ye aapki permanent Huka identity hai. Is ID ko safe jagah par note kar sakte hain.");
+        card("🔵", "Google Account Linking", googleEmail ? "Linked: " + googleEmail : "Not linked", googleEmail ? "Aapka existing Huka account Google account se linked hai." : "Existing Huka ID ko Google se link karne ke liye Owner verification zaroori hai.");
+        card("📱", "Mobile Number Linking", phone ? "Linked number: " + phone : "Not linked", "Mobile number linking abhi app mein available nahi hai. OTP ya phone details kisi ke saath share na karein.");
+        card("☁️", "Automatic Data Backup", "Server-side account saving", "Profile aur progress server par save hote hain. Separate automatic backup schedule/status abhi user page par available nahi hai.");
+        card("💰", "Coins & Diamonds", coins + " Coins · " + diamonds + " Diamonds", "Current wallet balance. Transactions app ke wallet history mein dekhein.");
+        card("⭐", "Level & SVIP", "Level " + level + (svipActive ? " · SVIP " + svipLevel : " · No active SVIP"), "Aapka level aur membership account profile ke saath save hota hai.");
+        card("👨‍👩‍👧‍👦", "Family & Medals", familyStatus + " · " + medalCount + " saved medals", "Family membership aur earned medal records aapke Huka profile se linked hain.");
+        card("🔄", "Account Recovery", "Contact Huka Customer Support", "Apni Huka ID batayein. Ownership verify hone ke baad hi account recovery mein madad mil sakti hai.");
+        card("📋", "Backup Status", "Server save enabled · Personal export unavailable", "Full database backup aur restore abhi Owner Panel se Owner manage karta hai. Is page se personal backup download ya restore nahi hota.");
+        return;
+    }
+
     const descriptions = {
         about: "Welcome to Huka Voice Chat 💜 Connect, play and make friends.",
         logout: "Logout will not delete your Huka account or your saved progress.",
