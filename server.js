@@ -8663,9 +8663,12 @@ socket.on("get-family", callback => {
     : null;
 
   if (!family) {
+    const activeSvipLevel = Number(p.svipUntil) > Date.now() ? Number(p.svipLevel) || 0 : 0;
     return reply(callback, {
       ok: true,
-      family: null
+      family: null,
+      activeSvipLevel,
+      canCreateFamily: activeSvipLevel >= 7 && activeSvipLevel <= 11
     });
   }
 
@@ -8693,6 +8696,14 @@ socket.on("create-family", (data, callback) => {
     return reply(callback, {
       ok: false,
       message: "Register first"
+    });
+  }
+
+  const activeSvipLevel = Number(p.svipUntil) > Date.now() ? Number(p.svipLevel) || 0 : 0;
+  if (activeSvipLevel < 7 || activeSvipLevel > 11) {
+    return reply(callback, {
+      ok: false,
+      message: "Only active SVIP 7, 8, 9, 10 or 11 members can create a Family. Join an existing Family or upgrade your SVIP."
     });
   }
 
