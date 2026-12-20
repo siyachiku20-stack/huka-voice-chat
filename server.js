@@ -67,6 +67,13 @@ app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
 
+app.get("/api/public/app-settings", (req,res) => {
+  const settings=db.appSettings||{};
+  const announcement=Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true&&item.enabled===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,1).map(item=>({title:String(item.title||""),message:String(item.message||""),updatedAt:Number(item.updatedAt)||0}))[0]||null;
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,maintenanceMode:settings.maintenanceMode===true,minAppVersion:String(settings.minAppVersion||""),announcement});
+});
+
 app.get("/api/config", (req, res) => {
   res.json({
     ok: true,
@@ -77,6 +84,7 @@ app.get("/api/config", (req, res) => {
 // GOOGLE LOGIN TOKEN VERIFY
 app.post("/api/auth/google", async (req, res) => {
   try {
+    if (db.appSettings?.googleLoginEnabled === false) return res.status(403).json({ ok:false, message:"Google Login is temporarily disabled by Huka Owner." });
     if (!firebaseReady) {
       return res.status(503).json({
         ok: false,
@@ -156,7 +164,7 @@ try {
       events: saved.events || {},
       supportTickets: saved.supportTickets || {},
       contentItems: saved.contentItems || {},
-      appSettings: { ...(saved.appSettings || {}), maintenanceMode: saved.appSettings?.maintenanceMode === true, registrationEnabled: saved.appSettings?.registrationEnabled !== false },
+      appSettings: { ...(saved.appSettings || {}), maintenanceMode: saved.appSettings?.maintenanceMode === true, registrationEnabled: saved.appSettings?.registrationEnabled !== false, googleLoginEnabled: saved.appSettings?.googleLoginEnabled !== false, minAppVersion: String(saved.appSettings?.minAppVersion || "").slice(0,30) },
       ownerActivity: Array.isArray(saved.ownerActivity) ? saved.ownerActivity : [],
       securityEvents: saved.securityEvents || {},
       cpRequests: saved.cpRequests || {},
@@ -1674,17 +1682,21 @@ app.post("/api/owner/feature-controls", requireHukaOwner, (req,res)=>{
 app.get("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
   res.set("Cache-Control","no-store");
-  res.json({ok:true,settings:{maintenanceMode:db.appSettings.maintenanceMode===true,registrationEnabled:db.appSettings.registrationEnabled!==false,features:getOwnerFeatureFlags()},announcements:Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,50)});
+  res.json({ok:true,settings:{maintenanceMode:db.appSettings.maintenanceMode===true,registrationEnabled:db.appSettings.registrationEnabled!==false,googleLoginEnabled:db.appSettings.googleLoginEnabled!==false,minAppVersion:String(db.appSettings.minAppVersion||""),features:getOwnerFeatureFlags()},announcements:Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,50)});
 });
 
 app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
   const maintenanceMode=req.body?.maintenanceMode===true;
   const registrationEnabled=req.body?.registrationEnabled===true;
+  const googleLoginEnabled=req.body?.googleLoginEnabled!==false;
+  const minAppVersion=String(req.body?.minAppVersion||"").trim().slice(0,30);
   const changed=[];
   if(db.appSettings.maintenanceMode!==maintenanceMode)changed.push("maintenance mode "+(maintenanceMode?"enabled":"disabled"));
   if(db.appSettings.registrationEnabled!==registrationEnabled)changed.push("new registrations "+(registrationEnabled?"enabled":"disabled"));
-  db.appSettings={...db.appSettings,maintenanceMode,registrationEnabled,updatedAt:Date.now(),updatedBy:"100"};
+  if(db.appSettings.googleLoginEnabled!==googleLoginEnabled)changed.push("Google Login "+(googleLoginEnabled?"enabled":"disabled"));
+  if(String(db.appSettings.minAppVersion||"")!==minAppVersion)changed.push("minimum app version updated");
+  db.appSettings={...db.appSettings,maintenanceMode,registrationEnabled,googleLoginEnabled,minAppVersion,updatedAt:Date.now(),updatedBy:"100"};
   if(changed.length)recordOwnerActivity({type:"app_settings",action:"update_app_settings",profileId:"100",userName:"Huka Owner",details:changed.join("; ")});
   saveDB();
   res.json({ok:true,message:changed.length?"App settings saved.":"No settings changed.",settings:db.appSettings});
@@ -4931,6 +4943,7 @@ io.on("connection", socket => {
       if(legacy){id=String(legacy[0]);profile=legacy[1];}
     }
     db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
+    if (db.appSettings.googleLoginEnabled === false) return reply(callback,{ok:false,error:"Google Login is temporarily disabled by Huka Owner."});
     if (db.appSettings.maintenanceMode === true && (!profile || String(profile.id || id) !== "100001")) {
       return reply(callback,{ok:false,error:"Huka Voice Chat is temporarily under maintenance. Please try again later."});
     }
