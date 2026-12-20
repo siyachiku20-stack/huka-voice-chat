@@ -97,6 +97,16 @@ header button{background:#352043;color:white;border:0;border-radius:11px;padding
 </div>
 </section>
 
+<section class="section" id="thirdPartyGamesSection" style="display:none">
+ <div class="section-head"><h2>🌐 Third-Party Games</h2><span>Available games</span></div>
+ <div class="games">
+  <article class="game-card">
+   <div class="game-art">🐣</div>
+   <div class="content"><h3>Greedy Baby</h3><p>Open the existing Greedy Baby game from this section.</p><button type="button" onclick="selectGame('greedy')">Play Greedy Baby</button></div>
+  </article>
+ </div>
+</section>
+
 <section class="game-area" id="gameArea">
 <h2 id="gameTitle">🐣 Greedy Baby</h2>
 <p class="game-description" id="gameDescription">Choose one or more items, then play using demo coins.</p>
@@ -146,6 +156,8 @@ function updateBalance(){document.getElementById('balance').textContent=fmt(bala
 let hukaGameFlags={greedyBaby:true,wheelGame:true,thirdPartyGames:true};
 async function loadHukaGameFlags(){
  try{const r=await fetch('/api/public/app-settings',{cache:'no-store'});const d=await r.json();if(d.ok&&d.features)hukaGameFlags={...hukaGameFlags,...d.features};}catch(e){}
+ const thirdPartySection=document.getElementById('thirdPartyGamesSection');
+ if(thirdPartySection)thirdPartySection.style.display=hukaGameFlags.thirdPartyGames===false?'none':'block';
  document.querySelectorAll('.game-card').forEach((card,index)=>{
   const key=index===0?'greedy':index===2?'spin':'animal';
   const enabled=key==='greedy'?hukaGameFlags.greedyBaby!==false:key==='spin'?hukaGameFlags.wheelGame!==false:true;
