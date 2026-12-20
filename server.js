@@ -4696,7 +4696,8 @@ function getMembers(room) {
       micOn: room.micStates.get(socketId) !== false,
       isOwner: String(room.ownerId) === String(user.id) || String(user.id) === "100001",
       isAdmin: room.admins.has(user.id),
-      staffRole: String(user.id) === "100001" ? "owner" : (db.staffRoles?.[String(user.id)]?.active !== false ? (db.staffRoles?.[String(user.id)]?.role || "") : "")
+      staffRole: String(user.id) === "100001" ? "owner" : (db.staffRoles?.[String(user.id)]?.active !== false ? (db.staffRoles?.[String(user.id)]?.role || "") : ""),
+      isCoinSeller: db.coinSellers?.[String(user.id)]?.active === true
     };
   }).filter(Boolean);
 }
@@ -5270,6 +5271,7 @@ socket.on("get-profile", (data, callback) => {
     : (db.staffRoles?.[String(profile.id || targetId || user.id)]?.active !== false
         ? (db.staffRoles?.[String(profile.id || targetId || user.id)]?.role || "")
         : "");
+  result.isCoinSeller = db.coinSellers?.[String(profile.id || targetId || user.id)]?.active === true;
 
   // FOLLOWERS AND FOLLOWING COUNTS
   result.following ||= [];
