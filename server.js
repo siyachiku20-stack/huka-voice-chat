@@ -130,6 +130,7 @@ let db = {
   events: {},
   supportTickets: {},
   contentItems: {},
+  ownerActivity: [],
   cpRequests: {},
   cdKeys: { HUKA100: { reward: 100000, usedBy: [] } }
 };
@@ -151,6 +152,7 @@ try {
       events: saved.events || {},
       supportTickets: saved.supportTickets || {},
       contentItems: saved.contentItems || {},
+      ownerActivity: Array.isArray(saved.ownerActivity) ? saved.ownerActivity : [],
       cpRequests: saved.cpRequests || {},
       cdKeys: saved.cdKeys || { HUKA100: { reward: 100000, usedBy: [] } }
     };
@@ -169,6 +171,7 @@ const FIRESTORE_MAPS = [
   "events",
   "supportTickets",
   "contentItems",
+  "ownerActivity",
   "cpRequests",
   "cdKeys",
   "googleAccounts",
@@ -1278,6 +1281,19 @@ app.post("/api/staff/rooms/unlock", requireHukaStaff, (req, res, next) =>
 });
 
 /* Owner direct controls: owner session is required; the protected Owner profile is never a target. */
+
+// Unified, persistent Owner Activity Log. Older per-user histories remain readable below.
+function recordOwnerActivity(entry) {
+  db.ownerActivity ||= [];
+  db.ownerActivity.unshift({
+    id: "owner_activity_" + Date.now() + "_" + crypto.randomBytes(5).toString("hex"),
+    by: "owner",
+    at: Date.now(),
+    ...entry
+  });
+  db.ownerActivity = db.ownerActivity.slice(0, 5000);
+}
+
 app.get("/api/owner/users", requireHukaOwner, (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const users = Object.entries(db.profiles || {})
@@ -1322,6 +1338,7 @@ app.post("/api/owner/users/moderation", requireHukaOwner, (req, res) => {
   profile.moderationHistory ||= [];
   profile.moderationHistory.unshift({action,reason:action === "block" ? reason : "",by:"owner",at:Date.now()});
   profile.moderationHistory = profile.moderationHistory.slice(0,50);
+  recordOwnerActivity({type:"moderation",action,profileId,userName:String(profile.name || "Huka User"),reason:action === "block" ? reason : "",details:action === "block" ? "User blocked" : "User unblocked"});
   saveDB();
   if (action === "block") {
     for (const [socketId, onlineUser] of online.entries()) {
@@ -1354,6 +1371,7 @@ app.post("/api/owner/users/wallet", requireHukaOwner, (req, res) => {
   profile.walletHistory ||= [];
   profile.walletHistory.unshift({id:"owner_wallet_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:action === "add" ? "owner_coin_add" : "owner_coin_deduct",amount:action === "add" ? amount : -amount,note:reason,ownerId:"100001",oldBalance:oldCoins,newBalance:newCoins,date:Date.now()});
   profile.walletHistory = profile.walletHistory.slice(0,100);
+  recordOwnerActivity({type:"wallet",action,profileId,userName:String(profile.name || "Huka User"),reason,amount:action === "add" ? amount : -amount,oldBalance:oldCoins,newBalance:newCoins,details:action === "add" ? "Coins added" : "Coins deducted"});
   saveDB();
   for (const [socketId, user] of online.entries()) if (String(user.id) === profileId) {
     user.coins = newCoins;
@@ -1390,6 +1408,7 @@ app.post("/api/owner/users/svip", requireHukaOwner, (req, res) => {
   profile.svipHistory ||= [];
   profile.svipHistory.unshift({action,oldLevel,oldUntil,newLevel:action === "grant" ? level : 0,newUntil:action === "grant" ? profile.svipUntil : 0,days:action === "grant" ? days : 0,reason,ownerId:"100001",date:now});
   profile.svipHistory = profile.svipHistory.slice(0,100);
+  recordOwnerActivity({type:"svip",action,profileId,userName:String(profile.name || "Huka User"),reason,oldLevel,newLevel:action === "grant" ? level : 0,oldUntil,newUntil:action === "grant" ? profile.svipUntil : 0,details:action === "grant" ? "SVIP granted / extended" : "SVIP removed"});
   saveDB();
   for (const [socketId,user] of online.entries()) if (String(user.id) === profileId) {
     io.to(socketId).emit("profile-update",{id:profileId,svipLevel:action === "grant" ? level : 0,svipUntil:action === "grant" ? profile.svipUntil : 0});
@@ -1398,6 +1417,51 @@ app.post("/api/owner/users/svip", requireHukaOwner, (req, res) => {
   }
   res.set("Cache-Control","no-store");
   res.json({ok:true,profileId,svipLevel:action === "grant" ? level : 0,svipUntil:action === "grant" ? profile.svipUntil : 0,message:action === "grant" ? "SVIP granted/extended." : "SVIP removed."});
+});
+
+
+app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
+  const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
+  const items = new Map();
+  const add = item => {
+    if (!item || !item.id || !Number(item.at)) return;
+    items.set(String(item.id), item);
+  };
+
+  for (const item of db.ownerActivity || []) add(item);
+
+  // Include older actions already saved in each profile's history.
+  for (const [profileId, profile] of Object.entries(db.profiles || {})) {
+    if (profileId === "100001" || !profile) continue;
+    const userName = String(profile.name || "Huka User");
+    for (const item of profile.moderationHistory || []) {
+      if (item.by !== "owner") continue;
+      const at = Number(item.at) || 0;
+      add({id:"legacy_moderation_"+profileId+"_"+at+"_"+item.action,type:"moderation",action:item.action,profileId,userName,reason:String(item.reason || ""),details:item.action === "block" ? "User blocked" : "User unblocked",at,by:"owner",legacy:true});
+    }
+    for (const item of profile.walletHistory || []) {
+      if (!item.ownerId && !String(item.type || "").startsWith("owner_coin_")) continue;
+      const at = Number(item.date) || 0;
+      const action = Number(item.amount) >= 0 ? "add" : "deduct";
+      add({id:String(item.id || ("legacy_wallet_"+profileId+"_"+at)),type:"wallet",action,profileId,userName,reason:String(item.note || ""),amount:Number(item.amount) || 0,oldBalance:Number(item.oldBalance) || 0,newBalance:Number(item.newBalance) || 0,details:action === "add" ? "Coins added" : "Coins deducted",at,by:"owner",legacy:true});
+    }
+    for (const item of profile.svipHistory || []) {
+      if (!item.ownerId) continue;
+      const at = Number(item.date) || 0;
+      add({id:"legacy_svip_"+profileId+"_"+at+"_"+item.action,type:"svip",action:item.action,profileId,userName,reason:String(item.reason || ""),oldLevel:Number(item.oldLevel) || 0,newLevel:Number(item.newLevel) || 0,oldUntil:Number(item.oldUntil) || 0,newUntil:Number(item.newUntil) || 0,details:item.action === "grant" ? "SVIP granted / extended" : "SVIP removed",at,by:"owner",legacy:true});
+    }
+  }
+
+  let activity = [...items.values()].sort((a,b) => Number(b.at) - Number(a.at));
+  if (search) activity = activity.filter(item =>
+    String(item.profileId || "").toLowerCase().includes(search) ||
+    String(item.userName || "").toLowerCase().includes(search) ||
+    String(item.type || "").toLowerCase().includes(search) ||
+    String(item.action || "").toLowerCase().includes(search) ||
+    String(item.reason || "").toLowerCase().includes(search)
+  );
+  res.set("Cache-Control", "no-store");
+  res.json({ok:true,total:activity.length,items:activity.slice(0,200)});
 });
 
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
