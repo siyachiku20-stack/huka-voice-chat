@@ -68,7 +68,7 @@
 </section>
 <section class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Owner Activity Log</h2><button id="refreshOwnerActivity" class="btn secondary" type="button">Refresh Log</button></div><p class="muted">Owner ke Block/Unblock, Coins aur SVIP actions ka searchable record. Purane saved user-history records bhi yahan dikhte hain.</p><form id="ownerActivitySearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerActivitySearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search Huka ID, name, action or reason"><button class="btn" type="submit">Search Log</button></form><div id="ownerActivityMessage" class="error" style="margin-top:8px"></div><div id="ownerActivityList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading activity…</p></div></section>
 <section class="panel" style="margin-top:14px">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Security & Login Management</h2><button id="refreshSecurity" class="btn secondary" type="button">Refresh Security</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Security & Login Management</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="revokeAllOwnerSessions" class="btn danger" type="button">Logout All Owner Sessions</button><button id="refreshSecurity" class="btn secondary" type="button">Refresh Security</button></div></div>
 <p class="muted">Google/Owner successful logins, failed Owner login alerts and currently active app sessions. Passwords, keys and full IP addresses are never shown or stored here.</p>
 <form id="securitySearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="securitySearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search Huka ID, name, login type or event"><button class="btn" type="submit">Search</button></form>
 <div id="securityMessage" class="error" style="margin-top:8px"></div>
@@ -196,6 +196,19 @@ async function loadSecurity(){
 }
 document.getElementById("securitySearchForm").addEventListener("submit",e=>{e.preventDefault();loadSecurity();});
 document.getElementById("refreshSecurity").addEventListener("click",loadSecurity);
+
+document.getElementById("revokeAllOwnerSessions").addEventListener("click",async()=>{
+ if(!confirm("This will log out every active Owner Panel session, including this one. Continue?"))return;
+ const button=document.getElementById("revokeAllOwnerSessions"),message=document.getElementById("securityMessage");
+ button.disabled=true;button.textContent="Logging out…";
+ try{
+  const response=await fetch("/api/owner/security/revoke-all-owner-sessions",{method:"POST",headers:{Authorization:"Bearer "+token}});
+  const result=await response.json();if(!response.ok)throw new Error(result.message||"Could not revoke Owner sessions");
+  message.textContent=result.message+" ("+Number(result.revoked||0)+" session(s))";
+  token="";dashboard.classList.add("hidden");loginView.classList.remove("hidden");logoutButton.classList.add("hidden");
+ }catch(error){message.textContent=error.message;button.disabled=false;button.textContent="Logout All Owner Sessions";}
+});
+
 document.getElementById("securitySessionsList").addEventListener("click",async event=>{
  const button=event.target.closest("[data-revoke-huka]");if(!button)return;
  const profileId=button.getAttribute("data-revoke-huka");
