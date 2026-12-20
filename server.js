@@ -3937,6 +3937,80 @@ function getFamilyWeekKey() {
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
   return date.toISOString().slice(0, 10);
 }
+const FAMILY_WEEKLY_REWARDS = {
+  1: { family: 1000000, admin: 50000, member: 10000 },
+  2: { family: 500000, admin: 25000, member: 5000 },
+  3: { family: 250000, admin: 10000, member: 2000 }
+};
+
+function getGlobalFamilyWeeklyRanking(weekKey = getFamilyWeekKey()) {
+  return Object.values(db.families || {}).filter(family =>
+    family && family.weeklyRanking && family.weeklyRanking.weekKey === weekKey
+  ).map(family => ({
+    familyId: String(family.id),
+    name: family.name || "Huka Family",
+    logo: family.logo || "👨‍👩‍👧‍👦",
+    points: Object.values(family.weeklyRanking.members || {}).reduce(
+      (sum, stats) => sum + Math.max(0, Number(stats.points) || 0), 0
+    ),
+    memberCount: (family.members || []).length
+  })).sort((a,b) => b.points - a.points || a.name.localeCompare(b.name))
+    .map((family,index) => ({...family,rank:index+1}));
+}
+
+function settleFamilyWeeklyRewards(weekKey) {
+  db.familyWeeklySettlements ||= {};
+  if (db.familyWeeklySettlements[weekKey]) return db.familyWeeklySettlements[weekKey];
+
+  const ranking = getGlobalFamilyWeeklyRanking(weekKey);
+  const winners = ranking.filter(item => item.points > 0).slice(0,3);
+  const settlement = {weekKey, winners:[], settledAt:Date.now()};
+  winners.forEach(winner => {
+    const family = db.families[winner.familyId];
+    if (!family) return;
+    const reward = FAMILY_WEEKLY_REWARDS[winner.rank];
+    if (!reward) return;
+    const ownerId = String(family.ownerId);
+    const adminIds = [...new Set((family.admins || []).map(String))]
+      .filter(id => id !== ownerId && (family.members || []).some(memberId => String(memberId) === id));
+    const memberIds = [...new Set((family.members || []).map(String))]
+      .filter(id => id !== ownerId && !adminIds.includes(id));
+    const paid = [];
+
+    const credit = (userId, amount, role) => {
+      const profile = db.profiles[String(userId)];
+      if (!profile || amount <= 0) return;
+      const payoutId = [weekKey, family.id, winner.rank, String(userId), role].join(":");
+      profile.familyWeeklyRewardIds ||= [];
+      if (profile.familyWeeklyRewardIds.includes(payoutId)) return;
+      profile.coins = (Number(profile.coins) || 0) + amount;
+      profile.familyWeeklyRewardIds.unshift(payoutId);
+      profile.familyWeeklyRewardIds = profile.familyWeeklyRewardIds.slice(0,500);
+      addWalletHistory(profile, "family_weekly_reward", amount,
+        "Family Rank " + winner.rank + " " + role + " reward");
+      paid.push({userId:String(userId),role,amount});
+      for (const [socketId, onlineUser] of online.entries()) {
+        if (String(onlineUser.id) === String(userId)) {
+          onlineUser.coins = profile.coins;
+          io.to(socketId).emit("profile-update", {id:String(userId),coins:profile.coins});
+        }
+      }
+    };
+
+    credit(ownerId, reward.family, "owner");
+    adminIds.forEach(id => credit(id, reward.admin, "admin"));
+    memberIds.forEach(id => credit(id, reward.member, "member"));
+    settlement.winners.push({
+      familyId:family.id, familyName:family.name || "Huka Family",
+      rank:winner.rank, points:winner.points, rewards:reward, paid
+    });
+  });
+
+  db.familyWeeklySettlements[weekKey] = settlement;
+  saveDB();
+  return settlement;
+}
+
 function ensureFamilyWeeklyRanking(family) {
   family.weeklyRanking ||= { weekKey: getFamilyWeekKey(), members: {} };
   const currentWeek = getFamilyWeekKey();
@@ -3944,6 +4018,7 @@ function ensureFamilyWeeklyRanking(family) {
     const previous = family.weeklyRanking;
     const winners = Object.entries(previous.members || {}).map(([userId, stats]) => ({ userId, ...stats }))
       .sort((a,b) => (Number(b.points)||0) - (Number(a.points)||0)).slice(0,3);
+    const globalSettlement = settleFamilyWeeklyRewards(previous.weekKey);
     family.weeklyHistory ||= [];
     if (winners.length) {
       const awards = ["🥇 Family Champion","🥈 Family Runner-up","🥉 Family Star"];
@@ -3956,7 +4031,8 @@ function ensureFamilyWeeklyRanking(family) {
           profile.familyWeeklyAwards = profile.familyWeeklyAwards.slice(0,50);
         }
       });
-      family.weeklyHistory.unshift({weekKey:previous.weekKey,winners,closedAt:Date.now()});
+      const globalResult = (globalSettlement.winners || []).find(item => String(item.familyId) === String(family.id));
+      family.weeklyHistory.unshift({weekKey:previous.weekKey,winners,globalRank:globalResult?.rank || null,globalRewards:globalResult?.rewards || null,closedAt:Date.now()});
       family.weeklyHistory = family.weeklyHistory.slice(0,12);
     }
     family.weeklyRanking = {weekKey:currentWeek,members:{}};
@@ -3995,7 +4071,9 @@ function getFamilyWeeklyRanking(family) {
     const info=getFamilyMemberInfo(id,family);
     return {id,name:info.name,avatar:info.avatar,points:Number(stats.points)||0,voiceMinutes:Number(stats.voiceMinutes)||0,giftPoints:Number(stats.giftPoints)||0,activeDays:(stats.activeDays||[]).length};
   }).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
-  return {weekKey:ranking.weekKey,members:members.slice(0,20),rewards:[{rank:1,title:"🥇 Family Champion"},{rank:2,title:"🥈 Family Runner-up"},{rank:3,title:"🥉 Family Star"}],scoring:{voice:"1 point per verified voice minute (maximum 120 minutes per member per day)",gifts:"1 point per 1,000 gift coins spent",active:"100 points for each unique active day"}};
+  const globalFamilies = getGlobalFamilyWeeklyRanking(ranking.weekKey);
+  const familyRank = globalFamilies.find(item => String(item.familyId) === String(family.id))?.rank || null;
+  return {weekKey:ranking.weekKey,members:members.slice(0,20),familyRank,globalFamilies:globalFamilies.slice(0,20),rewardAmounts:FAMILY_WEEKLY_REWARDS,rewards:[{rank:1,title:"🥇 Family Champion"},{rank:2,title:"🥈 Family Runner-up"},{rank:3,title:"🥉 Family Star"}],scoring:{voice:"1 point per verified voice minute (maximum 120 minutes per member per day)",gifts:"1 point per 1,000 gift coins spent",active:"100 points for each unique active day"}};
 }
 function familyBroadcast(family) {
   if (!family) return;
