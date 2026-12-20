@@ -435,7 +435,7 @@ app.post("/api/owner/login", (req, res) => {
 });
 
 app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   hukaOwnerSessions.delete(token);
   recordSecurityEvent({type:"session",source:"owner",action:"owner_logout",profileId:"100",userName:"Huka Owner",details:"Owner Panel logout"});
   saveDB();
