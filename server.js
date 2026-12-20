@@ -48,7 +48,7 @@ try {
   console.error("Firebase Admin Error:", error.message);
 }
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "1mb", verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
 app.use(express.static(PUBLIC_DIR));
 
 app.get("/", (req, res) => {
@@ -1837,6 +1837,68 @@ app.post("/api/owner/third-party-games", requireHukaOwner, (req,res)=>{
  recordOwnerActivity({type:"game_management",action:"update_third_party_games",profileId:"100",userName:"Huka Owner",details:clean.length+" third-party game(s) saved"});
  saveDB();
  res.json({ok:true,message:"Third-party game list saved.",games:clean});
+});
+
+
+/* HUKA GAME PROVIDER - first-party API and signed event receiver.
+   Configure HUKA_GAME_PROVIDER_SECRET in the server environment.
+   Signature: HMAC-SHA256(secret, "<unix_timestamp>.<raw_request_body>").
+   Headers: X-Huka-Timestamp and X-Huka-Signature (hex or sha256=<hex>).
+*/
+function getHukaProviderGames(){
+ const flags=getOwnerFeatureFlags();
+ return [
+  {id:"greedy-baby",name:"Greedy Baby",enabled:flags.greedyBaby===true,mode:"entertainment"},
+  {id:"lucky-wheel",name:"Lucky Wheel",enabled:flags.wheelGame===true,mode:"entertainment"}
+ ];
+}
+function hukaProviderStatus(){
+ return {name:"Huka Game Provider",version:"1.0",apiBase:"/api/provider/v1",secretConfigured:Boolean(process.env.HUKA_GAME_PROVIDER_SECRET),authentication:"HMAC-SHA256",webhookPath:"/api/provider/v1/events"};
+}
+app.get("/api/provider/v1/health",(req,res)=>{
+ res.set("Cache-Control","no-store");
+ res.json({ok:true,provider:"Huka Game Provider",version:"1.0",status:"running"});
+});
+app.get("/api/provider/v1/games",(req,res)=>{
+ res.set("Cache-Control","no-store");
+ res.json({ok:true,provider:"Huka Game Provider",games:getHukaProviderGames()});
+});
+app.get("/api/owner/game-provider",requireHukaOwner,(req,res)=>{
+ const events=Array.isArray(db.appSettings?.hukaGameProviderEvents)?db.appSettings.hukaGameProviderEvents:[];
+ res.set("Cache-Control","no-store");
+ res.json({ok:true,provider:hukaProviderStatus(),recentEvents:events.slice(-20).reverse().map(item=>({eventId:item.eventId,gameId:item.gameId,type:item.type,receivedAt:item.receivedAt}))});
+});
+app.post("/api/provider/v1/events",(req,res)=>{
+ const secret=String(process.env.HUKA_GAME_PROVIDER_SECRET||"");
+ if(!secret)return res.status(503).json({ok:false,message:"Huka Game Provider secret is not configured."});
+ const timestamp=String(req.get("X-Huka-Timestamp")||"");
+ const supplied=String(req.get("X-Huka-Signature")||"").replace(/^sha256=/i,"").toLowerCase();
+ const seconds=Number(timestamp);
+ if(!/^\d{10}$/.test(timestamp)||!Number.isFinite(seconds)||Math.abs(Date.now()/1000-seconds)>300){
+  return res.status(401).json({ok:false,message:"Invalid or expired provider timestamp."});
+ }
+ const raw=Buffer.isBuffer(req.rawBody)?req.rawBody:Buffer.from("");
+ if(raw.length>8192)return res.status(413).json({ok:false,message:"Provider event is too large."});
+ const expected=crypto.createHmac("sha256",secret).update(timestamp+"."+raw.toString("utf8")).digest("hex");
+ const a=Buffer.from(expected,"hex"),b=Buffer.from(supplied,"hex");
+ if(!/^[a-f0-9]{64}$/.test(supplied)||a.length!==b.length||!crypto.timingSafeEqual(a,b)){
+  return res.status(401).json({ok:false,message:"Provider signature verification failed."});
+ }
+ const event=req.body&&typeof req.body==="object"&&!Array.isArray(req.body)?req.body:{};
+ const eventId=String(event.eventId||"").trim().slice(0,100);
+ const gameId=String(event.gameId||"").trim().slice(0,80);
+ const type=String(event.type||"").trim().slice(0,80);
+ if(!/^[A-Za-z0-9._:-]{8,100}$/.test(eventId)||!getHukaProviderGames().some(game=>game.id===gameId)||!/^game\.[a-z0-9._-]{1,70}$/.test(type)){
+  return res.status(400).json({ok:false,message:"Invalid provider event fields."});
+ }
+ db.appSettings||={};
+ const history=Array.isArray(db.appSettings.hukaGameProviderEvents)?db.appSettings.hukaGameProviderEvents:[];
+ if(history.some(item=>item.eventId===eventId))return res.json({ok:true,duplicate:true,message:"Event already received."});
+ const safePayload=event.data&&typeof event.data==="object"&&!Array.isArray(event.data)?event.data:{};
+ history.push({eventId,gameId,type,data:safePayload,receivedAt:Date.now()});
+ db.appSettings.hukaGameProviderEvents=history.slice(-500);
+ saveDB();
+ res.status(202).json({ok:true,accepted:true,eventId});
 });
 
 app.get("/api/owner/app-settings", requireHukaOwner, (req, res) => {
