@@ -2522,8 +2522,9 @@ function renderProfile() {
          support: ["🎧 CUSTOMER SUPPORT", "#0D9488", "#FFFFFF"],
          finance: ["💰 FINANCE", "#CA8A04", "#241600"],
          vip_manager: ["💎 VIP/SVIP MANAGER", "#8B5CF6", "#FFFFFF"],
-         content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"]
-       })[profile.staffRole || (String(internalUserId) === "100001" ? "owner" : "")];
+         content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"],
+         coin_seller: ["💰 COIN SELLER", "#F59E0B", "#241600"]
+       })[profile.isCoinSeller ? "coin_seller" : (profile.staffRole || (String(internalUserId) === "100001" ? "owner" : ""))];
        if (staffTagElement) {
          if (staffInfo) {
            staffTagElement.textContent = staffInfo[0];
