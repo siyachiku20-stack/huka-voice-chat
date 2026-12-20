@@ -155,6 +155,7 @@ let balance=Number(localStorage.getItem('huka_demo_coins')||1000000);
 const fmt=n=>Number(n).toLocaleString('en-IN');
 function updateBalance(){document.getElementById('balance').textContent=fmt(balance)}
 let hukaGameFlags={greedyBaby:true,wheelGame:true,thirdPartyGames:true};
+let hukaProviderGameIds=new Set();
 function renderExternalThirdPartyGames(items){
  const root=document.getElementById('externalThirdPartyGames');root.innerHTML='';
  (Array.isArray(items)?items:[]).forEach(game=>{
@@ -175,18 +176,32 @@ async function loadHukaGameFlags(){
   if(d.ok&&d.features)hukaGameFlags={...hukaGameFlags,...d.features};
   if(d.ok&&Array.isArray(d.thirdPartyGames))thirdPartyGames=d.thirdPartyGames;
  }catch(e){}
+ // The first-party Provider API is the source of truth for Huka's native game catalogue.
+ try{
+  const providerResponse=await fetch('/api/provider/v1/games',{cache:'no-store'});
+  const providerData=await providerResponse.json();
+  if(providerResponse.ok&&providerData.ok&&Array.isArray(providerData.games)){
+   hukaProviderGameIds=new Set(providerData.games.filter(game=>game&&game.enabled===true).map(game=>String(game.id)));
+  }
+ }catch(e){hukaProviderGameIds=new Set();}
  const thirdPartySection=document.getElementById('thirdPartyGamesSection');
  if(thirdPartySection)thirdPartySection.style.display=hukaGameFlags.thirdPartyGames===false?'none':'block';
  renderExternalThirdPartyGames(hukaGameFlags.thirdPartyGames===false?[]:thirdPartyGames);
  document.querySelectorAll('.section:not(#thirdPartyGamesSection) .game-card').forEach((card,index)=>{
   const key=index===0?'greedy':index===2?'spin':'animal';
-  const enabled=key==='greedy'?hukaGameFlags.greedyBaby!==false:key==='spin'?hukaGameFlags.wheelGame!==false:true;
+  const providerId=key==='greedy'?'greedy-baby':key==='spin'?'lucky-wheel':'';
+  const providerEnabled=!providerId||hukaProviderGameIds.has(providerId);
+  const featureEnabled=key==='greedy'?hukaGameFlags.greedyBaby!==false:key==='spin'?hukaGameFlags.wheelGame!==false:true;
+  const enabled=providerEnabled&&featureEnabled;
   const btn=card.querySelector('button');if(btn){btn.disabled=!enabled;btn.textContent=enabled?'Play Now':'Temporarily Disabled';btn.style.opacity=enabled?'1':'.55';}
  });
- if(hukaGameFlags.greedyBaby===false&&currentGame==='greedy')selectGame('animal');
+ if(hukaGameFlags.greedyBaby===false||!hukaProviderGameIds.has('greedy-baby')){
+  if(currentGame==='greedy')selectGame('animal');
+ }
 }
 function selectGame(key){
- if((key==='greedy'&&hukaGameFlags.greedyBaby===false)||(key==='spin'&&hukaGameFlags.wheelGame===false)){alert('This game is temporarily disabled by Huka Owner.');return;}
+ const providerId=key==='greedy'?'greedy-baby':key==='spin'?'lucky-wheel':'';
+ if((key==='greedy'&&hukaGameFlags.greedyBaby===false)||(key==='spin'&&hukaGameFlags.wheelGame===false)||(providerId&&!hukaProviderGameIds.has(providerId))){alert('This game is temporarily disabled by Huka Owner or Huka Game Provider.');return;}
  currentGame=key;selectedChoices.clear();
  document.getElementById('gameTitle').textContent=games[key].title;
  document.getElementById('gameDescription').textContent=games[key].description;
