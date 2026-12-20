@@ -570,6 +570,23 @@ app.get("/staff", (req, res) => {
 
 
 /* Staff-managed announcements and in-app content catalogue. */
+
+/* Public, read-only feed for enabled staff announcements. */
+app.get("/api/content/announcements", (req, res) => {
+  const items = Object.values(db.contentItems || {})
+    .filter(item => item.enabled === true && ["all","rooms"].includes(String(item.audience || "all")))
+    .sort((a,b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
+    .slice(0, 10)
+    .map(item => ({
+      id: String(item.id || ""),
+      title: String(item.title || "").slice(0, 80),
+      message: String(item.message || "").slice(0, 1200),
+      type: String(item.type || "notice")
+    }));
+  res.set("Cache-Control", "no-store");
+  res.json({ok:true, items});
+});
+
 app.get("/api/staff/content", requireHukaStaff, (req, res, next) =>
   requireStaffModule("content", req, res, next), (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 80);
