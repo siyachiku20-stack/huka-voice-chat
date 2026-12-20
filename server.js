@@ -735,7 +735,7 @@ app.post("/api/staff/rooms/lock", requireHukaStaff, (req, res, next) =>
   requireStaffModule("rooms", req, res, next), (req, res) => {
   const roomId = String(req.body?.roomId || "").trim();
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
-  if (!/^\\d{1,20}$/.test(roomId)) return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
+  if (!/^\d{1,20}$/.test(roomId)) return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
   if (reason.length < 4) return res.status(400).json({ok:false,message:"Please enter a reason (at least 4 characters)."});
   const live = rooms.get(roomId);
   const saved = db.rooms?.[roomId];
@@ -755,7 +755,7 @@ app.post("/api/staff/rooms/lock", requireHukaStaff, (req, res, next) =>
 app.post("/api/staff/rooms/unlock", requireHukaStaff, (req, res, next) =>
   requireStaffModule("rooms", req, res, next), (req, res) => {
   const roomId = String(req.body?.roomId || "").trim();
-  if (!/^\\d{1,20}$/.test(roomId)) return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
+  if (!/^\d{1,20}$/.test(roomId)) return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
   const live = rooms.get(roomId);
   const saved = db.rooms?.[roomId];
   if (!live && !saved) return res.status(404).json({ok:false,message:"Room not found."});
