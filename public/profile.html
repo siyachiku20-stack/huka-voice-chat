@@ -273,9 +273,47 @@ button {
   transition: width .4s ease;
 }
   
+.profile-cover {
+  position: relative;
+  height: 128px;
+  margin: -14px -10px 18px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(120deg,#8738d5,#e34b9b,#f8c7df);
+  box-shadow: 0 5px 18px rgba(110,45,150,.18);
+}
+.profile-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+.profile-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,rgba(35,10,55,.25),transparent 65%);
+  pointer-events: none;
+}
+.profile-cover-action {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 10px;
+  border: 1px solid #ffffffaa;
+  border-radius: 20px;
+  padding: 8px 11px;
+  background: #25103599;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .edit-button {
   position: absolute;
-  top: 24px;
+  top: 165px;
   right: 18px;
   padding: 9px 13px;
   border: 0;
@@ -884,6 +922,11 @@ button {
 
 <section class="profile-header">
 
+  <div class="profile-cover" id="profileCover">
+    <img id="profileCoverImage" alt="Profile cover">
+    <button class="profile-cover-action" id="profileCoverAction" type="button" onclick="openEdit()">🖼️ Add Profile Cover</button>
+  </div>
+
   <button class="edit-button" onclick="openEdit()" data-huka="editProfile">✏ Edit Profile</button>
 
   <div class="profile-top">
@@ -1103,6 +1146,14 @@ button {
       onchange="previewAvatar(event)"
       style="margin-bottom:10px;"
     >
+
+    <label>🖼️ Profile Cover</label>
+    <div style="margin:10px 0;text-align:center;">
+      <img id="coverPreview" alt="Cover preview" style="display:none;width:100%;height:105px;object-fit:cover;border-radius:12px;border:2px solid #e8d3fa;">
+      <div id="coverPreviewEmpty" style="padding:22px 10px;border-radius:12px;background:linear-gradient(110deg,#8738d5,#e34b9b);color:white;font-size:12px;">Choose a wide photo for your profile banner</div>
+    </div>
+    <input type="file" id="coverFile" accept="image/*" onchange="previewCover(event)" style="margin-bottom:10px;">
+    <small style="display:block;color:#8b8497;font-size:11px;margin-top:-4px;">Image will be cropped to a wide banner. Maximum source size: 5 MB.</small>
 
     <label>Nickname</label>
     <input id="editName" maxlength="20" placeholder="Your name">
@@ -2246,6 +2297,7 @@ const $ = (id) => document.getElementById(id);
 
 let profile = null;
 let selectedAvatar = "";
+let selectedCover = "";
 let currentFrames = [];
 let currentFamily = null;
   
@@ -2732,6 +2784,34 @@ function renderProfile() {
             "/assets/default-avatar.png";
     }
 
+    // Profile cover banner
+    const coverImage = $("profileCoverImage");
+    const coverAction = $("profileCoverAction");
+    const coverPreview = $("coverPreview");
+    const coverPreviewEmpty = $("coverPreviewEmpty");
+    const cover = selectedCover || profile.coverImage || "";
+    if (coverImage) {
+      if (cover) {
+        coverImage.src = cover;
+        coverImage.style.display = "block";
+      } else {
+        coverImage.removeAttribute("src");
+        coverImage.style.display = "none";
+      }
+    }
+    if (coverAction) coverAction.textContent = cover ? "🖼️ Change Cover" : "🖼️ Add Profile Cover";
+    if (coverPreview) {
+      if (cover) {
+        coverPreview.src = cover;
+        coverPreview.style.display = "block";
+        if (coverPreviewEmpty) coverPreviewEmpty.style.display = "none";
+      } else {
+        coverPreview.removeAttribute("src");
+        coverPreview.style.display = "none";
+        if (coverPreviewEmpty) coverPreviewEmpty.style.display = "block";
+      }
+    }
+
     // Active Frame
     const frameBox = $("avatarFrame");
 
@@ -2837,6 +2917,7 @@ function editProfile() {
     }
 
     selectedAvatar = "";
+    selectedCover = "";
     showModal("editModal");
 }
 
@@ -2848,6 +2929,48 @@ function openEdit() {
     editProfile();
 }  
   
+function previewCover(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+        showToast("Sirf image file select karein.");
+        event.target.value = "";
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        showToast("Cover image 5 MB se chhoti honi chahiye.");
+        event.target.value = "";
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const image = new Image();
+        image.onload = function() {
+            const canvas = document.createElement("canvas");
+            const width = 1200;
+            const height = 400;
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext("2d");
+            const scale = Math.max(width / image.width, height / image.height);
+            const cropWidth = width / scale;
+            const cropHeight = height / scale;
+            const sx = (image.width - cropWidth) / 2;
+            const sy = (image.height - cropHeight) / 2;
+            context.drawImage(image, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
+            selectedCover = canvas.toDataURL("image/jpeg", 0.68);
+            if ($("coverPreview")) {
+                $("coverPreview").src = selectedCover;
+                $("coverPreview").style.display = "block";
+            }
+            if ($("coverPreviewEmpty")) $("coverPreviewEmpty").style.display = "none";
+        };
+        image.onerror = function() { showToast("Cover image open nahi ho payi."); };
+        image.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
 function previewAvatar(event) {
     const file = event.target.files && event.target.files[0];
 
@@ -2937,6 +3060,9 @@ async function saveProfile() {
 
     if (selectedAvatar) {
         updates.avatar = selectedAvatar;
+    }
+    if (selectedCover) {
+        updates.coverImage = selectedCover;
     }
 
     const result = await emitRequest("profile-update", updates);
