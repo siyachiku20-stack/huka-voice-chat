@@ -2912,12 +2912,13 @@ function renderProfile() {
 /* ---------- EDIT PROFILE ---------- */
 
 function editProfile() {
+    selectedAvatar = "";
+    selectedCover = "";
+
     if (profile) {
         renderProfile();
     }
 
-    selectedAvatar = "";
-    selectedCover = "";
     showModal("editModal");
 }
 
