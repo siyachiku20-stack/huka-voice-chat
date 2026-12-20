@@ -661,7 +661,7 @@ function translateElement(el,words){
    const text=Array.from(el.childNodes).find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
    if(text) text.textContent=words[key];
  }
- for(const attr of ["placeholder","title","aria-label"]){
+ for(const attr of ["placeholder","title","aria-label","value"]){
    const value=el.getAttribute(attr); if(!value)continue;
    const k=englishToKey[value.trim().toLowerCase()];
    if(k&&words[k])el.setAttribute(attr,words[k]);
@@ -671,7 +671,7 @@ function apply(){
  const lang=getLang(),words=getWords();
  document.documentElement.lang=lang;
  document.documentElement.dir=RTL.has(lang)?"rtl":"ltr";
- document.querySelectorAll("[data-huka],button,a,label,h1,h2,h3,p,span,option,input,textarea").forEach(el=>{
+ document.querySelectorAll("*").forEach(el=>{
    translateElement(el,words);
    if(el.childNodes.length===1&&el.firstChild.nodeType===Node.TEXT_NODE){
      const original=el.firstChild.textContent.trim();
@@ -683,7 +683,7 @@ function apply(){
 window.applyHukaSharedLanguage=apply;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply,{once:true});else apply();
 try{
- new MutationObserver(records=>{const words=getWords();for(const rec of records){if(rec.type==="childList")rec.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE){translateElement(n,words);translateText(n,words);n.querySelectorAll?.("[data-huka],button,a,label,h1,h2,h3,p,span,option,input,textarea").forEach(e=>{translateElement(e,words);translateText(e,words);});}});else if(rec.target?.nodeType===Node.ELEMENT_NODE)translateElement(rec.target,words);}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-huka","placeholder","title","aria-label"]});
+ new MutationObserver(records=>{const words=getWords();for(const rec of records){if(rec.type==="childList")rec.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE){translateElement(n,words);translateText(n,words);n.querySelectorAll?.("*").forEach(e=>{translateElement(e,words);translateText(e,words);});}});else if(rec.target?.nodeType===Node.ELEMENT_NODE)translateElement(rec.target,words);}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-huka","placeholder","title","aria-label"]});
 }catch(_){}
 window.addEventListener("storage",e=>{if(e.key==="hukaLanguage")apply()});
 })();
