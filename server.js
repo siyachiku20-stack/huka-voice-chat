@@ -8213,6 +8213,38 @@ socket.on("leave-family", callback => {
     reply(callback, { ok: true, reward, coins: p.coins, message: `You received ${reward.toLocaleString()} Coins` });
   });
 
+  socket.on("create-support-ticket", (data, callback) => {
+    const user = getUser(socket);
+    const profile = getProfile(socket);
+    if (!user || !profile) return reply(callback, {ok:false,message:"Please login first."});
+    db.supportTickets ||= {};
+    const subject = clean(data?.subject, 80);
+    const message = clean(data?.message, 1500);
+    if (subject.length < 3) return reply(callback,{ok:false,message:"Subject must be at least 3 characters."});
+    if (message.length < 10) return reply(callback,{ok:false,message:"Please write at least 10 characters."});
+    const openCount = Object.values(db.supportTickets).filter(t =>
+      String(t.userId) === String(user.id) && t.status !== "resolved"
+    ).length;
+    if (openCount >= 5) return reply(callback,{ok:false,message:"You have 5 open tickets. Please wait for a reply."});
+    const id = "HKS-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
+    const ticket = {id,userId:String(user.id),userName:clean(profile.name || user.name || "Huka User",30),
+      userAvatar:String(profile.avatar || ""),subject,message,status:"pending",replies:[],
+      history:[{status:"pending",createdAt:Date.now()}],createdAt:Date.now(),updatedAt:Date.now()};
+    db.supportTickets[id] = ticket;
+    saveDB();
+    reply(callback,{ok:true,message:"Support request submitted. Ticket ID: "+id,ticket:{id,status:ticket.status,subject:ticket.subject}});
+  });
+
+  socket.on("get-my-support-tickets", (callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback,{ok:false,message:"Please login first."});
+    const tickets = Object.values(db.supportTickets || {}).filter(t=>String(t.userId)===String(user.id))
+      .sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,30)
+      .map(t=>({id:t.id,subject:t.subject,message:t.message,status:t.status,createdAt:t.createdAt,
+        updatedAt:t.updatedAt,replies:(t.replies||[]).map(r=>({text:r.text,staffName:r.staffName,createdAt:r.createdAt}))}));
+    reply(callback,{ok:true,tickets});
+  });
+
   socket.on("send-profile-feedback", (data, callback) => {
     const p = getProfile(socket); const u = getUser(socket);
     if (!p || !u) return reply(callback, { ok: false, message: "Register first" });
