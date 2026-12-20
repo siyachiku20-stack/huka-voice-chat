@@ -8583,14 +8583,14 @@ socket.on("claim-svip-daily-reward", (data, callback) => {
 });
    
   socket.on("get-medals", callback => {
-    const p = getProfile(socket);
-    if (!p) return reply(callback, { ok: false });
-    const medals = [
-      { id: "first_room", name: "Room Explorer", icon: "🎙️", description: "Join a voice room", earned: (p.roomJoins || 0) > 0 },
-      { id: "gifter", name: "Gift Sender", icon: "🎁", description: "Send a gift", earned: (p.totalGifts || 0) > 0 },
-      { id: "svip", name: "SVIP Member", icon: "👑", description: "Have an active SVIP membership", earned: (p.svipUntil || 0) > Date.now() }
+    const p=getProfile(socket);
+    if(!p)return reply(callback,{ok:false,message:"Profile not found"});
+    const medals=[
+      {id:"first_room",name:"Room Explorer",icon:"🎙️",category:"special",description:"Join a voice room",earned:(Number(p.roomJoins)||0)>0,progressText:"Join a voice room to unlock."},
+      {id:"gifter",name:"Gift Sender",icon:"🎁",category:"special",description:"Send a gift",earned:(Number(p.totalGifts)||0)>0,progressText:"Send a gift to unlock."},
+      {id:"svip",name:"SVIP Member",icon:"👑",category:"vip",description:"Have an active SVIP membership",earned:(Number(p.svipUntil)||0)>Date.now(),progressText:"Activate an SVIP membership to unlock."}
     ];
-    reply(callback, { ok: true, medals });
+    reply(callback,{ok:true,medals});
   });
 
 /* =========================================
