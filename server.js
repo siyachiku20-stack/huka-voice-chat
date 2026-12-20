@@ -121,6 +121,7 @@ let db = {
   nextRoomId: 100001,
   profiles: {},
   staffRoles: {},
+  googleAccounts: {},
   rooms: {},
   inbox: {},
   blockedUsers: {},
@@ -411,6 +412,40 @@ app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
   hukaOwnerSessions.delete(token);
   res.json({ ok: true });
 });
+
+// OWNER-VERIFIED LINK: owner must independently verify ownership of the old Huka ID.
+app.post("/api/owner/accounts/link-google", requireHukaOwner, async (req, res) => {
+  try {
+    if (!firebaseReady) return res.status(503).json({ ok: false, message: "Google service unavailable." });
+    const profileId = String(req.body?.profileId || "").trim();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    if (!/^\d{4,20}$/.test(profileId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ ok: false, message: "Enter a valid Huka ID and Google email." });
+    }
+    const profile = db.profiles?.[profileId];
+    if (!profile || String(profile.id) !== profileId) return res.status(404).json({ ok: false, message: "Huka ID not found." });
+    if (profile.googleUid) return res.status(409).json({ ok: false, message: "This Huka ID already has a Google account linked." });
+    const account = await admin.auth().getUserByEmail(email);
+    if (!account.emailVerified) return res.status(400).json({ ok: false, message: "Google email must be verified first." });
+    db.googleAccounts ||= {};
+    const uid = String(account.uid);
+    const existing = db.googleAccounts[uid];
+    const linkedProfile = Object.entries(db.profiles || {}).find(([, p]) => String(p.googleUid || "") === uid);
+    if ((existing && String(existing) !== profileId) || (linkedProfile && linkedProfile[0] !== profileId)) {
+      return res.status(409).json({ ok: false, message: "This Google account is already linked to another Huka ID." });
+    }
+    profile.googleUid = uid;
+    profile.googleEmail = String(account.email || email).toLowerCase();
+    db.googleAccounts[uid] = profileId;
+    saveDB();
+    return res.json({ ok: true, profileId, email: profile.googleEmail, message: "Google account linked. Existing Huka data was preserved." });
+  } catch (error) {
+    if (error.code === "auth/user-not-found") return res.status(404).json({ ok: false, message: "Google account not found in Firebase Authentication. Ask the user to sign in with Google once, then retry." });
+    console.error("Owner Google link error:", error.message);
+    return res.status(500).json({ ok: false, message: "Could not link Google account." });
+  }
+});
+
 
 const HUKA_STAFF_ROLES = [
   { id: "super_admin", name: "Super Admin", description: "Owner ke diye hue high-level app permissions" },
@@ -3773,74 +3808,12 @@ io.on("connection", socket => {
     io.emit("online-count", online.size);
   });
 
-// LINK GOOGLE ACCOUNT TO CURRENT HUKA PROFILE
-socket.on("link-google-account", async (data, callback) => {
-  try {
-    if (!firebaseReady) {
-      return reply(callback, {
-        ok: false,
-        message: "Google service unavailable"
-      });
-    }
-
-    const userId = String(socket.data.userId || "");
-    const profile = db.profiles[userId];
-
-    if (!profile) {
-      return reply(callback, {
-        ok: false,
-        message: "Huka profile not found"
-      });
-    }
-
-    const idToken = data?.idToken;
-
-    if (!idToken) {
-      return reply(callback, {
-        ok: false,
-        message: "Google token missing"
-      });
-    }
-
-    const decoded = await admin.auth().verifyIdToken(idToken);
-    const googleUid = String(decoded.uid);
-
-    const alreadyLinked = Object.entries(db.profiles).find(
-      ([id, p]) => String(p.googleUid || "") === googleUid && id !== userId
-    );
-
-    if (alreadyLinked) {
-      return reply(callback, {
-        ok: false,
-        message: "This Google account is already linked"
-      });
-    }
-
-    if (profile.googleUid && profile.googleUid !== googleUid) {
-      return reply(callback, {
-        ok: false,
-        message: "Another Google account is already linked"
-      });
-    }
-
-    profile.googleUid = googleUid;
-    profile.googleEmail = decoded.email || "";
-
-    saveDB();
-
-    return reply(callback, {
-      ok: true,
-      message: "Google account linked successfully"
-    });
-
-  } catch (error) {
-    console.error("Google Link Error:", error.message);
-
-    return reply(callback, {
-      ok: false,
-      message: "Google linking failed"
-    });
-  }
+// Direct client-side Google linking is disabled. Use Owner-verified account linking.
+socket.on("link-google-account", (data, callback) => {
+  return reply(callback, {
+    ok: false,
+    message: "Google linking requires Owner verification to protect existing Huka IDs."
+  });
 });
    
 // =====================================
