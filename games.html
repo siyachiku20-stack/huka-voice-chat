@@ -105,6 +105,7 @@ header button{background:#352043;color:white;border:0;border-radius:11px;padding
    <div class="content"><h3>Greedy Baby</h3><p>Open the existing Greedy Baby game from this section.</p><button type="button" onclick="selectGame('greedy')">Play Greedy Baby</button></div>
   </article>
  </div>
+ <div id="externalThirdPartyGames" class="games" style="margin-top:12px"></div>
 </section>
 
 <section class="game-area" id="gameArea">
@@ -154,11 +155,30 @@ let balance=Number(localStorage.getItem('huka_demo_coins')||1000000);
 const fmt=n=>Number(n).toLocaleString('en-IN');
 function updateBalance(){document.getElementById('balance').textContent=fmt(balance)}
 let hukaGameFlags={greedyBaby:true,wheelGame:true,thirdPartyGames:true};
+function renderExternalThirdPartyGames(items){
+ const root=document.getElementById('externalThirdPartyGames');root.innerHTML='';
+ (Array.isArray(items)?items:[]).forEach(game=>{
+  const card=document.createElement('article');card.className='game-card';
+  const art=document.createElement('div');art.className='game-art';art.textContent=game.icon||'🎮';
+  const content=document.createElement('div');content.className='content';
+  const title=document.createElement('h3');title.textContent=game.name||'Game';
+  const desc=document.createElement('p');desc.textContent=game.description||'Open external game.';
+  const button=document.createElement('button');button.type='button';button.textContent='Open Game';
+  button.onclick=()=>{const url=String(game.gameUrl||'');if(url.startsWith('https://'))window.open(url,'_blank','noopener,noreferrer');};
+  content.append(title,desc,button);card.append(art,content);root.appendChild(card);
+ });
+}
 async function loadHukaGameFlags(){
- try{const r=await fetch('/api/public/app-settings',{cache:'no-store'});const d=await r.json();if(d.ok&&d.features)hukaGameFlags={...hukaGameFlags,...d.features};}catch(e){}
+ let thirdPartyGames=[];
+ try{
+  const r=await fetch('/api/public/app-settings',{cache:'no-store'});const d=await r.json();
+  if(d.ok&&d.features)hukaGameFlags={...hukaGameFlags,...d.features};
+  if(d.ok&&Array.isArray(d.thirdPartyGames))thirdPartyGames=d.thirdPartyGames;
+ }catch(e){}
  const thirdPartySection=document.getElementById('thirdPartyGamesSection');
  if(thirdPartySection)thirdPartySection.style.display=hukaGameFlags.thirdPartyGames===false?'none':'block';
- document.querySelectorAll('.game-card').forEach((card,index)=>{
+ renderExternalThirdPartyGames(hukaGameFlags.thirdPartyGames===false?[]:thirdPartyGames);
+ document.querySelectorAll('.section:not(#thirdPartyGamesSection) .game-card').forEach((card,index)=>{
   const key=index===0?'greedy':index===2?'spin':'animal';
   const enabled=key==='greedy'?hukaGameFlags.greedyBaby!==false:key==='spin'?hukaGameFlags.wheelGame!==false:true;
   const btn=card.querySelector('button');if(btn){btn.disabled=!enabled;btn.textContent=enabled?'Play Now':'Temporarily Disabled';btn.style.opacity=enabled?'1':'.55';}
