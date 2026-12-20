@@ -5725,6 +5725,14 @@ result.followers = String(user.id) === targetProfileId
       user.avatar = profile.avatar;
     }
 
+    if (data.coverImage !== undefined) {
+      const coverImage = String(data.coverImage || "");
+      if (coverImage && (!coverImage.startsWith("data:image/jpeg;base64,") || coverImage.length > 500000)) {
+        return reply(callback, {ok:false,message:"Cover image invalid hai ya size limit se badi hai."});
+      }
+      profile.coverImage = coverImage;
+    }
+
     if (data.bio !== undefined) {
       profile.bio = clean(data.bio, 250);
     }
