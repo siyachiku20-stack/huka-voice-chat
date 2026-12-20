@@ -1322,6 +1322,24 @@ app.post("/api/staff/rooms/unlock", requireHukaStaff, (req, res, next) =>
 /* Owner direct controls: owner session is required; the protected Owner profile is never a target. */
 
 // Unified, persistent Owner Activity Log. Older per-user histories remain readable below.
+function recordUserActivity(profileId, entry) {
+  const profile = db.profiles?.[String(profileId)];
+  if (!profile || String(profileId) === "100001") return;
+  profile.activityHistory ||= [];
+  profile.activityHistory.unshift({
+    id: "user_activity_" + Date.now() + "_" + crypto.randomBytes(4).toString("hex"),
+    at: Date.now(),
+    type: String(entry.type || "activity").slice(0, 30),
+    action: String(entry.action || "activity").slice(0, 40),
+    details: String(entry.details || "").slice(0, 180),
+    roomId: String(entry.roomId || "").slice(0, 30),
+    roomName: String(entry.roomName || "").slice(0, 80),
+    giftName: String(entry.giftName || "").slice(0, 80),
+    amount: Number(entry.amount) || 0
+  });
+  profile.activityHistory = profile.activityHistory.slice(0, 300);
+}
+
 function recordOwnerActivity(entry) {
   db.ownerActivity ||= [];
   db.ownerActivity.unshift({
@@ -1458,6 +1476,33 @@ app.post("/api/owner/users/svip", requireHukaOwner, (req, res) => {
   res.json({ok:true,profileId,svipLevel:action === "grant" ? level : 0,svipUntil:action === "grant" ? profile.svipUntil : 0,message:action === "grant" ? "SVIP granted/extended." : "SVIP removed."});
 });
 
+
+app.get("/api/owner/user-activity", requireHukaOwner, (req, res) => {
+  const requested = String(req.query.profileId || "").trim();
+  if (!/^\d{1,20}$/.test(requested)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  const profileId = requested === "100" ? "100001" : requested;
+  if (profileId === "100001") return res.status(403).json({ok:false,message:"Owner account activity is not shown in this user history."});
+  const profile = db.profiles?.[profileId];
+  if (!profile) return res.status(404).json({ok:false,message:"Huka user not found."});
+  const name = String(profile.name || "Huka User");
+  const events = [];
+  for (const item of profile.activityHistory || []) events.push({...item, profileId, userName:name});
+  for (const visit of profile.visitedRoomCards || []) {
+    const at = Number(visit.lastVisitedAt) || 0;
+    if (at) events.push({id:"room_visit_"+profileId+"_"+visit.id+"_"+at,type:"room",action:"room_visit",details:"Visited room",roomId:String(visit.id||""),roomName:String(visit.name||"Huka Room"),at,profileId,userName:name,legacy:true});
+  }
+  for (const item of profile.walletHistory || []) {
+    const at = Number(item.date) || 0;
+    if (at) events.push({id:String(item.id||("wallet_"+profileId+"_"+at)),type:"wallet",action:Number(item.amount)>=0?"coins_added":"coins_deducted",details:String(item.note||"Wallet update"),amount:Number(item.amount)||0,at,profileId,userName:name,legacy:true});
+  }
+  for (const item of db.ownerActivity || []) if (String(item.profileId||"")===profileId) events.push({...item,profileId,userName:name});
+  for (const item of Object.values(db.securityEvents || {})) if (String(item.profileId||"")===profileId && item.type==="login") events.push({...item,id:item.id||("login_"+item.at),type:"login",at:Number(item.at)||0,profileId,userName:name});
+  const unique = new Map();
+  for (const item of events) if (item.id && Number(item.at)) unique.set(String(item.id),item);
+  const sorted = [...unique.values()].sort((a,b)=>Number(b.at)-Number(a.at)).slice(0,200);
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,profile:{profileId,name,level:Number(profile.level)||1,coins:Number(profile.coins)||0},total:unique.size,items:sorted});
+});
 
 app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
@@ -4766,6 +4811,7 @@ io.on("connection", socket => {
     if(!profile.avatar||profile.avatar==="/assets/default-avatar.png")profile.avatar="/assets/huka-default-dp.svg";
     socket.data.googleUid=googleUid;socket.data.userId=id;
     const user={id,displayId:profile.displayId||id,name:profile.name,avatar:profile.avatar||"/assets/huka-default-dp.svg",coins:Number(profile.coins)||0,diamonds:Number(profile.diamonds)||0,level:Number(profile.level)||1,frame:profile.frame||"frame_free"};
+    recordUserActivity(id,{type:"login",action:"google_login",details:"Google account login successful"});
     profile.frame||="frame_free";online.set(socket.id,user);recordSecurityEvent({type:"login",source:"google",action:"google_login_success",profileId:String(profile.displayId||id),userName:String(profile.name||"Huka User"),details:"Google account login successful"});saveDB();
     reply(callback,{ok:true,isNewUser,welcomeReward:isNewUser?WELCOME_REWARD_COINS:0,user});io.emit("online-count",online.size);
   });
@@ -6115,6 +6161,7 @@ if (String(room.ownerId) === String(user.id)) {
     };
     if (savedVisit) Object.assign(savedVisit, visitCard);
     else joinedProfile.visitedRoomCards.unshift(visitCard);
+    recordUserActivity(user.id,{type:"room",action:"room_join",details:"Joined a voice room",roomId:room.id,roomName:room.name||"Huka Room"});
     joinedProfile.visitedRoomCards = joinedProfile.visitedRoomCards.slice(0, 200);
     saveDB();
 
@@ -6991,6 +7038,8 @@ if (db.rooms[room.id]) {
 saveDB();
      
     completeTask(user.id, "send_gift");
+
+  recordUserActivity(user.id,{type:"gift",action:"gift_sent",details:"Sent "+String(gift.name||"gift")+" to "+String(receiver?.name||"Everyone"),roomId:room.id,roomName:room.name||"Huka Room",giftName:gift.name,amount:totalCost});
 
   const event = {
   senderName: user.name,
