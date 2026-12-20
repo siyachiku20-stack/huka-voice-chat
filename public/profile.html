@@ -2479,9 +2479,10 @@ function renderProfile() {
 
     const name = profile.name || getUserName();
     const avatar = profile.avatar || profile.dp || "";
-    const userId = profile.userId || profile.id || getUserId();
+    const internalUserId = profile.id || profile.userId || getUserId();
+    const displayUserId = profile.displayId || (String(internalUserId) === "100001" ? "100" : internalUserId);
     const ownerButton = $("ownerPanelButton");
-    if (ownerButton) ownerButton.style.display = String(userId) === "100001" ? "flex" : "none";
+    if (ownerButton) ownerButton.style.display = String(internalUserId) === "100001" ? "flex" : "none";
     const bio = profile.bio || "";
     const country = profile.country || "India";
     const gender = profile.gender || "Not selected";
@@ -2518,7 +2519,7 @@ function renderProfile() {
   if ($("profileId")) {
       const idElement = $("profileId");
 
-      idElement.textContent = userId;
+      idElement.textContent = displayUserId;
 
       idElement.classList.remove(
           "svip-id-1",
