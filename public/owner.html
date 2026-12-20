@@ -330,7 +330,7 @@ async function runOwnerUserAction(profileId, action){
   endpoint='/api/owner/users/moderation'; payload={profileId,action,reason};
  }else if(action==='wallet'){
   const mode=prompt('Type ADD or DEDUCT for Coins:','ADD'); if(mode===null)return;
-  const amount=Number(prompt('Coin amount (1 to 1,000,000):','1000')); if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){alert('Enter a valid coin amount.');return;}
+  const amount=Number(prompt('Coin amount (no fixed 10-lakh cap; maximum safe whole-number amount: '+Number.MAX_SAFE_INTEGER.toLocaleString('en-IN')+'):','1000')); if(!Number.isSafeInteger(amount)||amount<1){alert('Enter a positive whole-number amount within the safe integer limit.');return;}
   const reason=prompt('Reason (minimum 4 characters):'); if(reason===null||reason.trim().length<4)return;
   if(!confirm((mode.trim().toLowerCase()==='deduct'?'Deduct ':'Add ')+amount.toLocaleString('en-IN')+' Coins for Huka ID '+profileId+'?'))return;
   endpoint='/api/owner/users/wallet';payload={profileId,action:mode.trim().toLowerCase()==='deduct'?'deduct':'add',amount,reason};
