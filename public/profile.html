@@ -1480,12 +1480,18 @@ button {
       <div class="family-chat-compose"><input id="familyChatInput" maxlength="300" placeholder="Write a message..."><button class="family-gold-btn" onclick="sendFamilyMessage()">Send</button></div>
     </section>
     <section id="familyAboutPane" class="family-pane" style="display:none">
+      <h3>ℹ️ About Family</h3><p id="familyAboutSummary" class="family-about-note"></p>
       <h3>🛡️ Family Management</h3><p class="family-about-note">Owner और Admin यहाँ Family Members को manage कर सकते हैं।</p>
       <div id="familyManagementInfo"></div>
       <button class="family-danger-btn family-wide-btn" onclick="leaveFamily()">🚪 Leave Family</button>
     </section>
     <div id="familyCreateJoin" class="family-create-join">
-      <h3 id="familyCreateHeading">✨ Create Your Family</h3><label id="familyNameLabel">Family Name</label><input id="familyName" maxlength="30" placeholder="Enter family name">
+      <h3 id="familyCreateHeading">✨ Create Your Family</h3>
+      <label id="familyNameLabel">Family Name</label><input id="familyName" maxlength="30" placeholder="Enter family name">
+      <label for="familyLogo">Family Logo / Emoji</label><input id="familyLogo" maxlength="8" value="👨‍👩‍👧‍👦" placeholder="Choose a family emoji">
+      <label for="familyIntroduction">Family Introduction</label><textarea id="familyIntroduction" maxlength="240" placeholder="Tell members about your Family (max 240 characters)"></textarea>
+      <label for="familyCountry">Family Country</label>
+      <select id="familyCountry"><option value="India">🇮🇳 India</option><option value="Saudi Arabia">🇸🇦 Saudi Arabia</option><option value="Bangladesh">🇧🇩 Bangladesh</option><option value="Pakistan">🇵🇰 Pakistan</option><option value="Nepal">🇳🇵 Nepal</option><option value="UAE">🇦🇪 UAE</option><option value="Other">🌍 Other</option></select>
       <button id="familyCreateButton" class="family-gold-btn family-wide-btn" onclick="createFamily()">👑 Create Family</button>
       <p id="familyCreateLockNote" style="display:none;color:#ffe17a;font-size:12px;text-align:center">🔒 Family create karne ke liye active SVIP 7–11 chahiye.</p>
       <div class="family-divider">OR</div><h3>💚 Join a Family</h3><label>Family Invite Code</label><input id="familyCode" maxlength="12" placeholder="Enter invite code">
@@ -2204,6 +2210,8 @@ socket.on("family:updated", (family) => {
     openFamily().then(() => switchFamilyTab(activeTab));
 
     if ($("familyMemberCount")) $("familyMemberCount").textContent = family.memberCount || 0;
+    if ($("familyDisplayName")) $("familyDisplayName").textContent = (family.logo || "👨‍👩‍👧‍👦") + " " + (family.name || "-");
+    if ($("familyAboutSummary")) $("familyAboutSummary").textContent = (family.introduction || "Welcome to our Huka Family!") + " · " + (family.country || "India");
     if ($("familyDisplayMembers")) $("familyDisplayMembers").textContent = (family.memberCount || 0) + " / 50";
     const progress = $("familyMemberProgress");
     if (progress) progress.style.width = Math.min(100, (Number(family.memberCount || 0) / 50) * 100) + "%";
@@ -3608,7 +3616,12 @@ if (currentFamily) {
             "🎉 You are a member of this family!";
 
         $("familyDisplayName").textContent =
-            currentFamily.name || "-";
+            (currentFamily.logo || "👨‍👩‍👧‍👦") + " " + (currentFamily.name || "-");
+        if ($("familyAboutSummary")) {
+            $("familyAboutSummary").textContent =
+                (currentFamily.introduction || "Welcome to our Huka Family!") +
+                " · " + (currentFamily.country || "India");
+        }
 
         $("familyDisplayId").textContent =
             currentFamily.id || "-";
@@ -3640,6 +3653,9 @@ if (currentFamily) {
 
 async function createFamily() {
     const name = $("familyName")?.value.trim() || "";
+    const logo = $("familyLogo")?.value.trim() || "👨‍👩‍👧‍👦";
+    const introduction = $("familyIntroduction")?.value.trim() || "";
+    const country = $("familyCountry")?.value || "India";
 
     if (name.length < 3) {
         showToast("Family name kam se kam 3 characters ka hona chahiye.");
@@ -3647,7 +3663,10 @@ async function createFamily() {
     }
 
     const result = await emitRequest("create-family", {
-        name: name
+        name: name,
+        logo: logo,
+        introduction: introduction,
+        country: country
     });
 
     if (isSuccess(result)) {
