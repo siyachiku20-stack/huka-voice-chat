@@ -130,6 +130,7 @@ let db = {
   events: {},
   supportTickets: {},
   contentItems: {},
+  appSettings: { maintenanceMode: false, registrationEnabled: true },
   ownerActivity: [],
   securityEvents: {},
   cpRequests: {},
@@ -153,6 +154,7 @@ try {
       events: saved.events || {},
       supportTickets: saved.supportTickets || {},
       contentItems: saved.contentItems || {},
+      appSettings: { maintenanceMode: saved.appSettings?.maintenanceMode === true, registrationEnabled: saved.appSettings?.registrationEnabled !== false },
       ownerActivity: Array.isArray(saved.ownerActivity) ? saved.ownerActivity : [],
       securityEvents: saved.securityEvents || {},
       cpRequests: saved.cpRequests || {},
@@ -173,6 +175,7 @@ const FIRESTORE_MAPS = [
   "events",
   "supportTickets",
   "contentItems",
+  "appSettings",
   "ownerActivity",
   "securityEvents",
   "cpRequests",
@@ -1500,6 +1503,47 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
   res.json({ok:true,total:activity.length,items:activity.slice(0,200)});
 });
 
+app.get("/api/owner/app-settings", requireHukaOwner, (req, res) => {
+  db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,settings:{maintenanceMode:db.appSettings.maintenanceMode===true,registrationEnabled:db.appSettings.registrationEnabled!==false},announcements:Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,50)});
+});
+
+app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
+  db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
+  const maintenanceMode=req.body?.maintenanceMode===true;
+  const registrationEnabled=req.body?.registrationEnabled===true;
+  const changed=[];
+  if(db.appSettings.maintenanceMode!==maintenanceMode)changed.push("maintenance mode "+(maintenanceMode?"enabled":"disabled"));
+  if(db.appSettings.registrationEnabled!==registrationEnabled)changed.push("new registrations "+(registrationEnabled?"enabled":"disabled"));
+  db.appSettings={maintenanceMode,registrationEnabled,updatedAt:Date.now(),updatedBy:"100"};
+  if(changed.length)recordOwnerActivity({type:"app_settings",action:"update_app_settings",profileId:"100",userName:"Huka Owner",details:changed.join("; ")});
+  saveDB();
+  res.json({ok:true,message:changed.length?"App settings saved.":"No settings changed.",settings:db.appSettings});
+});
+
+app.post("/api/owner/app-announcement", requireHukaOwner, (req, res) => {
+  db.contentItems ||= {};
+  const title=String(req.body?.title||"").trim().slice(0,80);
+  const message=String(req.body?.message||"").trim().slice(0,1200);
+  if(title.length<3)return res.status(400).json({ok:false,message:"Announcement title must be at least 3 characters."});
+  if(message.length<5)return res.status(400).json({ok:false,message:"Announcement message must be at least 5 characters."});
+  const id="OWNER_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
+  const item={id,title,message,type:"notice",audience:"all",enabled:true,ownerManaged:true,createdAt:Date.now(),updatedAt:Date.now(),updatedBy:"100",history:[{action:"owner_create",staffId:"100",createdAt:Date.now()}]};
+  db.contentItems[id]=item;
+  recordOwnerActivity({type:"announcement",action:"publish_announcement",profileId:"100",userName:"Huka Owner",details:"Published: "+title});
+  saveDB();
+  res.json({ok:true,message:"Announcement published.",item});
+});
+
+app.post("/api/owner/app-announcement/toggle", requireHukaOwner, (req, res) => {
+  const item=db.contentItems?.[String(req.body?.itemId||"")];
+  if(!item||item.ownerManaged!==true)return res.status(404).json({ok:false,message:"Owner announcement not found."});
+  item.enabled=req.body?.enabled===true;item.updatedAt=Date.now();item.updatedBy="100";
+  item.history||=[];item.history.unshift({action:item.enabled?"owner_enable":"owner_disable",staffId:"100",createdAt:Date.now()});item.history=item.history.slice(0,50);
+  recordOwnerActivity({type:"announcement",action:item.enabled?"enable_announcement":"disable_announcement",profileId:"100",userName:"Huka Owner",details:(item.enabled?"Enabled: ":"Disabled: ")+String(item.title||"Announcement")});
+  saveDB();res.json({ok:true,message:item.enabled?"Announcement enabled.":"Announcement disabled."});
+});
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
   const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100001");
   const allProfiles = Object.values(db.profiles || {});
@@ -4614,6 +4658,13 @@ io.on("connection", socket => {
     if(!profile){
       const legacy=Object.entries(db.profiles||{}).find(([,p])=>String(p.googleUid||"")===googleUid);
       if(legacy){id=String(legacy[0]);profile=legacy[1];}
+    }
+    db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
+    if (db.appSettings.maintenanceMode === true && (!profile || String(profile.id || id) !== "100001")) {
+      return reply(callback,{ok:false,error:"Huka Voice Chat is temporarily under maintenance. Please try again later."});
+    }
+    if (!profile && db.appSettings.registrationEnabled === false) {
+      return reply(callback,{ok:false,error:"New account registration is temporarily disabled."});
     }
     let isNewUser=false;
     if(!profile){
