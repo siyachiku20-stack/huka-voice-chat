@@ -980,6 +980,20 @@ button {
 .huka-level-view-more{display:block;margin:28px auto 0;padding:10px 28px;border:1px solid #9ec5d0;border-radius:24px;background:transparent;color:#f4fbff;font-size:18px;font-weight:700}
 .huka-level-medal-title{margin:82px 0 40px}
 .huka-level-medal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+
+/* LEVEL FRAME REWARDS — metallic crest cards */
+.huka-level-frame-title{margin:70px 0 34px}
+.huka-level-frame-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.huka-level-frame-card{min-height:390px;position:relative;overflow:hidden;border:1px solid #28617a;border-radius:24px;background:linear-gradient(150deg,#112b3d,#071a2a 72%);box-shadow:inset 0 0 22px #65c8e51a,0 6px 16px #0003;text-align:center;color:#e7faff}
+.huka-level-frame-card h3{position:absolute;top:0;left:0;margin:0;padding:7px 17px;border-radius:0 0 20px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:18px;font-weight:500}
+.huka-level-frame-art{height:285px;display:flex;align-items:center;justify-content:center;padding:36px 12px 0}
+.huka-level-frame-art img{width:min(82%,220px);height:230px;object-fit:contain;filter:drop-shadow(0 7px 9px #0009)}
+.huka-level-frame-star{height:24px;color:#ffc928;font-size:24px}
+.huka-level-frame-name{display:block;margin:2px 0 12px;font-size:19px;font-weight:500;color:#d9f4ff}
+.huka-level-frame-status{height:58px;margin:0;border-top:1px solid #6e879433;background:#9eb5c52b;display:grid;place-items:center;color:#cbd8df;font-size:24px}
+.huka-level-frame-card.is-unlocked .huka-level-frame-status{color:#9ff0c1;font-size:14px;font-weight:800}
+@media(max-width:520px){.huka-level-frame-title{margin:48px 0 28px}.huka-level-frame-grid{gap:12px}.huka-level-frame-card{min-height:340px;border-radius:20px}.huka-level-frame-art{height:245px}.huka-level-frame-art img{height:195px}.huka-level-frame-name{font-size:16px}.huka-level-frame-status{height:52px}}
+
 .huka-level-medal-card{min-height:340px;padding:0 0 12px;overflow:hidden;border:1px solid #24516a;border-radius:20px;background:linear-gradient(155deg,#132d42,#071a2a 72%);color:#effaff;text-align:center;position:relative}
 .huka-level-medal-card h3{display:block;width:max-content;max-width:60%;margin:0;padding:8px 18px;border-radius:0 0 18px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:17px;color:#d8f5ff}
 .huka-level-medal-emblem{height:220px;display:flex;align-items:center;justify-content:center;position:relative}
@@ -1408,6 +1422,9 @@ button {
     </section>
     <div class="huka-level-section-title"><span></span><b>Level</b><span></span></div>
     <div class="huka-level-ranges" id="levelPageRanges"></div>
+    <div class="huka-level-section-title huka-level-frame-title"><span></span><b>Frame</b><span></span></div>
+    <div class="huka-level-frame-grid" id="levelPageFrameGrid"></div>
+    <button type="button" class="huka-level-view-more" id="levelPageFramesMore" onclick="toggleLevelFrames()">View More ›</button>
     <div class="huka-level-section-title huka-level-coins-title"><span></span><b>Coins Reward</b><span></span></div>
     <div class="huka-level-coins-grid" id="levelPageCoinsRewards"></div>
     <button type="button" class="huka-level-view-more" id="levelPageCoinsMore" onclick="toggleLevelCoinRewards()">View More ›</button>
@@ -3641,10 +3658,62 @@ async function openLevel() {
         card.append(heading,center,lock);
         ranges.appendChild(card);
     });
+    renderLevelFrames(false);
     renderLevelCoinRewards(false);
     renderLevelMedalPreview();
     renderLevelRewards();
 }
+function toggleLevelFrames() {
+    const button = $("levelPageFramesMore");
+    if (!button) return;
+    renderLevelFrames(button.dataset.expanded !== "true");
+}
+
+function renderLevelFrames(showAll) {
+    const grid = $("levelPageFrameGrid");
+    const button = $("levelPageFramesMore");
+    if (!grid) return;
+    const currentLevel = Math.max(1, Number(profile?.level || 1));
+    const milestones = [1,5,10,20,30,40,50,60,70,80,90,100];
+    const artwork = {
+        1:"/assets/level-frame-1.svg",
+        5:"/assets/level-frame-5.svg",
+        10:"/assets/level-frame-10.svg",
+        20:"/assets/level-frame-20.svg"
+    };
+    const visible = showAll ? milestones : milestones.slice(0,4);
+    grid.innerHTML = "";
+    visible.forEach((milestone,index) => {
+        const unlocked = currentLevel >= milestone;
+        const card = document.createElement("article");
+        card.className = "huka-level-frame-card" + (unlocked ? " is-unlocked" : "");
+        const heading = document.createElement("h3");
+        heading.textContent = "Lv." + milestone;
+        const art = document.createElement("div");
+        art.className = "huka-level-frame-art";
+        const image = document.createElement("img");
+        image.src = artwork[milestone] || artwork[[1,5,10,20][index % 4]];
+        image.alt = "Level " + milestone + " metallic frame";
+        const star = document.createElement("div");
+        star.className = "huka-level-frame-star";
+        star.textContent = "★";
+        const name = document.createElement("strong");
+        name.className = "huka-level-frame-name";
+        name.textContent = "Lv." + milestone + " Frame";
+        const status = document.createElement("div");
+        status.className = "huka-level-frame-status";
+        status.textContent = unlocked ? "✓ UNLOCKED" : "🔒";
+        art.appendChild(image);
+        card.append(heading,art,star,name,status);
+        grid.appendChild(card);
+    });
+    if (button) {
+        button.style.display = milestones.length > 4 ? "block" : "none";
+        button.dataset.expanded = showAll ? "true" : "false";
+        button.textContent = showAll ? "View Less ‹" : "View More ›";
+    }
+}
+
 function toggleLevelCoinRewards() {
     const button = $("levelPageCoinsMore");
     if (!button) return;
