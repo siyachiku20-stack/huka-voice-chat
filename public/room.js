@@ -2556,6 +2556,19 @@ $("moreButton").addEventListener("click", () => {
   $("emojiPanel").classList.add("hidden");
 });
 
+// These entries are visible in More; their full room features are not implemented yet.
+[
+  ["luckyPacketButton", "Lucky Packet"],
+  ["micPkButton", "MIC PK"],
+  ["pkButton", "PK"],
+  ["roomEffectButton", "Effect"]
+].forEach(([id, label]) => {
+  $(id)?.addEventListener("click", () => {
+    $("morePanel").classList.add("hidden");
+    toast(label + " feature abhi setup hona baaki hai.");
+  });
+});
+
 $("roomMusicButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
   showModal("musicModal");
