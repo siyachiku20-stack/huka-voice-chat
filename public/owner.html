@@ -109,6 +109,14 @@
   <input id="coinSellerCommission" class="input" style="margin:0" type="number" min="0" max="50" step="0.5" placeholder="Commission %" value="0" required>
   <button class="btn" type="submit">Assign / Add Stock</button>
  </form><div id="coinSellerAssignMessage" class="error"></div>
+ <h3>Direct Owner Wallet Credit</h3>
+ <p class="muted">Owner kisi bhi existing user ki Huka ID par seedhe Coins add kar sakta hai. Isse Coin Seller stock use nahi hota.</p>
+ <form id="ownerDirectCoinForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+  <input id="ownerDirectCoinId" class="input" style="margin:0" inputmode="numeric" placeholder="User Huka ID" required>
+  <input id="ownerDirectCoinAmount" class="input" style="margin:0" type="number" min="1" max="9007199254740991" step="1" placeholder="Coins to add" required>
+  <input id="ownerDirectCoinNote" class="input" style="margin:0" maxlength="120" placeholder="Reason / note (optional)">
+  <button class="btn" type="submit">Add Coins Directly</button>
+ </form><div id="ownerDirectCoinMessage" class="error"></div>
  <h3>Record Completed Sale</h3>
  <form id="coinSellerSaleForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
   <input id="coinSaleSellerId" class="input" style="margin:0" inputmode="numeric" placeholder="Seller Huka ID" required>
@@ -614,6 +622,22 @@ async function loadCoinSellers(){
  }catch(e){list.innerHTML="";sales.innerHTML="";document.getElementById("coinSellerAssignMessage").textContent=e.message;}
 }
 document.getElementById("coinSellerAssignForm").addEventListener("submit",async e=>{e.preventDefault();const msg=document.getElementById("coinSellerAssignMessage");msg.textContent="Saving…";try{const r=await fetch("/api/owner/coin-sellers/assign",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId:document.getElementById("coinSellerId").value.trim(),stock:Number(document.getElementById("coinSellerStock").value),commissionRate:Number(document.getElementById("coinSellerCommission").value)})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not assign seller");msg.textContent=d.message;document.getElementById("coinSellerAssignForm").reset();document.getElementById("coinSellerStock").value="0";document.getElementById("coinSellerCommission").value="0";await loadCoinSellers();}catch(e){msg.textContent=e.message;}});
+document.getElementById("ownerDirectCoinForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const msg=document.getElementById("ownerDirectCoinMessage");
+ const profileId=document.getElementById("ownerDirectCoinId").value.trim();
+ const amount=Number(document.getElementById("ownerDirectCoinAmount").value);
+ const note=document.getElementById("ownerDirectCoinNote").value.trim();
+ if(!confirm("Add "+amount.toLocaleString("en-IN")+" Coins directly to Huka ID "+profileId+"?"))return;
+ msg.textContent="Crediting wallet…";
+ try{
+  const r=await fetch("/api/owner/wallet/credit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId,amount,note})});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not credit wallet");
+  msg.textContent=d.message+" New balance: "+Number(d.balance).toLocaleString("en-IN")+" Coins.";
+  document.getElementById("ownerDirectCoinForm").reset();
+  await loadDashboard();
+ }catch(err){msg.textContent=err.message;}
+});
 document.getElementById("coinSellerSaleForm").addEventListener("submit",async e=>{e.preventDefault();const msg=document.getElementById("coinSellerSaleMessage");const payload={sellerId:document.getElementById("coinSaleSellerId").value.trim(),buyerId:document.getElementById("coinSaleBuyerId").value.trim(),amount:Number(document.getElementById("coinSaleAmount").value),reference:document.getElementById("coinSaleReference").value.trim()};if(!confirm("Record this verified sale and credit the buyer's Huka wallet?"))return;msg.textContent="Recording…";try{const r=await fetch("/api/owner/coin-sellers/sale",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||"Sale failed");msg.textContent=d.message+" Buyer balance: "+Number(d.buyerBalance).toLocaleString("en-IN")+" Coins.";document.getElementById("coinSellerSaleForm").reset();await loadCoinSellers();await loadDashboard();}catch(e){msg.textContent=e.message;}});
 document.getElementById("refreshCoinSellers").addEventListener("click",loadCoinSellers);
 
