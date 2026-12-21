@@ -1922,7 +1922,7 @@ app.post("/api/owner/rooms/unlock", requireHukaOwner, (req, res) => {
 app.post("/api/owner/rooms/rename", requireHukaOwner, (req, res) => {
   const roomId = String(req.body?.roomId || "").trim();
   const name = String(req.body?.name || "").trim().replace(/\\s+/g, " ").slice(0, 40);
-  if (!/^\\d{1,20}$/.test(roomId) || name.length < 3) return res.status(400).json({ok:false,message:"Enter a valid Room ID and a room name (3–40 characters)."});
+  if (!/^\d{1,20}$/.test(roomId) || name.length < 3) return res.status(400).json({ok:false,message:"Enter a valid Room ID and a room name (3–40 characters)."});
   const live = rooms.get(roomId), saved = db.rooms?.[roomId];
   if (!live && !saved) return res.status(404).json({ok:false,message:"Room not found."});
   const room = live || saved;
