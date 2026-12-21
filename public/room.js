@@ -494,6 +494,13 @@ function updateRoomSettings(settings) {
    SEAT RENDERING WITH PROFILE FRAMES
 ========================================== */
 
+function getLevelVehicleName(level) {
+  return ({25:"Speed Bike",35:"Desert Buggy",45:"Sky Cruiser",55:"Royal Racer",65:"Emerald Rider",75:"Night Runner",85:"Golden Champion",95:"Galaxy Rover"})[Number(level)] || "";
+}
+function getLevelVehicleIcon(level) {
+  return ({25:"🏍️",35:"🏎️",45:"🚗",55:"🏎️",65:"🛵",75:"🚙",85:"🏆",95:"🚀"})[Number(level)] || "🚘";
+}
+
 function renderSeats() {
   const vipContainer = $("vipSeats");
   const normalContainer = $("normalSeats");
@@ -587,6 +594,15 @@ function renderSeats() {
       }
 
             avatar.appendChild(avatarInner);
+      const vehicleName = getLevelVehicleName(member?.equippedLevelVehicle);
+      if (vehicleName) {
+        const vehicleBadge = document.createElement("span");
+        vehicleBadge.textContent = getLevelVehicleIcon(member.equippedLevelVehicle);
+        vehicleBadge.title = "Equipped: " + vehicleName;
+        vehicleBadge.setAttribute("aria-label", "Equipped vehicle: " + vehicleName);
+        vehicleBadge.style.cssText = "position:absolute;right:-8px;bottom:-5px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f9d36b,#a65b18);border:2px solid #fff;color:#211333;font-size:15px;z-index:5;box-shadow:0 2px 6px #0008";
+        avatar.appendChild(vehicleBadge);
+      }
 
       // SVIP PROFILE FRAME
       const svipLevel = Number(member?.svipLevel || 0);
@@ -843,6 +859,15 @@ if (activeSVIP) {
 row.appendChild(avatarFrame);
 row.appendChild(name);
 row.appendChild(userIdText);
+const vehicleName = getLevelVehicleName(member.equippedLevelVehicle);
+if (vehicleName) {
+  const vehicleTag = document.createElement("span");
+  vehicleTag.className = "member-level-vehicle";
+  vehicleTag.textContent = getLevelVehicleIcon(member.equippedLevelVehicle) + " " + vehicleName;
+  vehicleTag.title = "Equipped level reward vehicle";
+  vehicleTag.style.cssText = "display:inline-flex;align-items:center;align-self:flex-start;margin:3px 0 0 8px;padding:3px 8px;border-radius:12px;background:linear-gradient(135deg,#f6d36c,#a95a20);color:#24142e;font-size:11px;font-weight:800";
+  row.appendChild(vehicleTag);
+}
 
 if (activeSVIP) {
   const badge = document.createElement("span");
