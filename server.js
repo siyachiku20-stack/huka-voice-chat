@@ -2169,6 +2169,37 @@ app.get("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   res.json({ok:true,settings:{maintenanceMode:db.appSettings.maintenanceMode===true,registrationEnabled:db.appSettings.registrationEnabled!==false,googleLoginEnabled:db.appSettings.googleLoginEnabled!==false,minAppVersion:String(db.appSettings.minAppVersion||""),features:getOwnerFeatureFlags()},announcements:Object.values(db.contentItems||{}).filter(item=>item.ownerManaged===true).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,50)});
 });
 
+app.get("/api/owner/privacy-settings", requireHukaOwner, (req,res) => {
+  const saved=db.appSettings?.ownerPrivacy||{};
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,settings:{
+    hideOwnerRoomFromPublic:saved.hideOwnerRoomFromPublic===true,
+    hideOwnerOnlineStatus:saved.hideOwnerOnlineStatus===true,
+    hideOwnerProfileId:saved.hideOwnerProfileId===true,
+    anonymousProfileVisits:saved.anonymousProfileVisits===true,
+    allowOwnerRoomModeration:saved.allowOwnerRoomModeration!==false,
+    allowOwnerSeatModeration:saved.allowOwnerSeatModeration!==false
+  }});
+});
+
+app.post("/api/owner/privacy-settings", requireHukaOwner, (req,res) => {
+  const body=req.body||{};
+  const next={
+    hideOwnerRoomFromPublic:body.hideOwnerRoomFromPublic===true,
+    hideOwnerOnlineStatus:body.hideOwnerOnlineStatus===true,
+    hideOwnerProfileId:body.hideOwnerProfileId===true,
+    anonymousProfileVisits:body.anonymousProfileVisits===true,
+    allowOwnerRoomModeration:body.allowOwnerRoomModeration!==false,
+    allowOwnerSeatModeration:body.allowOwnerSeatModeration!==false
+  };
+  db.appSettings||={};
+  db.appSettings.ownerPrivacy=next;
+  db.appSettings.ownerPrivacyUpdatedAt=Date.now();
+  recordOwnerActivity({type:"privacy_settings",action:"update_owner_privacy_settings",profileId:"100",userName:"Huka Owner",details:Object.entries(next).map(([k,v])=>k+"="+v).join("; ")});
+  saveDB();
+  res.json({ok:true,message:"Owner privacy preferences saved. Public profile, room-list and online-status enforcement requires the client integration.",settings:next});
+});
+
 app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
   const maintenanceMode=req.body?.maintenanceMode===true;
