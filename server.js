@@ -4197,6 +4197,12 @@ db.googleAccounts ||= {};
 
 const online = new Map();
 const rooms = new Map();
+function getPublicOnlineCount(){
+  const count=online.size;
+  if(db.appSettings?.ownerPrivacy?.hideOwnerOnlineStatus!==true)return count;
+  const ownerSockets=[...online.values()].filter(user=>String(user.id)==="100001").length;
+  return Math.max(0,count-ownerSockets);
+}
 
 // Restore saved rooms from database
 for (const [id, savedRoom] of Object.entries(db.rooms || {})) {
@@ -6011,7 +6017,7 @@ io.on("connection", socket => {
     const user={id,displayId:profile.displayId||id,name:profile.name,avatar:profile.avatar||"/assets/huka-default-dp.svg",coins:Number(profile.coins)||0,diamonds:Number(profile.diamonds)||0,level:Number(profile.level)||1,frame:profile.frame||"frame_free"};
     recordUserActivity(id,{type:"login",action:"google_login",details:"Google account login successful"});
     profile.frame||="frame_free";online.set(socket.id,user);recordSecurityEvent({type:"login",source:"google",action:"google_login_success",profileId:String(profile.displayId||id),userName:String(profile.name||"Huka User"),details:"Google account login successful"});saveDB();
-    reply(callback,{ok:true,isNewUser,welcomeReward:isNewUser?WELCOME_REWARD_COINS:0,user});io.emit("online-count",online.size);
+    reply(callback,{ok:true,isNewUser,welcomeReward:isNewUser?WELCOME_REWARD_COINS:0,user});io.emit("online-count",getPublicOnlineCount());
   });
 
 // Direct client-side Google linking is disabled. Use Owner-verified account linking.
@@ -10778,7 +10784,7 @@ socket.on("get-cp-ranking", (data, callback) => {
     leaveRoom(socket);
     online.delete(socket.id);
 
-    io.emit("online-count", online.size);
+    io.emit("online-count", getPublicOnlineCount());
   });
 
 });
