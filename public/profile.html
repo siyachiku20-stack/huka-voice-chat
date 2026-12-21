@@ -983,6 +983,24 @@ button {
 
 /* LEVEL FRAME REWARDS — metallic crest cards */
 .huka-level-frame-title{margin:70px 0 34px}
+
+/* THEME AND VEHICLE LEVEL REWARDS */
+.huka-level-theme-title,.huka-level-vehicle-title{margin:76px 0 36px}
+.huka-level-theme-grid,.huka-level-vehicle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.huka-level-theme-card{height:520px;position:relative;overflow:hidden;border:1px solid #28617a;border-radius:24px;background:linear-gradient(180deg,var(--theme-a),var(--theme-b));box-shadow:inset 0 0 28px #ffffff18,0 7px 18px #0004;text-align:center;color:#fff}
+.huka-level-theme-card:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 20%,#ffffff55,transparent 40%),radial-gradient(circle at 20% 30%,#ffffff88 0 1px,transparent 2px),radial-gradient(circle at 80% 45%,#ffffff88 0 1px,transparent 2px),radial-gradient(circle at 55% 65%,#ffffff77 0 1px,transparent 2px),linear-gradient(180deg,transparent 55%,#03111ddd);background-size:auto,38px 42px,53px 57px,47px 49px,auto}
+.huka-level-theme-card h3,.huka-level-vehicle-card h3{position:absolute;top:0;left:0;z-index:1;margin:0;padding:7px 17px;border-radius:0 0 20px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:18px;font-weight:500}
+.huka-level-theme-badge{position:absolute;top:26%;left:50%;transform:translateX(-50%);z-index:1;white-space:nowrap;padding:8px 24px;border:5px ridge #d9eaff;border-radius:28px;background:linear-gradient(135deg,var(--theme-b),#071a35);color:#ffd33f;font-size:clamp(23px,4vw,42px);font-weight:900;text-shadow:0 3px 2px #593600;box-shadow:0 5px 18px #0007}
+.huka-level-theme-stars{position:absolute;bottom:105px;left:0;right:0;color:#ffca28;font-size:26px}
+.huka-level-theme-name{position:absolute;bottom:65px;left:0;right:0;z-index:1;font-size:clamp(17px,2.5vw,24px);font-weight:800;text-shadow:0 2px 4px #000}
+.huka-level-theme-status,.huka-level-vehicle-status{position:absolute;bottom:0;left:0;right:0;height:58px;display:grid;place-items:center;background:#a7bbc733;border-top:1px solid #d9efff22;color:#d6e0e6;font-size:25px}
+.huka-level-theme-card.is-unlocked .huka-level-theme-status,.huka-level-vehicle-card.is-unlocked .huka-level-vehicle-status{color:#a4f3c4;font-size:14px;font-weight:800}
+.huka-level-vehicle-card{height:360px;position:relative;overflow:hidden;border:1px solid #28617a;border-radius:23px;background:radial-gradient(ellipse at 50% 45%,#24506b,#071a2a 75%);box-shadow:inset 0 0 24px #63b9d522,0 7px 18px #0004;text-align:center;color:#fff}
+.huka-level-vehicle-art{height:275px;display:flex;align-items:center;justify-content:center;padding:32px 12px 0}
+.huka-level-vehicle-art svg{width:90%;height:230px;overflow:visible;filter:drop-shadow(0 8px 8px #0008)}
+.huka-level-vehicle-status{height:54px}
+@media(max-width:520px){.huka-level-theme-title,.huka-level-vehicle-title{margin:48px 0 28px}.huka-level-theme-grid,.huka-level-vehicle-grid{gap:12px}.huka-level-theme-card{height:390px;border-radius:20px}.huka-level-theme-badge{top:28%;font-size:26px;padding:6px 15px}.huka-level-theme-stars{bottom:85px}.huka-level-theme-name{bottom:53px;font-size:16px}.huka-level-theme-status{height:48px}.huka-level-vehicle-card{height:300px}.huka-level-vehicle-art{height:235px}.huka-level-vehicle-art svg{height:190px}.huka-level-vehicle-status{height:48px}}
+
 .huka-level-frame-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .huka-level-frame-card{min-height:390px;position:relative;overflow:hidden;border:1px solid #28617a;border-radius:24px;background:linear-gradient(150deg,#112b3d,#071a2a 72%);box-shadow:inset 0 0 22px #65c8e51a,0 6px 16px #0003;text-align:center;color:#e7faff}
 .huka-level-frame-card h3{position:absolute;top:0;left:0;margin:0;padding:7px 17px;border-radius:0 0 20px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:18px;font-weight:500}
@@ -1425,6 +1443,12 @@ button {
     <div class="huka-level-section-title huka-level-frame-title"><span></span><b>Frame</b><span></span></div>
     <div class="huka-level-frame-grid" id="levelPageFrameGrid"></div>
     <button type="button" class="huka-level-view-more" id="levelPageFramesMore" onclick="toggleLevelFrames()">View More ›</button>
+    <div class="huka-level-section-title huka-level-theme-title"><span></span><b>Theme</b><span></span></div>
+    <div class="huka-level-theme-grid" id="levelPageThemeGrid"></div>
+    <button type="button" class="huka-level-view-more" id="levelPageThemesMore" onclick="toggleLevelThemes()">View More ›</button>
+    <div class="huka-level-section-title huka-level-vehicle-title"><span></span><b>Vehicle</b><span></span></div>
+    <div class="huka-level-vehicle-grid" id="levelPageVehicleGrid"></div>
+    <button type="button" class="huka-level-view-more" id="levelPageVehiclesMore" onclick="toggleLevelVehicles()">View More ›</button>
     <div class="huka-level-section-title huka-level-coins-title"><span></span><b>Coins Reward</b><span></span></div>
     <div class="huka-level-coins-grid" id="levelPageCoinsRewards"></div>
     <button type="button" class="huka-level-view-more" id="levelPageCoinsMore" onclick="toggleLevelCoinRewards()">View More ›</button>
@@ -3659,6 +3683,8 @@ async function openLevel() {
         ranges.appendChild(card);
     });
     renderLevelFrames(false);
+    renderLevelThemes(false);
+    renderLevelVehicles(false);
     renderLevelCoinRewards(false);
     renderLevelMedalPreview();
     renderLevelRewards();
@@ -3712,6 +3738,74 @@ function renderLevelFrames(showAll) {
         button.dataset.expanded = showAll ? "true" : "false";
         button.textContent = showAll ? "View Less ‹" : "View More ›";
     }
+}
+
+function toggleLevelThemes() {
+    const button = $("levelPageThemesMore");
+    if (!button) return;
+    renderLevelThemes(button.dataset.expanded !== "true");
+}
+function renderLevelThemes(showAll) {
+    const grid = $("levelPageThemeGrid"), button = $("levelPageThemesMore");
+    if (!grid) return;
+    const level = Math.max(1, Number(profile?.level || 1));
+    const items = [
+        {level:5,name:"Aurora Theme",a:"#087d79",b:"#003b43"},
+        {level:15,name:"Starlight Theme",a:"#314b9e",b:"#071c55"},
+        {level:25,name:"Cosmic Theme",a:"#245cb1",b:"#071b4c"},
+        {level:35,name:"Mystic Garden",a:"#087d91",b:"#073c4a"},
+        {level:45,name:"Golden Sky",a:"#98712b",b:"#302044"},
+        {level:55,name:"Purple Galaxy",a:"#713d9b",b:"#1d1748"},
+        {level:65,name:"Ocean Dream",a:"#087c9d",b:"#06334e"},
+        {level:75,name:"Royal Night",a:"#674aa5",b:"#17163f"},
+        {level:85,name:"Emerald World",a:"#14795d",b:"#092e38"},
+        {level:95,name:"Celestial Theme",a:"#4c70b7",b:"#101c4b"}
+    ];
+    grid.innerHTML = "";
+    (showAll ? items : items.slice(0,4)).forEach(item => {
+        const unlocked = level >= item.level, card = document.createElement("article");
+        card.className = "huka-level-theme-card" + (unlocked ? " is-unlocked" : "");
+        card.style.setProperty("--theme-a",item.a); card.style.setProperty("--theme-b",item.b);
+        const heading=document.createElement("h3"); heading.textContent="Lv."+item.level;
+        const badge=document.createElement("div"); badge.className="huka-level-theme-badge"; badge.textContent="Lv."+item.level;
+        const stars=document.createElement("div"); stars.className="huka-level-theme-stars"; stars.textContent="★".repeat(item.level>=25?2:1);
+        const name=document.createElement("strong"); name.className="huka-level-theme-name"; name.textContent="Lv."+item.level+" Theme";
+        const status=document.createElement("div"); status.className="huka-level-theme-status"; status.textContent=unlocked?"✓ UNLOCKED":"🔒";
+        card.append(heading,badge,stars,name,status); grid.appendChild(card);
+    });
+    if(button){button.style.display=items.length>4?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
+}
+function toggleLevelVehicles() {
+    const button = $("levelPageVehiclesMore");
+    if (!button) return;
+    renderLevelVehicles(button.dataset.expanded !== "true");
+}
+function renderLevelVehicles(showAll) {
+    const grid=$("levelPageVehicleGrid"),button=$("levelPageVehiclesMore");
+    if(!grid)return;
+    const level=Math.max(1,Number(profile?.level||1));
+    const items=[
+      {level:25,name:"Speed Bike",kind:"bike",a:"#f7b24a",b:"#743516"},
+      {level:35,name:"Desert Buggy",kind:"buggy",a:"#f5a33a",b:"#713a18"},
+      {level:45,name:"Sky Cruiser",kind:"bike",a:"#8bdcff",b:"#164a83"},
+      {level:55,name:"Royal Racer",kind:"buggy",a:"#d9c3ff",b:"#4a287d"},
+      {level:65,name:"Emerald Rider",kind:"bike",a:"#76e2ae",b:"#14583d"},
+      {level:75,name:"Night Runner",kind:"buggy",a:"#ff8c9b",b:"#79283e"},
+      {level:85,name:"Golden Champion",kind:"bike",a:"#ffdf78",b:"#85520c"},
+      {level:95,name:"Galaxy Rover",kind:"buggy",a:"#9acbff",b:"#263d83"}
+    ];
+    const art=(item)=>item.kind==="bike"
+      ? `<svg viewBox="0 0 300 190" role="img" aria-label="${item.name}"><defs><linearGradient id="bikePaint" x2="0" y2="1"><stop stop-color="${item.a}"/><stop offset="1" stop-color="${item.b}"/></linearGradient></defs><circle cx="75" cy="145" r="34" fill="#10151b" stroke="#b7c7d0" stroke-width="7"/><circle cx="235" cy="145" r="34" fill="#10151b" stroke="#b7c7d0" stroke-width="7"/><path d="M75 145 L112 91 L165 91 L235 145 L175 145 L135 115 L105 145Z" fill="none" stroke="url(#bikePaint)" stroke-width="13" stroke-linejoin="round"/><path d="M112 91 L135 65 L184 68 L205 92 L165 105 L135 115Z" fill="url(#bikePaint)" stroke="#f5e5c4" stroke-width="4"/><path d="M135 65 L153 43 L186 47 L199 68" fill="none" stroke="#e8f3fa" stroke-width="8"/><path d="M202 91 L228 79 L245 82" stroke="#e8f3fa" stroke-width="6" fill="none"/><path d="M130 115 L105 145 M165 105 L175 145" stroke="#d5e4ec" stroke-width="6"/><path d="M119 75 L89 68 L82 82" stroke="#fff2c2" stroke-width="5" fill="none"/></svg>`
+      : `<svg viewBox="0 0 300 190" role="img" aria-label="${item.name}"><defs><linearGradient id="buggyPaint" x2="0" y2="1"><stop stop-color="${item.a}"/><stop offset="1" stop-color="${item.b}"/></linearGradient></defs><circle cx="75" cy="145" r="32" fill="#10151b" stroke="#b7c7d0" stroke-width="8"/><circle cx="235" cy="145" r="32" fill="#10151b" stroke="#b7c7d0" stroke-width="8"/><path d="M42 137 L55 92 L102 82 L130 49 L205 49 L239 87 L260 112 L258 143 L45 143Z" fill="url(#buggyPaint)" stroke="#f7e5c2" stroke-width="5"/><path d="M112 83 L137 57 L194 57 L218 87Z" fill="#17344a" stroke="#dbe9f3" stroke-width="5"/><path d="M130 50 L118 28 L205 28 L205 50 M118 28 L102 82 M205 28 L239 87" stroke="#dbe9f3" stroke-width="6" fill="none"/><path d="M56 111 L92 111 M219 111 L250 111" stroke="#fff0b3" stroke-width="7"/><path d="M145 91 L145 137 M180 91 L180 137" stroke="#75431c" stroke-width="5"/></svg>`;
+    grid.innerHTML="";
+    (showAll?items:items.slice(0,4)).forEach(item=>{
+      const unlocked=level>=item.level,card=document.createElement("article");card.className="huka-level-vehicle-card"+(unlocked?" is-unlocked":"");
+      const heading=document.createElement("h3");heading.textContent="Lv."+item.level;
+      const artBox=document.createElement("div");artBox.className="huka-level-vehicle-art";artBox.innerHTML=art(item);
+      const status=document.createElement("div");status.className="huka-level-vehicle-status";status.textContent=unlocked?"✓ UNLOCKED":"🔒";
+      card.append(heading,artBox,status);grid.appendChild(card);
+    });
+    if(button){button.style.display=items.length>4?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
 }
 
 function toggleLevelCoinRewards() {
