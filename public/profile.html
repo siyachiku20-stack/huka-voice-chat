@@ -1009,6 +1009,7 @@ button {
 .huka-level-customid-label{display:block;margin:0 0 12px;font-size:20px;color:#d8e3eb}
 .huka-level-customid-days{display:block;margin:0 0 12px;font-size:20px;color:#d8e3eb}
 .huka-level-customid-status{position:absolute;bottom:0;left:0;right:0;height:56px;display:grid;place-items:center;background:#a7bbc733;border-top:1px solid #d9efff22;color:#d6e0e6;font-size:25px}
+.huka-level-customid-choose{border:1px solid #9bd8e9;border-radius:22px;background:linear-gradient(135deg,#17647b,#123b59);color:#fff;padding:9px 18px;font-size:14px;font-weight:800}
 .huka-level-customid-card.is-unlocked .huka-level-customid-status{color:#a4f3c4;font-size:13px;font-weight:800}
 @media(max-width:520px){.huka-level-customid-title{margin:48px 0 28px}.huka-level-customid-grid{gap:10px}.huka-level-customid-card{height:280px;border-radius:17px}.huka-level-customid-card h3{font-size:14px;padding:6px 10px}.huka-level-customid-emblem{height:155px}.huka-level-customid-shield{width:112px;height:105px}.huka-level-customid-number{font-size:60px}.huka-level-customid-crown{top:20px;font-size:24px}.huka-level-customid-label,.huka-level-customid-days{font-size:15px;margin-bottom:10px}.huka-level-customid-status{height:46px;font-size:21px}}
 
@@ -3829,6 +3830,19 @@ function renderLevelVehicles(showAll) {
     if(button){button.style.display=items.length>4?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
 }
 
+async function chooseLevelCustomId(level, days) {
+    const entered = prompt("Apna 7-digit Custom ID chuno (1 se 9 se start):");
+    if (entered === null) return;
+    const customId = String(entered).trim();
+    if (!/^[1-9]\d{6}$/.test(customId)) { alert("Custom ID exactly 7 digits ka hona chahiye aur 0 se start nahi ho sakta."); return; }
+    const result = await emitRequest("claim-custom-id", {level:Number(level),customId});
+    if (!result || result.ok !== true) { alert(result?.message || "Custom ID claim nahi ho saka."); return; }
+    profile.customId=result.customId;profile.displayId=result.displayId;
+    profile.claimedCustomIdRewards=[...(profile.claimedCustomIdRewards||[]),Number(level)];
+    renderProfile();renderLevelCustomIds(document.getElementById("levelPageCustomIdsMore")?.dataset.expanded==="true");
+    alert("Tumhara Custom ID "+customId+" "+days+" din ke liye active ho gaya.");
+}
+
 function toggleLevelCustomIds() {
     const button = $("levelPageCustomIdsMore");
     if (!button) return;
@@ -3857,7 +3871,16 @@ function renderLevelCustomIds(showAll) {
       shield.append(crown,number);emblem.appendChild(shield);
       const digits=document.createElement("strong");digits.className="huka-level-customid-label";digits.textContent="7 Digits";
       const days=document.createElement("span");days.className="huka-level-customid-days";days.textContent="x"+item.days+" Days";
-      const status=document.createElement("div");status.className="huka-level-customid-status";status.textContent=unlocked?"✓ UNLOCKED":"🔒";
+      const status=document.createElement("div");status.className="huka-level-customid-status";
+      const claimed=(profile?.claimedCustomIdRewards||[]).map(Number).includes(item.level);
+      const active=profile?.customId && Number(profile.customId.level)===item.level && Number(profile.customId.expiresAt)>Date.now();
+      if (!unlocked) status.textContent="🔒 LOCKED";
+      else if (active) status.textContent="ACTIVE · "+new Date(profile.customId.expiresAt).toLocaleDateString();
+      else if (claimed) status.textContent="✓ CLAIMED";
+      else {
+        const choose=document.createElement("button");choose.type="button";choose.className="huka-level-customid-choose";
+        choose.textContent="Choose ID";choose.addEventListener("click",()=>chooseLevelCustomId(item.level,item.days));status.appendChild(choose);
+      }
       card.append(heading,emblem,digits,days,status);grid.appendChild(card);
     });
     if(button){button.style.display=rewards.length>3?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
