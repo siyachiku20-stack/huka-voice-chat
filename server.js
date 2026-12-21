@@ -5116,7 +5116,11 @@ function getMembers(room) {
     return {
       id: user.id,
       userId: user.id,
-      displayId: String(user.id) === "100001" ? "100" : String(user.id),
+      displayId: profile.customId && Number(profile.customId.expiresAt || 0) > Date.now()
+        ? String(profile.customId.value || "")
+        : (String(user.id) === "100001" ? "100" : String(user.id)),
+      equippedLevelTheme: Number(profile.equippedLevelTheme) || 0,
+      equippedLevelVehicle: Number(profile.equippedLevelVehicle) || 0,
       name: user.name,
       avatar: profile.avatar || user.avatar || "",
       level: user.level || 1,
@@ -5945,6 +5949,8 @@ result.followers = String(user.id) === targetProfileId
     saveDB();
     reply(callback,{ok:true,kind,level:rewardLevel,equippedLevelTheme:Number(target.equippedLevelTheme)||0,equippedLevelVehicle:Number(target.equippedLevelVehicle)||0});
     io.emit("profile-level-reward-update",{profileId:String(user.id),kind,level:rewardLevel});
+    const activeRoom = getRoom(socket);
+    if (activeRoom && isMember(activeRoom, socket)) updateRoom(activeRoom);
   });
 
   socket.on("claim-custom-id", (data, callback) => {
