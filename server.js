@@ -663,6 +663,7 @@ function staffAssignableRoles(role) {
 }
 app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
  const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),role=String(req.body?.role||"").trim();
+ if(!["super_admin","admin"].includes(actor.role))return res.status(403).json({ok:false,message:"Only Super Admin and Admin can create or assign staff."});
  if(!staffAssignableRoles(actor.role).some(item=>item.id===role))return res.status(403).json({ok:false,message:"Your role cannot assign this staff level."});
  if(!/^\d{4,20}$/.test(profileId))return res.status(400).json({ok:false,message:"Valid numeric Huka ID required."});
  const profile=db.profiles?.[profileId];if(!profile||String(profile.id)!==profileId)return res.status(404).json({ok:false,message:"User ID not found."});
@@ -676,6 +677,7 @@ app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
 });
 app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
  const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),current=db.staffRoles?.[profileId];
+ if(!["super_admin","admin"].includes(actor.role))return res.status(403).json({ok:false,message:"Only Super Admin and Admin can remove staff assignments."});
  if(!current)return res.status(404).json({ok:false,message:"Staff assignment not found."});
  if(!current.assignedByRole||current.assignedByRole==="owner")return res.status(403).json({ok:false,message:"Only the Owner can remove this staff assignment."});
  const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
