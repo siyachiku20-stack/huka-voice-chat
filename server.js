@@ -551,6 +551,32 @@ const HUKA_STAFF_ROLES = [
   { id: "coin_seller", name: "Coin Seller", description: "Owner-appointed Coin Seller; coin sales are managed through Owner controls" }
 ];
 
+// Owner-only Google account replacement. Owner confirms the old link and Firebase verifies the new email.
+app.post("/api/owner/accounts/change-google", requireHukaOwner, async (req, res) => {
+  try {
+    if (!firebaseReady) return res.status(503).json({ok:false,message:"Google service unavailable."});
+    const profileId=String(req.body?.profileId||"").trim(),oldEmail=String(req.body?.oldEmail||"").trim().toLowerCase(),newEmail=String(req.body?.newEmail||"").trim().toLowerCase();
+    if (!/^\d{4,20}$/.test(profileId)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(oldEmail)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)||oldEmail===newEmail) return res.status(400).json({ok:false,message:"Enter Huka ID, current linked email and a different new email."});
+    const profile=db.profiles?.[profileId];
+    if(!profile||String(profile.id)!==profileId)return res.status(404).json({ok:false,message:"Huka ID not found."});
+    if(!profile.googleUid||String(profile.googleEmail||"").toLowerCase()!==oldEmail)return res.status(409).json({ok:false,message:"Current email does not match the account linked to this Huka ID."});
+    const account=await admin.auth().getUserByEmail(newEmail);
+    if(!account.emailVerified)return res.status(400).json({ok:false,message:"The new Google email must be verified first."});
+    const uid=String(account.uid);
+    const linked=Object.entries(db.profiles||{}).find(([id,p])=>id!==profileId&&String(p?.googleUid||"")===uid);
+    if(linked||(db.googleAccounts?.[uid]&&String(db.googleAccounts[uid])!==profileId))return res.status(409).json({ok:false,message:"This Google account is already linked to another Huka ID."});
+    const oldUid=String(profile.googleUid);db.googleAccounts||={};
+    if(db.googleAccounts[oldUid]&&String(db.googleAccounts[oldUid])===profileId)delete db.googleAccounts[oldUid];
+    profile.googleUid=uid;profile.googleEmail=String(account.email||newEmail).toLowerCase();db.googleAccounts[uid]=profileId;
+    let revoked=0;for(const [token,session] of hukaStaffSessions.entries())if(String(session.profileId)===profileId){hukaStaffSessions.delete(token);revoked++;}
+    recordSecurityEvent({type:"security_alert",source:"owner",action:"google_account_changed",profileId:String(profile.displayId||profileId),userName:String(profile.name||"Huka User"),details:"Owner replaced the linked Google account after confirming the current email and verified new email; staff sessions revoked: "+revoked});
+    saveDB();res.set("Cache-Control","no-store");return res.json({ok:true,profileId,email:profile.googleEmail,revokedStaffSessions:revoked,message:"Google account changed. Active Staff Panel sessions were logged out."});
+  }catch(error){
+    if(error.code==="auth/user-not-found")return res.status(404).json({ok:false,message:"New Google account not found. Ask the user to sign in once, then retry."});
+    console.error("Owner Google account change error:",error.message);return res.status(500).json({ok:false,message:"Could not change the linked Google account."});
+  }
+});
+
 app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
   const accounts = Object.entries(db.profiles || {})
     .filter(([, profile]) => profile && profile.googleUid && profile.googleEmail)
