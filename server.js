@@ -1548,7 +1548,9 @@ app.get("/api/staff/rooms", requireHukaStaff, (req, res, next) =>
       status: live?.members?.size ? "online" : "offline",
       members: live?.members?.size || 0,
       locked: room?.staffModeration?.locked === true,
-      lockReason: room?.staffModeration?.locked === true ? String(room.staffModeration.reason || "") : ""
+      lockReason: room?.staffModeration?.locked === true ? String(room.staffModeration.reason || "") : "",
+      seatCount: Number(room?.seats?.length || saved?.seats?.length || 9),
+      seatLocks: Array.isArray(room?.seatLocks) ? room.seatLocks : Array.isArray(saved?.seatLocks) ? saved.seatLocks : []
     };
   });
   res.set("Cache-Control", "no-store");
