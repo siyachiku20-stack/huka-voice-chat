@@ -6333,6 +6333,9 @@ socket.on("get-bag", (data, callback) => {
   profile.equippedCosmetics ||= {};
   cleanExpiredRocketRewards(profile);
 
+  const now=Date.now();
+  const granted=(profile.ownerGrantedRewards||[]).filter(x=>!Number(x.expiresAt)||Number(x.expiresAt)>now);
+
   const ownedItems = [
     ...profile.ownedFrames,
     ...profile.bagItems,
