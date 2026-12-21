@@ -934,6 +934,45 @@ button {
     line-height: 1.7;
 }
   
+
+/* HUKA LEVEL PAGE — FULL SCREEN RANK DESIGN */
+.huka-level-page{display:none;position:fixed;inset:0;z-index:10080;overflow-y:auto;overflow-x:hidden;background:#031626;color:#f4fbff;font-family:Arial,sans-serif}
+.huka-level-page.is-open{display:block}
+.huka-level-header{height:76px;position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#06243b,#06243beF)}
+.huka-level-header h1{margin:0;font-size:29px;font-weight:800;color:#fff}
+.huka-level-back{position:absolute;left:16px;top:13px;width:48px;height:48px;border:0;background:transparent;color:white;font-size:48px;line-height:38px}
+.huka-level-content{max-width:920px;margin:0 auto;padding:10px 16px 34px}
+.huka-level-hero{position:relative;min-height:310px;padding:26px 24px 22px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 80% 15%,#4ed5ff66,transparent 38%),linear-gradient(115deg,#1685bd,#16b4d2);box-shadow:inset 0 1px 0 #ffffff66,0 10px 30px #0005}
+.huka-level-user{position:relative;z-index:1;display:flex;align-items:center;gap:14px;max-width:65%}
+.huka-level-avatar{width:70px;height:70px;flex:0 0 70px;display:grid;place-items:center;border-radius:50%;background:#8da9b5;color:#fff;font-size:34px}
+.huka-level-name{font-size:clamp(20px,4vw,30px);color:#fff5a4;font-weight:500;overflow-wrap:anywhere}
+.huka-level-trophy{position:absolute;right:20px;top:6px;width:36%;height:190px;display:flex;align-items:center;justify-content:center;flex-direction:column;filter:drop-shadow(0 8px 8px #67400066)}
+.huka-level-trophy span{font-size:clamp(75px,15vw,135px);line-height:1.1}
+.huka-level-trophy b{min-width:150px;text-align:center;padding:9px 18px;border:3px solid #ffe68a;border-radius:30px;background:linear-gradient(#ffdf68,#d78d17);color:#fff;font-size:26px;text-shadow:0 2px 2px #855000}
+.huka-level-progress-row{position:relative;z-index:1;margin-top:26px;max-width:70%}
+.huka-level-progress-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;color:#fff;font-size:18px}
+.huka-level-progress-label strong{font-size:20px}
+.huka-level-track{height:17px;border:1px solid #c4f4ff;border-radius:20px;background:#075078;overflow:hidden}
+.huka-level-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#00e5f5,#d8fffb);transition:width .35s}
+.huka-level-need{position:relative;z-index:1;margin:24px 0 18px;font-size:clamp(14px,2.5vw,19px);color:#e2f7ff}
+.huka-level-tip{position:relative;z-index:1;display:inline-block;padding:10px 18px;border-radius:28px;background:#075078;color:white;font-size:17px}
+.huka-level-section-title{display:flex;align-items:center;justify-content:center;gap:14px;margin:70px 0 42px;font-size:27px}
+.huka-level-section-title span{width:90px;height:3px;background:linear-gradient(90deg,transparent,#a7c8d4)}
+.huka-level-section-title span:last-child{transform:rotate(180deg)}
+.huka-level-ranges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.huka-level-range{position:relative;min-height:215px;overflow:hidden;border:1px solid #214b68;border-radius:23px;background:linear-gradient(145deg,#102c43,#071a2a 70%);box-shadow:inset 0 0 20px #63b9d51a}
+.huka-level-range-title{display:inline-block;padding:8px 14px;border-radius:0 0 20px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:clamp(13px,2vw,20px);color:#d8f5ff}
+.huka-level-range-center{height:125px;display:flex;align-items:center;justify-content:center;gap:5px}
+.huka-level-range-medal{font-size:42px;filter:drop-shadow(0 3px 3px #0008)}
+.huka-level-range-label{padding:8px 12px;border-radius:22px;background:linear-gradient(90deg,#80512d,#b27b45);border:1px solid #d4ad7e;color:white;font-size:18px}
+.huka-level-range:nth-child(3n+2) .huka-level-range-label{background:linear-gradient(90deg,#17683e,#3b9562)}
+.huka-level-range:nth-child(3n) .huka-level-range-label{background:linear-gradient(90deg,#174c7c,#287ea2)}
+.huka-level-range-lock{height:58px;display:grid;place-items:center;background:#a8bac733;color:#b8c8d1;font-size:31px}
+.huka-level-range.is-current{border:2px solid #e6c65b;box-shadow:0 0 18px #e6c65b44}
+.huka-level-rewards-data{display:none}
+@media(max-width:520px){.huka-level-content{padding:8px 12px 28px}.huka-level-hero{min-height:290px;padding:22px 16px}.huka-level-trophy{right:4px;width:38%;top:14px}.huka-level-trophy b{min-width:105px;font-size:19px;padding:7px}.huka-level-progress-row{max-width:75%;margin-top:30px}.huka-level-progress-label{font-size:14px}.huka-level-need{max-width:80%;line-height:1.4}.huka-level-ranges{gap:12px}.huka-level-range{min-height:170px;border-radius:18px}.huka-level-range-center{height:95px;flex-direction:column;gap:0}.huka-level-range-medal{font-size:30px}.huka-level-range-label{font-size:13px;padding:5px 9px}.huka-level-range-lock{height:48px}.huka-level-section-title{margin:48px 0 28px}}
+@media(max-width:360px){.huka-level-ranges{grid-template-columns:repeat(2,minmax(0,1fr))}.huka-level-user{max-width:68%}.huka-level-avatar{width:55px;height:55px;flex-basis:55px}}
+
 </style>
 </head>
 
@@ -1322,35 +1361,32 @@ button {
 
 <!-- LEVEL MODAL -->
 
-<div class="modal" id="levelModal">
-  <div class="modal-box">
-
-    <h2>🏆 My Level</h2>
-
-    <div class="info-row">
-      <span>Current Level</span>
-      <strong id="levelPageCurrent">1</strong>
-    </div>
-
-    <div class="info-row">
-      <span>Total XP</span>
-      <strong id="levelPageXP">0</strong>
-    </div>
-
-    <h3 style="margin-top:20px;">🎁 Level Rewards</h3>
-
-    <div id="levelPageRewardsList" class="frame-grid">
-      <p>Loading rewards...</p>
-    </div>
-
-    <button class="secondary"
-      style="width:100%;margin-top:15px"
-      onclick="closeModal('levelModal')">
-      Close
-    </button>
-
-  </div>
-</div>
+<section id="levelModal" class="huka-level-page" aria-label="Level">
+  <header class="huka-level-header">
+    <button type="button" class="huka-level-back" onclick="closeModal('levelModal')" aria-label="Back">‹</button>
+    <h1>Level</h1>
+  </header>
+  <main class="huka-level-content">
+    <section class="huka-level-hero">
+      <div class="huka-level-user">
+        <div class="huka-level-avatar" id="levelPageAvatar">H</div>
+        <div class="huka-level-name" id="levelPageName">Huka User</div>
+      </div>
+      <div class="huka-level-trophy" aria-hidden="true"><span>🏆</span><b id="levelPageBadge">Lv.1</b></div>
+      <div class="huka-level-progress-row">
+        <div class="huka-level-progress-wrap">
+          <div class="huka-level-progress-label"><strong id="levelPageCurrent">Lv.1</strong><span id="levelPageXP">0 / 25,000</span></div>
+          <div class="huka-level-track"><span id="levelPageProgressFill"></span></div>
+        </div>
+      </div>
+      <p class="huka-level-need" id="levelPageNeed">Need 25,000 EXP to reach the next level</p>
+      <div class="huka-level-tip">⬆ How to upgrade?</div>
+    </section>
+    <div class="huka-level-section-title"><span></span><b>Level</b><span></span></div>
+    <div class="huka-level-ranges" id="levelPageRanges"></div>
+    <div id="levelPageRewardsList" class="huka-level-rewards-data" aria-label="Level rewards"></div>
+  </main>
+</section>
   
 <!-- BAG MODAL -->
   
@@ -3514,35 +3550,60 @@ function closeMedalDetails(){const el=$("medalDetailOverlay");if(el)el.style.dis
 function renderMedalCards(medals){const box=$("medalList"),empty=$("medalEmptyState");if(!box)return;box.innerHTML="";if(!medals.length){if(empty)empty.style.display="block";return}if(empty)empty.style.display="none";medals.forEach(medal=>{const earned=medal.earned===true,card=document.createElement("button");card.type="button";card.className="medal-card"+(earned?"":" locked");card.addEventListener("click",()=>showMedalDetails(medal));const icon=document.createElement("div");icon.className="medal-card-icon";icon.textContent=earned?(medal.icon||"🏅"):"🔒";const title=document.createElement("strong");title.textContent=medal.name||"Medal";const desc=document.createElement("span");desc.textContent=medal.description||"Achievement";const status=document.createElement("small");status.className="medal-card-status";status.textContent=earned?"✓ Unlocked":"🔒 Locked";card.append(icon,title,desc,status);box.appendChild(card)})}
 
 async function openLevel() {
-    showModal("levelModal");
-
-    const rewardsList = $("levelPageRewardsList");
-
-    if (rewardsList) {
-        rewardsList.textContent = "Loading rewards...";
-    }
-
+    const page = $("levelModal");
+    if (!page) return;
+    page.classList.add("is-open");
+    page.scrollTop = 0;
     await loadProfile();
-
     if (!profile) {
         showToast("Level data load nahi hua.");
         return;
     }
-
-    if ($("levelPageCurrent")) {
-        $("levelPageCurrent").textContent =
-            profile.level || 1;
+    const level = Math.max(1, Math.min(100, Number(profile.level || 1)));
+    const progress = profile.levelProgress || {};
+    const currentXP = Math.max(0, Number(progress.currentXP || 0));
+    const requiredXP = Math.max(0, Number(progress.requiredXP || 0));
+    const totalXP = Math.max(0, Number(progress.totalXP || 0));
+    const name = profile.name || profile.username || "Huka User";
+    $("levelPageName").textContent = name;
+    $("levelPageAvatar").textContent = (name.trim()[0] || "H").toUpperCase();
+    $("levelPageCurrent").textContent = "Lv." + level;
+    $("levelPageBadge").textContent = "Lv." + level;
+    $("levelPageXP").textContent = requiredXP > 0
+        ? currentXP.toLocaleString("en-IN") + " / " + requiredXP.toLocaleString("en-IN")
+        : totalXP.toLocaleString("en-IN") + " EXP";
+    $("levelPageNeed").textContent = requiredXP > 0
+        ? "Need " + Math.max(0, requiredXP - currentXP).toLocaleString("en-IN") + " EXP to reach the next level"
+        : "Maximum Level 100 reached!";
+    $("levelPageProgressFill").style.width = requiredXP > 0
+        ? Math.min(100, currentXP / requiredXP * 100) + "%"
+        : "100%";
+    const ranges = $("levelPageRanges");
+    ranges.innerHTML = "";
+    for (let first = 1; first <= 100; first += 10) {
+        const last = Math.min(100, first + 9);
+        const card = document.createElement("div");
+        card.className = "huka-level-range" + (level >= first && level <= last ? " is-current" : "");
+        const heading = document.createElement("div");
+        heading.className = "huka-level-range-title";
+        heading.textContent = "Lv." + first + " ~ Lv." + last;
+        const center = document.createElement("div");
+        center.className = "huka-level-range-center";
+        const medal = document.createElement("span");
+        medal.className = "huka-level-range-medal";
+        medal.textContent = ["🏅","🟢","🌟","🌙","💠","👑","💎","🏆","✨","🌈"][Math.floor((first-1)/10)];
+        const label = document.createElement("span");
+        label.className = "huka-level-range-label";
+        label.textContent = "Lv." + first;
+        const lock = document.createElement("div");
+        lock.className = "huka-level-range-lock";
+        lock.textContent = level >= first ? "🔓" : "🔒";
+        center.append(medal,label);
+        card.append(heading,center,lock);
+        ranges.appendChild(card);
     }
-
-    if ($("levelPageXP")) {
-        $("levelPageXP").textContent =
-            Number(profile.levelProgress?.totalXP || 0)
-            .toLocaleString("en-IN");
-    }
-
     renderLevelRewards();
 }
-  
 /* =========================================
    HUKA FAMILY CHAT + MANAGEMENT
 ========================================= */
