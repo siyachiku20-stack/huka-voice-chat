@@ -357,7 +357,8 @@ async function persistFirestoreSnapshot(snapshot) {
    Keep numeric IDs increasing and never overwrite an existing profile or room. */
 function allocateSequentialId(mapName, counterName) {
   db[mapName] ||= {};
-  let candidate = Math.max(100001, Number(db[counterName]) || 100001);
+  const minimumId = mapName === "profiles" ? 100002 : 100001;
+  let candidate = Math.max(minimumId, Number(db[counterName]) || minimumId);
 
   for (const key of Object.keys(db[mapName])) {
     if (/^\d+$/.test(String(key))) {
