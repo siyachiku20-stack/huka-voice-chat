@@ -136,6 +136,8 @@ let db = {
   googleAccounts: {},
   rooms: {},
   inbox: {},
+  notifications: {},
+  runtimeErrors: {},
   blockedUsers: {},
   families: {},
   events: {},
@@ -164,6 +166,8 @@ try {
       ownerRewardCatalog: saved.ownerRewardCatalog || {},
       rooms: saved.rooms || {}, 
       inbox: saved.inbox || {},
+      notifications: saved.notifications || {},
+      runtimeErrors: saved.runtimeErrors || {},
       blockedUsers: saved.blockedUsers || {},
       families: saved.families || {},
       events: saved.events || {},
@@ -185,6 +189,8 @@ const FIRESTORE_MAPS = [
   "staffRoles",
   "rooms",
   "inbox",
+  "notifications",
+  "runtimeErrors",
   "blockedUsers",
   "families",
   "events",
@@ -374,6 +380,18 @@ function allocateSequentialId(mapName, counterName) {
   return String(candidate);
 }
 
+function pushHukaNotification(profileId, entry) {
+  const id = "NTF-" + Date.now() + "-" + crypto.randomBytes(4).toString("hex");
+  db.notifications ||= {};
+  db.notifications[String(profileId)] ||= [];
+  const item = { id, at: Date.now(), read: false, title: String(entry.title || "Huka update").slice(0, 90), message: String(entry.message || "").slice(0, 300), type: String(entry.type || "info").slice(0, 30), data: entry.data && typeof entry.data === "object" ? entry.data : {} };
+  db.notifications[String(profileId)].unshift(item);
+  db.notifications[String(profileId)] = db.notifications[String(profileId)].slice(0, 100);
+  for (const [socketId, onlineUser] of online.entries()) if (String(onlineUser.id) === String(profileId)) io.to(socketId).emit("huka-notification", item);
+  saveDB();
+  return item;
+}
+
 function saveDB() {
   try {
     const temp = DB_FILE + ".tmp";
@@ -419,6 +437,14 @@ function ownerKeyMatches(candidate) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function ownerRecoveryKeyMatches(candidate) {
+  const expected = String(process.env.HUKA_OWNER_RECOVERY_KEY || "");
+  const supplied = String(candidate || "");
+  if (!expected || !supplied) return false;
+  const a = Buffer.from(expected), b = Buffer.from(supplied);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function requireHukaOwner(req, res, next) {
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const session = hukaOwnerSessions.get(token);
@@ -453,7 +479,8 @@ app.post("/api/owner/login", (req, res) => {
   if (!process.env.HUKA_OWNER_KEY) {
     return res.status(503).json({ ok: false, message: "Owner key is not configured on the server yet." });
   }
-  if (!ownerKeyMatches(req.body?.key)) {
+  const recoveryLogin = ownerRecoveryKeyMatches(req.body?.key);
+  if (!ownerKeyMatches(req.body?.key) && !recoveryLogin) {
     recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_login",details:"Incorrect Owner login key"}); saveDB();
     return res.status(401).json({ ok: false, message: "Incorrect owner key." });
   }
@@ -461,7 +488,7 @@ app.post("/api/owner/login", (req, res) => {
   hukaOwnerLoginAttempts.delete(ip);
   const token = crypto.randomBytes(32).toString("hex");
   hukaOwnerSessions.set(token, { expiresAt: Date.now() + 4 * 60 * 60 * 1000, createdAt:Date.now() });
-  recordSecurityEvent({type:"login",source:"owner",action:"owner_login_success",profileId:"100",userName:"Huka Owner",details:"Owner Panel login successful"});
+  recordSecurityEvent({type:"login",source:"owner",action:recoveryLogin?"owner_recovery_login":"owner_login_success",profileId:"100",userName:"Huka Owner",details:recoveryLogin?"Owner Panel accessed using configured recovery key":"Owner Panel login successful"});
   saveDB();
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, token, expiresIn: 14400 });
@@ -2363,6 +2390,12 @@ app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
   });
 });
 
+app.get("/api/owner/monitoring", requireHukaOwner, (req, res) => {
+  const items = Object.values(db.runtimeErrors || {}).sort((a,b) => Number(b.at)-Number(a.at)).slice(0,100);
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, total: Object.keys(db.runtimeErrors || {}).length, items });
+});
+
 app.get("/api/owner/health", requireHukaOwner, async (req, res) => {
   const now = Date.now();
   let firestoreConnected = false;
@@ -2384,7 +2417,7 @@ app.get("/api/owner/health", requireHukaOwner, async (req, res) => {
       local: { status: localDatabaseAvailable ? "available" : "not_saved_yet", lastSaveAt: lastLocalDatabaseSave.at || null, lastSaveOk: lastLocalDatabaseSave.ok, lastSaveError: lastLocalDatabaseSave.error },
       firestore: { status: firestoreConnected ? "connected" : (firestore ? "disconnected" : "not_configured"), latencyMs: firestoreLatencyMs, lastSaveAt: lastFirestoreDatabaseSave.at || null, lastSaveOk: lastFirestoreDatabaseSave.ok, lastSaveError: lastFirestoreDatabaseSave.error, connectionError: firestoreError }
     },
-    counts: { totalUsers: Object.keys(db.profiles || {}).filter(id => String(id) !== "100001").length, onlineUsers: online.size }
+    counts: { totalUsers: Object.keys(db.profiles || {}).filter(id => String(id) !== "100001").length, onlineUsers: online.size, runtimeErrors: Object.keys(db.runtimeErrors || {}).length }
   });
 });
 app.get("/api/owner/live-activity", requireHukaOwner, (req, res) => {
@@ -8998,6 +9031,23 @@ if (!micOn && socket.data.bountyMicStartedAt) {
      INBOX
   ======================================= */
 
+  socket.on("get-notifications", callback => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, { ok: false, message: "Register first" });
+    const items = (db.notifications?.[String(user.id)] || []).slice(0, 100);
+    reply(callback, { ok: true, notifications: items, unread: items.filter(item => !item.read).length });
+  });
+
+  socket.on("mark-notification-read", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, { ok: false, message: "Register first" });
+    const items = db.notifications?.[String(user.id)] || [];
+    const item = items.find(entry => entry.id === String(data?.id || ""));
+    if (!item) return reply(callback, { ok: false, message: "Notification not found" });
+    item.read = true; item.readAt = Date.now(); saveDB();
+    reply(callback, { ok: true });
+  });
+
   socket.on("get-inbox", callback => {
     const user = getUser(socket);
 
@@ -9049,6 +9099,7 @@ if (!micOn && socket.data.bountyMicStartedAt) {
 
     db.inbox[targetId] = db.inbox[targetId].slice(-500);
     db.inbox[user.id] = db.inbox[user.id].slice(-500);
+    pushHukaNotification(targetId, { type: "message", title: "New message", message: String(user.name || "A Huka user") + " sent you a message.", data: { fromId: String(user.id) } });
 
     saveDB();
 
@@ -10625,6 +10676,24 @@ setInterval(() => {
 
   saveDB();
 }, 60000);
+
+function recordRuntimeError(kind, error, context = "") {
+  db.runtimeErrors ||= {};
+  const id = "ERR-" + Date.now() + "-" + crypto.randomBytes(3).toString("hex");
+  db.runtimeErrors[id] = { id, at: Date.now(), kind: String(kind).slice(0, 40), context: String(context).slice(0, 120), message: String(error?.message || error || "Unknown error").slice(0, 300) };
+  const keep = Object.values(db.runtimeErrors).sort((a,b) => b.at-a.at).slice(0, 200);
+  db.runtimeErrors = Object.fromEntries(keep.map(item => [item.id, item]));
+  console.error("[HUKA_RUNTIME]", kind, context, error?.stack || error);
+  saveDB();
+}
+
+app.use((error, req, res, next) => {
+  recordRuntimeError("http_error", error, String(req.method || "") + " " + String(req.path || "").slice(0, 80));
+  if (res.headersSent) return next(error);
+  res.status(500).json({ ok: false, message: "A server error occurred. The issue has been recorded for Owner review." });
+});
+
+process.on("unhandledRejection", reason => recordRuntimeError("unhandled_rejection", reason, "process"));
 
 /* =========================================
    START SERVER
