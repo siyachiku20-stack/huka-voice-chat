@@ -3553,6 +3553,7 @@ async function openLevel() {
     const page = $("levelModal");
     if (!page) return;
     page.classList.add("is-open");
+    page.style.display = "block";
     page.scrollTop = 0;
     await loadProfile();
     if (!profile) {
