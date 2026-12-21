@@ -965,6 +965,9 @@ button {
     padding: 15px;
 }
 
+.owner-setting-card{padding:13px;border:1px solid #eadcf3;border-radius:13px;background:#fff;color:#51316c}
+.owner-setting-card small{display:block;margin-top:4px;color:#887b91;font-size:12px;line-height:1.45}
+
 #settingSubContent p {
     background: white;
     border-radius: 14px;
@@ -2491,7 +2494,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
     <button onclick="openSettingPage('backup')">🛡️ Permanent Account & Data Backup <span>›</span></button>
 
-    <button id="ownerPanelButton" type="button" onclick="window.location.href='/owner'" style="display:none;color:#b66cff;font-weight:700">👑 Owner Panel <span>›</span></button>
+    <button id="ownerPanelButton" type="button" onclick="openSettingPage('owner')" style="display:none;color:#b66cff;font-weight:700">👑 Owner Settings <span>›</span></button>
 
   </div>
 </div>
@@ -7230,7 +7233,8 @@ function openSettingPage(type) {
         logout: "Logout",
         mobile: "Mobile Number Login",
         google: "Google Login",
-        backup: "Permanent Account & Data Backup"
+        backup: "Permanent Account & Data Backup",
+        owner: "Owner Settings"
     };
 
     $("settingsFullPage").style.display = "none";
@@ -7241,6 +7245,27 @@ function openSettingPage(type) {
     const content = $("settingSubContent");
     content.innerHTML = "";
 
+    if (type === "owner") {
+        content.innerHTML = '<div style="padding:4px 2px 16px;color:#68418a;line-height:1.5">\
+          <div style="padding:16px;border:1px solid #e8cf9a;border-radius:16px;background:linear-gradient(120deg,#fff7d6,#f5e5ff)">\
+            <div style="font-size:22px;font-weight:900;color:#80551a">👑 HUKA OWNER SETTINGS</div>\
+            <div style="font-size:12px;color:#755b7f;margin-top:5px">Private controls for the Owner account only.</div>\
+          </div>\
+          <div style="display:grid;gap:10px;margin-top:14px">\
+            <div class="owner-setting-card"><b>🪙 Coin Management</b><small>Directly add Coins to a user's Huka Wallet.</small></div>\
+            <div class="owner-setting-card"><b>👥 Staff Management</b><small>Assign and remove staff roles.</small></div>\
+            <div class="owner-setting-card"><b>🛡️ Ban / Unban Management</b><small>Manage user access.</small></div>\
+            <div class="owner-setting-card"><b>🎁 Frame &amp; Entry Management</b><small>Add new Frames and Entries and grant them to users.</small></div>\
+            <div class="owner-setting-card"><b>🎮 Game Management</b><small>Manage available game features and provider settings.</small></div>\
+            <div class="owner-setting-card"><b>🪙 Coin Seller Management</b><small>Assign Coin Sellers, set stock and commission, and review sales.</small></div>\
+            <div class="owner-setting-card"><b>🏷️ Staff Tag Management</b><small>Review staff roles and access controls.</small></div>\
+            <div class="owner-setting-card"><b>📊 Reports &amp; Activity</b><small>Review user reports, transactions and Owner activity.</small></div>\
+            <div class="owner-setting-card"><b>🗂️ User &amp; Data Management</b><small>Manage user records and database backups.</small></div>\
+          </div>\
+          <button type="button" onclick="window.location.href='/owner'" style="width:100%;margin-top:16px;padding:14px;border:0;border-radius:13px;background:linear-gradient(90deg,#9b55d5,#d94f9d);color:white;font-size:15px;font-weight:900">Open Full Owner Panel →</button>\
+        </div>';
+        return;
+    }
     if (type === "blocked") {
         const loading = document.createElement("p");
         loading.textContent = "Loading blocked users...";
