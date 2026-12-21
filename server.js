@@ -598,7 +598,7 @@ app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
   }
   db.staffRoles ||= {};
   const previousRole = db.staffRoles[profileId]?.role || "";
-  db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100001", assignedByRole: "owner" };
+  db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100001", assignedByRole: "owner", ownerManaged: true };
   db.coinSellers ||= {};
   if (role === "coin_seller") {
     const existingSeller = db.coinSellers[profileId] || {};
@@ -679,10 +679,10 @@ app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
  const profile=db.profiles?.[profileId];if(!profile||String(profile.id)!==profileId)return res.status(404).json({ok:false,message:"User ID not found."});
  if(profileId==="100001"||profileId==="100")return res.status(403).json({ok:false,message:"Owner account is protected."});
  db.staffRoles||={};const current=db.staffRoles[profileId];
- if(current&&(!current.assignedByRole||current.assignedByRole==="owner"))return res.status(403).json({ok:false,message:"Only the Owner can change this staff assignment."});
+ if(current&&(current.ownerManaged===true||!current.assignedByRole||current.assignedByRole==="owner"))return res.status(403).json({ok:false,message:"This post was assigned by Owner Panel. Only the Owner can change or remove it."});
  const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
  if(current&&(rank[current.role]||0)>=(rank[actor.role]||0))return res.status(403).json({ok:false,message:"You cannot replace an equal or higher staff role."});
- db.staffRoles[profileId]={role,assignedAt:Date.now(),active:true,assignedById:String(actor.profileId),assignedByRole:actor.role};saveDB();
+ db.staffRoles[profileId]={role,assignedAt:Date.now(),active:true,assignedById:String(actor.profileId),assignedByRole:actor.role,ownerManaged:false};saveDB();
  res.json({ok:true,profileId,role,roleName:HUKA_STAFF_ROLES.find(item=>item.id===role).name});
 });
 app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
@@ -691,6 +691,7 @@ app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
  if(!current)return res.status(404).json({ok:false,message:"Staff assignment not found."});
  if(String(profileId)==="100001"||String(profileId)==="100")return res.status(403).json({ok:false,message:"Owner account is protected."});
  const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
+ if(current.ownerManaged===true||String(current.assignedByRole)==="owner"||String(current.assignedById)==="100001")return res.status(403).json({ok:false,message:"This post was assigned by Owner Panel. Only the Owner can remove it."});
  if((rank[current.role]||0)>=(rank[actor.role]||0)||String(current.assignedById)!==String(actor.profileId))return res.status(403).json({ok:false,message:"You can remove only lower-level staff you assigned."});
  delete db.staffRoles[profileId];saveDB();res.json({ok:true,profileId});
 });
