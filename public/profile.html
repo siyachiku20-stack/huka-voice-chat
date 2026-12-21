@@ -1009,6 +1009,16 @@ button {
 .huka-level-customid-label{display:block;margin:0 0 12px;font-size:20px;color:#d8e3eb}
 .huka-level-customid-days{display:block;margin:0 0 12px;font-size:20px;color:#d8e3eb}
 .huka-level-customid-status{position:absolute;bottom:0;left:0;right:0;height:56px;display:grid;place-items:center;background:#a7bbc733;border-top:1px solid #d9efff22;color:#d6e0e6;font-size:25px}
+.huka-level-entrance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.huka-level-entrance-card{position:relative;min-height:245px;overflow:hidden;border:1px solid #2d6681;border-radius:22px;background:linear-gradient(145deg,#112b42,#081a2b 65%,#17334a);padding:12px 12px 0;display:flex;flex-direction:column;align-items:center;box-shadow:inset 0 0 24px #2b719533}
+.huka-level-entrance-card h3{align-self:flex-start;margin:0;background:#167a8c;color:#e5faff;padding:5px 13px;border-radius:0 0 15px 0;font-size:16px}
+.huka-level-entrance-preview{width:100%;height:112px;display:grid;place-items:center}
+.huka-level-entrance-bar{position:relative;width:94%;height:48px;border-radius:28px 8px 8px 28px;background:linear-gradient(110deg,var(--entrance-a),var(--entrance-b));border:2px solid #d8f4ff;box-shadow:0 0 18px color-mix(in srgb,var(--entrance-a),transparent 45%),inset 0 0 12px #fff5;overflow:hidden}
+.huka-level-entrance-bar:after{content:"";position:absolute;inset:-10px;background:repeating-linear-gradient(125deg,transparent 0 34px,#ffffff22 35px 42px,transparent 43px 70px)}
+.huka-level-entrance-crest{position:absolute;z-index:1;top:-13px;left:48%;color:#ffe18a;text-shadow:0 0 8px #fff;font-size:24px}
+.huka-level-entrance-name{font-size:16px;color:#e6f4fb;margin:6px 0 10px;text-align:center}
+.huka-level-entrance-status{margin-top:auto;width:calc(100% + 24px);min-height:56px;display:grid;place-items:center;background:#9db6c733;color:#d8e7ee;font-weight:800}
+@media(max-width:420px){.huka-level-entrance-grid{gap:10px}.huka-level-entrance-card{min-height:225px;padding-left:8px;padding-right:8px}}
 .huka-level-equip-btn{border:1px solid #9bd8e9;border-radius:22px;background:linear-gradient(135deg,#17647b,#123b59);color:#fff;padding:8px 18px;font-size:14px;font-weight:800;cursor:pointer}
 main.app.huka-level-theme-equipped{background:linear-gradient(160deg,var(--huka-equipped-theme-a),var(--huka-equipped-theme-b))!important}
 main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(160deg,var(--huka-equipped-theme-a),var(--huka-equipped-theme-b))}
@@ -1467,6 +1477,9 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <div class="huka-level-section-title huka-level-theme-title"><span></span><b>Theme</b><span></span></div>
     <div class="huka-level-theme-grid" id="levelPageThemeGrid"></div>
     <button type="button" class="huka-level-view-more" id="levelPageThemesMore" onclick="toggleLevelThemes()">View More ›</button>
+    <div class="huka-level-section-title huka-level-entrance-title"><span></span><b>Entrance</b><span></span></div>
+    <div class="huka-level-entrance-grid" id="levelPageEntranceGrid"></div>
+    <button type="button" class="huka-level-view-more" id="levelPageEntrancesMore" onclick="toggleLevelEntrances()">View More ›</button>
     <div class="huka-level-section-title huka-level-vehicle-title"><span></span><b>Vehicle</b><span></span></div>
     <div class="huka-level-vehicle-grid" id="levelPageVehicleGrid"></div>
     <button type="button" class="huka-level-view-more" id="levelPageVehiclesMore" onclick="toggleLevelVehicles()">View More ›</button>
@@ -3710,6 +3723,7 @@ async function openLevel() {
     renderLevelFrames(false);
     renderLevelThemes(false);
     renderLevelVehicles(false);
+    renderLevelEntrances(false);
     renderLevelCustomIds(false);
     renderLevelCoinRewards(false);
     renderLevelMedalPreview();
@@ -3771,9 +3785,11 @@ async function equipLevelReward(kind, level) {
     if(!result || result.ok!==true){alert(result?.message||"Reward equip nahi ho saka.");return;}
     profile.equippedLevelTheme=Number(result.equippedLevelTheme)||0;
     profile.equippedLevelVehicle=Number(result.equippedLevelVehicle)||0;
+    profile.equippedLevelEntrance=Number(result.equippedLevelEntrance)||0;
     applyEquippedLevelTheme();
     renderLevelThemes(document.getElementById("levelPageThemesMore")?.dataset.expanded==="true");
     renderLevelVehicles(document.getElementById("levelPageVehiclesMore")?.dataset.expanded==="true");
+    renderLevelEntrances(document.getElementById("levelPageEntrancesMore")?.dataset.expanded==="true");
     alert(kind==="theme"?"Theme equip ho gaya.":"Vehicle equip ho gaya.");
 }
 function applyEquippedLevelTheme() {
@@ -3820,6 +3836,49 @@ function renderLevelThemes(showAll) {
         card.append(heading,badge,stars,name,status); grid.appendChild(card);
     });
     if(button){button.style.display=items.length>4?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
+}
+function toggleLevelEntrances() {
+    const button=$("levelPageEntrancesMore");
+    if(!button)return;
+    renderLevelEntrances(button.dataset.expanded!=="true");
+}
+function renderLevelEntrances(showAll) {
+    const grid=$("levelPageEntranceGrid"),button=$("levelPageEntrancesMore");
+    if(!grid)return;
+    const currentLevel=Math.max(1,Number(profile?.level||1));
+    const items=[
+      {level:1,name:"Bronze Glow",a:"#c98b55",b:"#68402c"},
+      {level:10,name:"Emerald Trail",a:"#4bd2a4",b:"#08775d"},
+      {level:20,name:"Ocean Wave",a:"#77d7ee",b:"#176b91"},
+      {level:30,name:"Royal Violet",a:"#b88ce9",b:"#5b388d"},
+      {level:40,name:"Rose Ember",a:"#e8877e",b:"#94433e"},
+      {level:50,name:"Golden Spark",a:"#f7bd45",b:"#9b5b0b"},
+      {level:60,name:"Emerald Crown",a:"#65d78d",b:"#17643c"},
+      {level:70,name:"Celestial Blue",a:"#8bc5ff",b:"#315baf"},
+      {level:80,name:"Royal Flame",a:"#ed9a53",b:"#8b3c27"},
+      {level:90,name:"Diamond Light",a:"#9cecff",b:"#397baf"},
+      {level:100,name:"Legendary Aura",a:"#f4d477",b:"#7d4baf"}
+    ];
+    grid.innerHTML="";
+    (showAll?items:items.slice(0,6)).forEach(item=>{
+      const unlocked=currentLevel>=item.level;
+      const card=document.createElement("article");
+      card.className="huka-level-entrance-card"+(unlocked?" is-unlocked":"");
+      const heading=document.createElement("h3");heading.textContent="Lv."+item.level;
+      const preview=document.createElement("div");preview.className="huka-level-entrance-preview";
+      preview.style.setProperty("--entrance-a",item.a);preview.style.setProperty("--entrance-b",item.b);
+      const bar=document.createElement("div");bar.className="huka-level-entrance-bar";
+      const crest=document.createElement("span");crest.className="huka-level-entrance-crest";crest.textContent="✦";
+      bar.appendChild(crest);preview.appendChild(bar);
+      const name=document.createElement("strong");name.className="huka-level-entrance-name";name.textContent="Lv."+item.level+" Entrance";
+      const status=document.createElement("div");status.className="huka-level-entrance-status";
+      const equipped=Number(profile?.equippedLevelEntrance)===item.level;
+      if(!unlocked)status.textContent="🔒 LOCKED";
+      else if(equipped)status.textContent="✓ EQUIPPED";
+      else {const btn=document.createElement("button");btn.type="button";btn.className="huka-level-equip-btn";btn.textContent="Equip";btn.addEventListener("click",()=>equipLevelReward("entrance",item.level));status.appendChild(btn);}
+      card.append(heading,preview,name,status);grid.appendChild(card);
+    });
+    if(button){button.style.display=items.length>6?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
 }
 function toggleLevelVehicles() {
     const button = $("levelPageVehiclesMore");
