@@ -564,7 +564,7 @@ app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
   res.json({ ok: true, accounts });
 });
 
-const HUKA_PERMISSION_CATALOG = [{id:"users",name:"User Directory"},{id:"rooms",name:"Room Management"},{id:"wallet",name:"Staff Coin Tools"},{id:"svip",name:"SVIP Management"},{id:"gifts",name:"Gift Tools"},{id:"families",name:"Family Management"},{id:"events",name:"Event Management"},{id:"support",name:"Customer Support"},{id:"content",name:"Content Management"},{id:"reports",name:"Reports & Analytics"},{id:"my_room",name:"Host Room Tools"}];
+const HUKA_PERMISSION_CATALOG = [{id:"staff_manage",name:"Create & Remove Host / Staff"},{id:"users",name:"User Directory"},{id:"user_moderation",name:"User Moderation Tools"},{id:"rooms",name:"Room Management"},{id:"wallet",name:"Coin Management"},{id:"svip",name:"SVIP Management"},{id:"gifts",name:"Gift Tools"},{id:"families",name:"Family Management"},{id:"events",name:"Event Management"},{id:"support",name:"Customer Support"},{id:"content",name:"Content Management"},{id:"reports",name:"Reports & Analytics"},{id:"my_room",name:"Host Room Tools"}];
 function effectiveHukaStaffModules(assignment){const base=HUKA_STAFF_MODULES[assignment?.role]||[];const override=assignment?.permissions;if(!override||typeof override!=="object")return [...base];const allowed=new Set(base);for(const id of Array.isArray(override.deny)?override.deny:[])allowed.delete(id);for(const id of Array.isArray(override.allow)?override.allow:[])if(HUKA_PERMISSION_CATALOG.some(item=>item.id===id))allowed.add(id);return [...allowed];}
 app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
   db.staffRoles ||= {};
@@ -687,9 +687,9 @@ app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
 });
 app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
  const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),current=db.staffRoles?.[profileId];
- if(!["super_admin","admin"].includes(actor.role))return res.status(403).json({ok:false,message:"Only Super Admin and Admin can remove staff assignments."});
+ if(!effectiveHukaStaffModules(db.staffRoles?.[actor.profileId]).includes("staff_manage"))return res.status(403).json({ok:false,message:"Your Owner-assigned permissions do not allow staff management."});
  if(!current)return res.status(404).json({ok:false,message:"Staff assignment not found."});
- if(!current.assignedByRole||current.assignedByRole==="owner")return res.status(403).json({ok:false,message:"Only the Owner can remove this staff assignment."});
+ if(String(profileId)==="100001"||String(profileId)==="100")return res.status(403).json({ok:false,message:"Owner account is protected."});
  const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
  if((rank[current.role]||0)>=(rank[actor.role]||0)||String(current.assignedById)!==String(actor.profileId))return res.status(403).json({ok:false,message:"You can remove only lower-level staff you assigned."});
  delete db.staffRoles[profileId];saveDB();res.json({ok:true,profileId});
