@@ -663,7 +663,7 @@ app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
   res.json({ ok: true, accounts });
 });
 
-const HUKA_PERMISSION_CATALOG = [{id:"staff_manage",name:"Create & Remove Host / Staff"},{id:"users",name:"User Directory"},{id:"user_moderation",name:"User Moderation Tools"},{id:"rooms",name:"Room Management"},{id:"wallet",name:"Coin Management"},{id:"coin_sales_view",name:"View Coin Seller Sales"},{id:"svip",name:"SVIP Management"},{id:"gifts",name:"Gift Tools"},{id:"families",name:"Family Management"},{id:"events",name:"Event Management"},{id:"support",name:"Customer Support"},{id:"content",name:"Content Management"},{id:"reports",name:"Reports & Analytics"},{id:"my_room",name:"Host Room Tools"}];
+const HUKA_PERMISSION_CATALOG = [{id:"staff_manage",name:"Create & Remove Host / Staff"},{id:"users",name:"User Directory"},{id:"user_moderation",name:"User Moderation Tools"},{id:"user_ban",name:"Ban Users"},{id:"user_unban",name:"Unban Users"},{id:"rooms",name:"Room Management"},{id:"room_seat_moderation",name:"Lock / Unlock Room Seats"},{id:"wallet",name:"Coin Management"},{id:"coin_sales_view",name:"View Coin Seller Sales"},{id:"svip",name:"SVIP Management"},{id:"gifts",name:"Gift Tools"},{id:"families",name:"Family Management"},{id:"events",name:"Event Management"},{id:"support",name:"Customer Support"},{id:"content",name:"Content Management"},{id:"reports",name:"Reports & Analytics"},{id:"my_room",name:"Host Room Tools"}];
 function effectiveHukaStaffModules(assignment){const base=HUKA_STAFF_MODULES[assignment?.role]||[];const override=assignment?.permissions;if(!override||typeof override!=="object")return [...base];if(Number(override.expiresAt)>0&&Number(override.expiresAt)<=Date.now())return [...base];const allowed=new Set(base);for(const id of Array.isArray(override.deny)?override.deny:[])allowed.delete(id);for(const id of Array.isArray(override.allow)?override.allow:[])if(HUKA_PERMISSION_CATALOG.some(item=>item.id===id))allowed.add(id);return [...allowed];}
 app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
   db.staffRoles ||= {};
@@ -5494,7 +5494,7 @@ function getMembers(room) {
       userId: user.id,
       displayId: profile.customId && Number(profile.customId.expiresAt || 0) > Date.now()
         ? String(profile.customId.value || "")
-        : (String(user.id) === "100001" ? "100" : String(user.id)),
+        : (String(user.id) === "100001" ? (db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true ? "Huka User" : "100") : String(user.id)),
       equippedLevelTheme: Number(profile.equippedLevelTheme) || 0,
       equippedLevelVehicle: Number(profile.equippedLevelVehicle) || 0,
       equippedLevelEntrance: Number(profile.equippedLevelEntrance) || 0,
@@ -5642,7 +5642,8 @@ function scheduleRocketRewards(room, level) {
 }
 
 function getRoomList() {
-  return [...rooms.values()].map(room => ({
+  const hideOwnerRoom = db.appSettings?.ownerPrivacy?.hideOwnerRoomFromPublic === true;
+  return [...rooms.values()].filter(room => !(hideOwnerRoom && String(room.ownerId) === "100001")).map(room => ({
     id: room.id,
     name: room.name,
     dp: room.dp || "",
@@ -6083,6 +6084,7 @@ socket.on("get-profile", (data, callback) => {
         userId: String(user.id),
         name: viewerProfile.name || user.name || "User",
         avatar: viewerProfile.avatar || user.avatar || "",
+        anonymous: String(user.id) === "100001" && db.appSettings?.ownerPrivacy?.anonymousProfileVisits === true,
         count: 1,
         lastSeenAt: Date.now()
       };
@@ -6093,6 +6095,7 @@ socket.on("get-profile", (data, callback) => {
     // Visitor ka latest naam aur DP update karo
     visitor.name = viewerProfile.name || user.name || "User";
     visitor.avatar = viewerProfile.avatar || user.avatar || "";
+    visitor.anonymous = String(user.id) === "100001" && db.appSettings?.ownerPrivacy?.anonymousProfileVisits === true;
     
     saveDB();
   }
@@ -6101,7 +6104,7 @@ socket.on("get-profile", (data, callback) => {
   // Public ID is display-only; lookups and permissions continue using internal IDs.
   const activeCustomId = profile.customId && Number(profile.customId.expiresAt || 0) > Date.now() ? String(profile.customId.value || "") : "";
   if (profile.customId && !activeCustomId) { profile.customId = null; saveDB(); }
-  result.displayId = activeCustomId || (String(profile.id || targetId || user.id) === "100001" ? "100" : String(profile.id || targetId || user.id));
+  result.displayId = activeCustomId || (String(profile.id || targetId || user.id) === "100001" ? (db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true ? "Huka User" : "100") : String(profile.id || targetId || user.id));
   result.customId = activeCustomId ? { value:activeCustomId, expiresAt:Number(profile.customId.expiresAt), level:Number(profile.customId.level) } : null;
   result.claimedCustomIdRewards = Array.isArray(profile.claimedCustomIdRewards) ? profile.claimedCustomIdRewards : [];
   result.staffRole = String(profile.id || targetId || user.id) === "100001"
@@ -6167,7 +6170,9 @@ result.followers = String(user.id) === targetProfileId
 
   // Visitors ki list sirf apni profile ke owner ko milegi
   result.visitors = String(user.id) === targetProfileId
-    ? profile.visitors
+    ? profile.visitors.map(visitor => visitor.anonymous === true
+        ? { userId:"", name:"Huka User", avatar:"", count:Number(visitor.count)||1, lastSeenAt:Number(visitor.lastSeenAt)||0, anonymous:true }
+        : visitor)
     : [];
 
   result.levelProgress = getLevelProgress(profile);
