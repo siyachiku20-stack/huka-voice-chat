@@ -969,6 +969,12 @@ button {
 .huka-level-range:nth-child(3n) .huka-level-range-label{background:linear-gradient(90deg,#174c7c,#287ea2)}
 .huka-level-range-lock{height:58px;display:grid;place-items:center;background:#a8bac733;color:#b8c8d1;font-size:31px}
 .huka-level-range.is-current{border:2px solid #e6c65b;box-shadow:0 0 18px #e6c65b44}
+.huka-level-coins-title{margin:92px 0 42px}
+.huka-level-coins-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.huka-level-coin-card{min-height:145px;overflow:hidden;border:1px solid #24516a;border-radius:18px;background:linear-gradient(145deg,#102c43,#071a2a 70%);box-shadow:inset 0 0 18px #63b9d51a}
+.huka-level-coin-card h3{display:inline-block;margin:0;padding:8px 14px;border-radius:0 0 18px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:18px;color:#d8f5ff}
+.huka-level-coin-card div{padding:18px 10px;text-align:center;color:#ffe08a;font-size:24px;font-weight:800}
+.huka-level-coin-card small{display:block;margin-top:5px;color:#c7d9e4;font-size:12px;font-weight:500}
 .huka-level-rewards-data{display:none}
 @media(max-width:520px){.huka-level-content{padding:8px 12px 28px}.huka-level-hero{min-height:290px;padding:22px 16px}.huka-level-trophy{right:4px;width:38%;top:14px}.huka-level-trophy b{min-width:105px;font-size:19px;padding:7px}.huka-level-progress-row{max-width:75%;margin-top:30px}.huka-level-progress-label{font-size:14px}.huka-level-need{max-width:80%;line-height:1.4}.huka-level-ranges{gap:12px}.huka-level-range{min-height:170px;border-radius:18px}.huka-level-range-center{height:95px;flex-direction:column;gap:0}.huka-level-range-medal{font-size:30px}.huka-level-range-label{font-size:13px;padding:5px 9px}.huka-level-range-lock{height:48px}.huka-level-section-title{margin:48px 0 28px}}
 @media(max-width:360px){.huka-level-ranges{grid-template-columns:repeat(2,minmax(0,1fr))}.huka-level-user{max-width:68%}.huka-level-avatar{width:55px;height:55px;flex-basis:55px}}
@@ -1384,6 +1390,8 @@ button {
     </section>
     <div class="huka-level-section-title"><span></span><b>Level</b><span></span></div>
     <div class="huka-level-ranges" id="levelPageRanges"></div>
+    <div class="huka-level-section-title huka-level-coins-title"><span></span><b>Coins Reward</b><span></span></div>
+    <div class="huka-level-coins-grid" id="levelPageCoinsRewards"></div>
     <div id="levelPageRewardsList" class="huka-level-rewards-data" aria-label="Level rewards"></div>
   </main>
 </section>
@@ -3581,27 +3589,55 @@ async function openLevel() {
         : "100%";
     const ranges = $("levelPageRanges");
     ranges.innerHTML = "";
-    for (let first = 1; first <= 100; first += 10) {
-        const last = Math.min(100, first + 9);
+    const rankTiers = [
+        {first:1,last:9,medal:"🛡️"},{first:10,last:19,medal:"🟢"},
+        {first:20,last:29,medal:"🌟"},{first:30,last:39,medal:"🌙"},
+        {first:40,last:49,medal:"💠"},{first:50,last:59,medal:"🏅"},
+        {first:60,last:69,medal:"⭐"},{first:70,last:79,medal:"🌟"},
+        {first:80,last:89,medal:"👑"},{first:90,last:99,medal:"🏆"},
+        {first:100,last:109,medal:"👑"},{first:110,last:119,medal:"💚"},
+        {first:120,last:null,medal:"💎"}
+    ];
+    rankTiers.forEach(tier => {
         const card = document.createElement("div");
-        card.className = "huka-level-range" + (level >= first && level <= last ? " is-current" : "");
+        const active = level >= tier.first && (tier.last === null || level <= tier.last);
+        card.className = "huka-level-range" + (active ? " is-current" : "");
         const heading = document.createElement("div");
         heading.className = "huka-level-range-title";
-        heading.textContent = "Lv." + first + " ~ Lv." + last;
+        heading.textContent = tier.last === null ? "Lv.120 ~ More" : "Lv." + tier.first + " ~ Lv." + tier.last;
         const center = document.createElement("div");
         center.className = "huka-level-range-center";
         const medal = document.createElement("span");
         medal.className = "huka-level-range-medal";
-        medal.textContent = ["🏅","🟢","🌟","🌙","💠","👑","💎","🏆","✨","🌈"][Math.floor((first-1)/10)];
+        medal.textContent = tier.medal;
         const label = document.createElement("span");
         label.className = "huka-level-range-label";
-        label.textContent = "Lv." + first;
+        label.textContent = "Lv." + tier.first;
         const lock = document.createElement("div");
         lock.className = "huka-level-range-lock";
-        lock.textContent = level >= first ? "🔓" : "🔒";
+        lock.textContent = level >= tier.first ? "🔓" : "🔒";
         center.append(medal,label);
         card.append(heading,center,lock);
         ranges.appendChild(card);
+    });
+    const coinGrid = $("levelPageCoinsRewards");
+    if (coinGrid) {
+        coinGrid.innerHTML = "";
+        const rewards = (profile?.levelRewards || []).filter(item => [2,4,6,8,10,12,14,16,18,20].includes(Number(item.level)));
+        rewards.forEach(reward => {
+            const card = document.createElement("article");
+            card.className = "huka-level-coin-card";
+            const heading = document.createElement("h3");
+            heading.textContent = "Lv." + reward.level;
+            const amount = document.createElement("div");
+            amount.textContent = "🪙 " + Number(reward.coins || 0).toLocaleString("en-IN") + " Coins";
+            const status = document.createElement("small");
+            status.textContent = reward.owned ? "✓ OWNED" : "🔒 LOCKED";
+            amount.appendChild(status);
+            card.append(heading,amount);
+            coinGrid.appendChild(card);
+        });
+        if (!rewards.length) coinGrid.textContent = "Coin rewards abhi available nahi hain.";
     }
     renderLevelRewards();
 }
