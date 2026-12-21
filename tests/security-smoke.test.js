@@ -56,7 +56,7 @@ test("Google account link and change endpoints require Owner", () => {
 });
 
 test("backup export and restore endpoints require Owner", () => {
-  assert.match(server, /app\\.get\\(["']\\/api\\/owner\\/backup["'],\\s*requireHukaOwner/);
+  assert.match(server, /app\.get\(["']\/api\/owner\/backup["'],\s*requireHukaOwner/);
   assert.match(server, /app\.post\(["']\/api\/owner\/backup\/restore["'],\s*requireHukaOwner/);
   assert.match(server, /confirmText[\s\S]{0,100}RESTORE/);
 });
