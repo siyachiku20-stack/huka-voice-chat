@@ -412,6 +412,16 @@ function toast(t){
   clearTimeout(window.toastTimer);
   window.toastTimer=setTimeout(()=>e.style.display='none',2600);
 }
+
+socket.on("huka-notification", notification => {
+  if (!notification) return;
+  toast((notification.title ? notification.title + ": " : "") + (notification.message || "New Huka notification"));
+});
+socket.on("connect", () => {
+  socket.emit("get-notifications", result => {
+    if (result?.ok && Number(result.unread) > 0) toast("You have " + result.unread + " unread Huka notification(s).");
+  });
+});
 function showInfo(title,text){
   $('infoTitle').textContent=title;
   $('infoText').textContent=text;
@@ -1389,6 +1399,7 @@ document.addEventListener("DOMContentLoaded", loadOwnerHomeNotices);
 startHukaAuthSocket(socket);
 </script>
   
+<footer style="padding:18px 12px;text-align:center;color:#b8a8ca;font-size:12px"><a href="/privacy.html" style="color:inherit;margin:0 10px">Privacy Policy</a><a href="/terms.html" style="color:inherit;margin:0 10px">Terms of Use</a></footer>
 
 <script src="/language.js" defer></script>
 </body>
