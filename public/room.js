@@ -645,6 +645,14 @@ function renderSeats() {
         avatar.style.background="linear-gradient(135deg,#fff0a6,#d49a24,#fff7c9,#7b4ac1)";
         avatar.style.boxShadow="0 0 0 2px #f9df82,0 0 18px #f4c84f";
       }
+      if(member?.level100Legend){
+        const crown=document.createElement("span");
+        crown.textContent="👑";
+        crown.title="Huka Legend Level 100";
+        crown.setAttribute("aria-label","Huka Legend Level 100");
+        crown.style.cssText="position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:20px;z-index:7;filter:drop-shadow(0 2px 5px #e9b933)";
+        avatar.appendChild(crown);
+      }
 
       avatar.style.padding = "4px";
       avatar.style.boxSizing = "border-box";
@@ -735,6 +743,11 @@ if (seat && member) {
 name.className = "member-name";
 
 name.textContent = seat ? seat.name : String(i + 1);
+if (member?.level100Legend) {
+  name.dataset.level100 = "true";
+  name.style.color = "#f6cf63";
+  name.style.textShadow = "0 0 7px #d69b22,0 0 12px #a855f7";
+}
 
 // SEAT SVIP STYLISH NAME
 const seatSvipLevel = Number(member?.svipLevel || 0);
