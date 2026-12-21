@@ -2197,7 +2197,7 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
     profiles: restoredProfiles, rooms: incoming.rooms, inbox: incoming.inbox, blockedUsers: incoming.blockedUsers,
     families: incoming.families, events: incoming.events, supportTickets: incoming.supportTickets, contentItems: incoming.contentItems,
     staffRoles: objectOrEmpty(incoming.staffRoles), giftOverrides: objectOrEmpty(incoming.giftOverrides), googleAccounts: objectOrEmpty(incoming.googleAccounts),
-    appSettings: { maintenanceMode: incoming.appSettings?.maintenanceMode === true, registrationEnabled: incoming.appSettings?.registrationEnabled !== false },
+    appSettings: { ...(db.appSettings || {}), ...(objectOrEmpty(incoming.appSettings)), maintenanceMode: incoming.appSettings?.maintenanceMode === true, registrationEnabled: incoming.appSettings?.registrationEnabled !== false, googleLoginEnabled: incoming.appSettings?.googleLoginEnabled !== false, minAppVersion: String(incoming.appSettings?.minAppVersion || "").slice(0,30) },
     ownerActivity: Array.isArray(incoming.ownerActivity) ? incoming.ownerActivity.slice(0, 5000) : [],
     securityEvents: objectOrEmpty(incoming.securityEvents), cpRequests: objectOrEmpty(incoming.cpRequests), cdKeys: objectOrEmpty(incoming.cdKeys), adminCoinGrants: objectOrEmpty(incoming.adminCoinGrants)
   };
