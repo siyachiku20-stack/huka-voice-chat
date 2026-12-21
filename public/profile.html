@@ -971,10 +971,19 @@ button {
 .huka-level-range.is-current{border:2px solid #e6c65b;box-shadow:0 0 18px #e6c65b44}
 .huka-level-coins-title{margin:92px 0 42px}
 .huka-level-coins-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.huka-level-coin-card{min-height:145px;overflow:hidden;border:1px solid #24516a;border-radius:18px;background:linear-gradient(145deg,#102c43,#071a2a 70%);box-shadow:inset 0 0 18px #63b9d51a}
+.huka-level-coin-card{min-height:245px;overflow:hidden;border:1px solid #24516a;border-radius:18px;background:linear-gradient(145deg,#102c43,#071a2a 70%);box-shadow:inset 0 0 18px #63b9d51a;position:relative}
 .huka-level-coin-card h3{display:inline-block;margin:0;padding:8px 14px;border-radius:0 0 18px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:18px;color:#d8f5ff}
-.huka-level-coin-card div{padding:18px 10px;text-align:center;color:#ffe08a;font-size:24px;font-weight:800}
-.huka-level-coin-card small{display:block;margin-top:5px;color:#c7d9e4;font-size:12px;font-weight:500}
+.huka-level-coin-art{height:155px;display:flex;align-items:center;justify-content:center;position:relative}
+.huka-level-coin-stack{font-size:76px;line-height:1;filter:drop-shadow(0 5px 5px #0008)}
+.huka-level-coin-amount{position:absolute;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px 14px;border:1px solid #ffd77b;border-radius:25px;background:linear-gradient(180deg,#f36a18,#b92c13);color:#fff2c8;font-size:clamp(13px,2vw,20px);font-weight:800;box-shadow:0 3px 8px #0005}
+.huka-level-coin-lock{height:54px;display:grid;place-items:center;background:#a8bac733;color:#d2dce2;font-size:26px}
+.huka-level-view-more{display:block;margin:28px auto 0;padding:10px 28px;border:1px solid #9ec5d0;border-radius:24px;background:transparent;color:#f4fbff;font-size:18px;font-weight:700}
+.huka-level-medal-title{margin:82px 0 40px}
+.huka-level-medal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.huka-level-medal-card{min-height:145px;padding:16px 12px;border:1px solid #24516a;border-radius:18px;background:linear-gradient(145deg,#102c43,#071a2a 70%);color:#effaff;text-align:center}
+.huka-level-medal-card strong{display:block;margin:8px 0 5px;font-size:15px}
+.huka-level-medal-card span{font-size:40px}
+.huka-level-medal-card small{color:#c7d9e4}
 .huka-level-rewards-data{display:none}
 @media(max-width:520px){.huka-level-content{padding:8px 12px 28px}.huka-level-hero{min-height:290px;padding:22px 16px}.huka-level-trophy{right:4px;width:38%;top:14px}.huka-level-trophy b{min-width:105px;font-size:19px;padding:7px}.huka-level-progress-row{max-width:75%;margin-top:30px}.huka-level-progress-label{font-size:14px}.huka-level-need{max-width:80%;line-height:1.4}.huka-level-ranges{gap:12px}.huka-level-range{min-height:170px;border-radius:18px}.huka-level-range-center{height:95px;flex-direction:column;gap:0}.huka-level-range-medal{font-size:30px}.huka-level-range-label{font-size:13px;padding:5px 9px}.huka-level-range-lock{height:48px}.huka-level-section-title{margin:48px 0 28px}}
 @media(max-width:360px){.huka-level-ranges{grid-template-columns:repeat(2,minmax(0,1fr))}.huka-level-user{max-width:68%}.huka-level-avatar{width:55px;height:55px;flex-basis:55px}}
@@ -1392,6 +1401,9 @@ button {
     <div class="huka-level-ranges" id="levelPageRanges"></div>
     <div class="huka-level-section-title huka-level-coins-title"><span></span><b>Coins Reward</b><span></span></div>
     <div class="huka-level-coins-grid" id="levelPageCoinsRewards"></div>
+    <button type="button" class="huka-level-view-more" id="levelPageCoinsMore" onclick="toggleLevelCoinRewards()">View More ›</button>
+    <div class="huka-level-section-title huka-level-medal-title"><span></span><b>Medal</b><span></span></div>
+    <div class="huka-level-medal-grid" id="levelPageMedalPreview"><p>Loading medals...</p></div>
     <div id="levelPageRewardsList" class="huka-level-rewards-data" aria-label="Level rewards"></div>
   </main>
 </section>
@@ -3620,27 +3632,82 @@ async function openLevel() {
         card.append(heading,center,lock);
         ranges.appendChild(card);
     });
-    const coinGrid = $("levelPageCoinsRewards");
-    if (coinGrid) {
-        coinGrid.innerHTML = "";
-        const rewards = (profile?.levelRewards || []).filter(item => [2,4,6,8,10,12,14,16,18,20].includes(Number(item.level)));
-        rewards.forEach(reward => {
-            const card = document.createElement("article");
-            card.className = "huka-level-coin-card";
-            const heading = document.createElement("h3");
-            heading.textContent = "Lv." + reward.level;
-            const amount = document.createElement("div");
-            amount.textContent = "🪙 " + Number(reward.coins || 0).toLocaleString("en-IN") + " Coins";
-            const status = document.createElement("small");
-            status.textContent = reward.owned ? "✓ OWNED" : "🔒 LOCKED";
-            amount.appendChild(status);
-            card.append(heading,amount);
-            coinGrid.appendChild(card);
-        });
-        if (!rewards.length) coinGrid.textContent = "Coin rewards abhi available nahi hain.";
-    }
+    renderLevelCoinRewards(false);
+    renderLevelMedalPreview();
     renderLevelRewards();
 }
+function toggleLevelCoinRewards() {
+    const button = $("levelPageCoinsMore");
+    if (!button) return;
+    const expanded = button.dataset.expanded === "true";
+    renderLevelCoinRewards(!expanded);
+}
+
+function renderLevelCoinRewards(showAll) {
+    const grid = $("levelPageCoinsRewards");
+    const button = $("levelPageCoinsMore");
+    if (!grid) return;
+    const rewards = Array.isArray(profile?.levelRewards) ? profile.levelRewards : [];
+    const coinRewards = rewards.filter(item => Number(item.coins) > 0).sort((a,b) => Number(a.level)-Number(b.level));
+    const visible = showAll ? coinRewards : coinRewards.slice(0,6);
+    grid.innerHTML = "";
+    visible.forEach(reward => {
+        const card = document.createElement("article");
+        card.className = "huka-level-coin-card";
+        const heading = document.createElement("h3");
+        heading.textContent = "Lv." + reward.level;
+        const art = document.createElement("div");
+        art.className = "huka-level-coin-art";
+        const amount = document.createElement("span");
+        amount.className = "huka-level-coin-amount";
+        amount.textContent = Number(reward.coins).toLocaleString("en-IN");
+        const stack = document.createElement("span");
+        stack.className = "huka-level-coin-stack";
+        stack.textContent = "🪙";
+        art.append(amount,stack);
+        const lock = document.createElement("div");
+        lock.className = "huka-level-coin-lock";
+        lock.textContent = reward.owned ? "✓ OWNED" : "🔒";
+        card.append(heading,art,lock);
+        grid.appendChild(card);
+    });
+    if (button) {
+        button.style.display = coinRewards.length > 6 ? "block" : "none";
+        button.dataset.expanded = showAll ? "true" : "false";
+        button.textContent = showAll ? "View Less ‹" : "View More ›";
+    }
+}
+
+async function renderLevelMedalPreview() {
+    const box = $("levelPageMedalPreview");
+    if (!box) return;
+    box.innerHTML = "";
+    const result = await emitRequest("get-medals");
+    if (!result?.ok || !Array.isArray(result.medals)) {
+        box.innerHTML = '<p>Medals abhi load nahi ho paaye.</p>';
+        return;
+    }
+    const medals = result.medals.slice(0,4);
+    if (!medals.length) {
+        box.innerHTML = '<p>Abhi medals available nahi hain.</p>';
+        return;
+    }
+    medals.forEach(medal => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "huka-level-medal-card";
+        card.addEventListener("click", openMedals);
+        const icon = document.createElement("span");
+        icon.textContent = medal.earned ? (medal.icon || "🏅") : "🔒";
+        const name = document.createElement("strong");
+        name.textContent = medal.name || "Huka Medal";
+        const status = document.createElement("small");
+        status.textContent = medal.earned ? "✓ Unlocked" : "🔒 Locked";
+        card.append(icon,name,status);
+        box.appendChild(card);
+    });
+}
+
 /* =========================================
    HUKA FAMILY CHAT + MANAGEMENT
 ========================================= */
