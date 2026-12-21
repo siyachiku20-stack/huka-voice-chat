@@ -5923,6 +5923,30 @@ result.followers = String(user.id) === targetProfileId
     });
   });
    
+  socket.on("equip-level-reward", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, {ok:false,message:"Register first."});
+    const target = db.profiles[user.id];
+    if (!target) return reply(callback, {ok:false,message:"Profile not found."});
+    const kind = String(data?.kind || "");
+    const rewardLevel = Number(data?.level);
+    const themes = {5:{name:"Aurora Theme",a:"#087d79",b:"#003b43"},15:{name:"Starlight Theme",a:"#314b9e",b:"#071c55"},25:{name:"Cosmic Theme",a:"#245cb1",b:"#071b4c"},35:{name:"Mystic Garden",a:"#087d91",b:"#073c4a"},45:{name:"Golden Sky",a:"#98712b",b:"#302044"},55:{name:"Purple Galaxy",a:"#713d9b",b:"#1d1748"},65:{name:"Ocean Dream",a:"#087c9d",b:"#06334e"},75:{name:"Royal Night",a:"#674aa5",b:"#17163f"},85:{name:"Emerald World",a:"#14795d",b:"#092e38"},95:{name:"Celestial Theme",a:"#4c70b7",b:"#101c4b"}};
+    const vehicles = {25:"Speed Bike",35:"Desert Buggy",45:"Sky Cruiser",55:"Royal Racer",65:"Emerald Rider",75:"Night Runner",85:"Golden Champion",95:"Galaxy Rover"};
+    const level = Number(getLevelProgress(target).level || 1);
+    if (kind === "theme") {
+      const reward = themes[rewardLevel];
+      if (!reward || level < rewardLevel) return reply(callback,{ok:false,message:"Pehle required Level unlock karo."});
+      target.equippedLevelTheme = rewardLevel;
+    } else if (kind === "vehicle") {
+      const reward = vehicles[rewardLevel];
+      if (!reward || level < rewardLevel) return reply(callback,{ok:false,message:"Pehle required Level unlock karo."});
+      target.equippedLevelVehicle = rewardLevel;
+    } else return reply(callback,{ok:false,message:"Invalid reward type."});
+    saveDB();
+    reply(callback,{ok:true,kind,level:rewardLevel,equippedLevelTheme:Number(target.equippedLevelTheme)||0,equippedLevelVehicle:Number(target.equippedLevelVehicle)||0});
+    io.emit("profile-level-reward-update",{profileId:String(user.id),kind,level:rewardLevel});
+  });
+
   socket.on("claim-custom-id", (data, callback) => {
     const user = getUser(socket);
     if (!user) return reply(callback, {ok:false,message:"Register first."});
