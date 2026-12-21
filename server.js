@@ -564,6 +564,8 @@ app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
   res.json({ ok: true, accounts });
 });
 
+const HUKA_PERMISSION_CATALOG = [{id:"users",name:"User Directory"},{id:"rooms",name:"Room Management"},{id:"wallet",name:"Staff Coin Tools"},{id:"svip",name:"SVIP Management"},{id:"gifts",name:"Gift Tools"},{id:"families",name:"Family Management"},{id:"events",name:"Event Management"},{id:"support",name:"Customer Support"},{id:"content",name:"Content Management"},{id:"reports",name:"Reports & Analytics"},{id:"my_room",name:"Host Room Tools"}];
+function effectiveHukaStaffModules(assignment){const base=HUKA_STAFF_MODULES[assignment?.role]||[];const override=assignment?.permissions;if(!override||typeof override!=="object")return [...base];const allowed=new Set(base);for(const id of Array.isArray(override.deny)?override.deny:[])allowed.delete(id);for(const id of Array.isArray(override.allow)?override.allow:[])if(HUKA_PERMISSION_CATALOG.some(item=>item.id===id))allowed.add(id);return [...allowed];}
 app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
   db.staffRoles ||= {};
   res.set("Cache-Control", "no-store");
@@ -623,6 +625,10 @@ app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
   saveDB();
   res.json({ ok: true, profileId });
 });
+app.get("/api/owner/staff/permissions/:profileId",requireHukaOwner,(req,res)=>{const profileId=String(req.params.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment||assignment.active===false)return res.status(404).json({ok:false,message:"Active staff assignment not found."});res.set("Cache-Control","no-store");res.json({ok:true,profileId,role:assignment.role,roleName:HUKA_STAFF_ROLES.find(x=>x.id===assignment.role)?.name||assignment.role,modules:HUKA_PERMISSION_CATALOG,base:HUKA_STAFF_MODULES[assignment.role]||[],effective:effectiveHukaStaffModules(assignment),permissions:assignment.permissions||{allow:[],deny:[]}});});
+app.post("/api/owner/staff/permissions",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment||assignment.active===false)return res.status(404).json({ok:false,message:"Active staff assignment not found."});const valid=new Set(HUKA_PERMISSION_CATALOG.map(x=>x.id));const allow=Array.isArray(req.body?.allow)?[...new Set(req.body.allow.map(String))]:[];const deny=Array.isArray(req.body?.deny)?[...new Set(req.body.deny.map(String))]:[];if([...allow,...deny].some(id=>!valid.has(id)))return res.status(400).json({ok:false,message:"Unknown permission selected."});assignment.permissions={allow:allow.filter(id=>!deny.includes(id)),deny};assignment.permissionsUpdatedAt=Date.now();assignment.permissionsUpdatedBy="100001";recordOwnerActivity({type:"staff",action:"permissions_updated",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Custom staff permissions updated"});saveDB();res.json({ok:true,message:"Custom permissions saved.",effective:effectiveHukaStaffModules(assignment)});});
+app.post("/api/owner/staff/permissions/reset",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment)return res.status(404).json({ok:false,message:"Staff assignment not found."});delete assignment.permissions;delete assignment.permissionsUpdatedAt;delete assignment.permissionsUpdatedBy;saveDB();res.json({ok:true,message:"Default role permissions restored.",effective:effectiveHukaStaffModules(assignment)});});
+
 
 // Staff sessions are short-lived and held in memory; every staff API checks role server-side.
 const hukaStaffSessions = new Map();
@@ -833,7 +839,8 @@ app.get("/api/staff/me", requireHukaStaff, (req, res) => {
     name: profile.name || "Huka User",
     role: role.id,
     roleName: role.name,
-    modules: HUKA_STAFF_MODULES[role.id] || [],
+    modules: effectiveHukaStaffModules(db.staffRoles?.[req.hukaStaff.profileId]),
+    defaultModules: HUKA_STAFF_MODULES[role.id] || [],
     canManageStaff: role.id === "super_admin" || role.id === "admin",
     assignableRoles: staffAssignableRoles(role.id)
   });
@@ -949,7 +956,8 @@ app.post("/api/coin-seller/sale",requireHukaStaff,requireHukaCoinSeller,(req,res
 });
 
 function requireStaffModule(moduleName, req, res, next) {
-  const allowed = HUKA_STAFF_MODULES[req.hukaStaff?.role] || [];
+  const assignment = db.staffRoles?.[req.hukaStaff?.profileId];
+  const allowed = effectiveHukaStaffModules(assignment);
   if (!allowed.includes(moduleName)) {
     return res.status(403).json({ ok: false, message: "Your staff role does not have access to this module." });
   }
