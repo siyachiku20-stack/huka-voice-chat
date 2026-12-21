@@ -5201,7 +5201,8 @@ function getMembers(room) {
       level: user.level || 1,
 
       frame: user.frame || "frame_free",
-      frameData: getFrameDesign(user.frame || "frame_free"),
+      frameData: (()=>{const grant=(profile.ownerGrantedRewards||[]).find(x=>x.rewardId===String(user.frame||profile.frame||"")&&x.type==="frame"&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now()));return grant?{id:grant.rewardId,name:grant.name,gradient:"linear-gradient(135deg,#f6d365,#a855f7)",imageUrl:grant.assetUrl}:getFrameDesign(user.frame||"frame_free");})(),
+      equippedOwnerEntry: (()=>{const id=String(profile.equippedCosmetics?.entryEffect||"");return (profile.ownerGrantedRewards||[]).find(x=>x.rewardId===id&&x.type==="entry"&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now()))||null;})(),
 
       svipLevel: svipActive
         ? Number(profile.svipLevel) || 1
@@ -6335,13 +6336,19 @@ socket.on("get-bag", (data, callback) => {
   const ownedItems = [
     ...profile.ownedFrames,
     ...profile.bagItems,
+    ...granted.map(x=>x.rewardId),
     ...Object.keys(profile.temporaryRocketRewards || {})
       .filter(itemId => Number(profile.temporaryRocketRewards[itemId]) > Date.now())
   ];
 
+  const now=Date.now();
+  const granted=(profile.ownerGrantedRewards||[]).filter(x=>!Number(x.expiresAt)||Number(x.expiresAt)>now);
+  const customItems=granted.map(x=>({id:x.rewardId,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,ownerGranted:true,expiresAt:Number(x.expiresAt)||0}));
+  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true).map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,ownerCatalog:true,levelRequired:Number(x.levelRequired)||1}));
   reply(callback, {
     ok: true,
-    items: BAG_ITEMS,
+    items: [...BAG_ITEMS,...customItems],
+    ownerCatalogItems: catalogItems,
     categories: BAG_CATEGORIES,
     ownedItems: [...new Set(ownedItems)],
     temporaryItems: { ...profile.temporaryRocketRewards },
@@ -6442,7 +6449,15 @@ socket.on("equip-bag-item", (data, callback) => {
     });
   }
 
-  const itemId = clean(data?.itemId, 80);
+  const itemId = clean(data?.itemId, 120);
+  const customGrant=(profile.ownerGrantedRewards||[]).find(x=>x.rewardId===itemId&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now()));
+  if(customGrant){
+    profile.equippedCosmetics ||= {};
+    if(customGrant.type==="frame"){profile.frame=itemId;user.frame=itemId;}
+    else profile.equippedCosmetics.entryEffect=itemId;
+    saveDB();const activeRoom=getRoom(socket);if(activeRoom)updateRoom(activeRoom);
+    return reply(callback,{ok:true,message:"Owner reward equipped.",equipped:{frame:profile.frame||"frame_free",...profile.equippedCosmetics}});
+  }
   const item = BAG_ITEMS.find(x => x.id === itemId);
 
   if (!item) {
