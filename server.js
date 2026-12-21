@@ -644,16 +644,20 @@ function requireHukaStaff(req, res, next) {
 }
 
 const HUKA_STAFF_MODULES = {
-  super_admin: ["users", "rooms", "wallet", "svip", "gifts", "families", "events", "support", "content", "reports", "settings"],
+  // Staff user directory is read-only; Ban/Unban is Owner-only.
+  super_admin: ["users", "rooms", "wallet", "svip", "gifts", "families", "events", "support", "content", "reports"],
   admin: ["users", "rooms", "gifts", "families", "events", "support", "content", "reports"],
   moderator: ["rooms", "users", "support"],
   host: ["my_room"],
   family: ["families"],
   event_manager: ["events"],
   support: ["support", "users"],
-  finance: ["wallet", "reports"],
+  // Finance can view reports, not adjust user wallets.
+  finance: ["reports"],
   vip_manager: ["svip", "users"],
-  content_manager: ["content"]
+  content_manager: ["content"],
+  // Coin Seller has no general staff-dashboard modules.
+  coin_seller: []
 };
 
 
@@ -1306,7 +1310,7 @@ app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
 
 // Staff user moderation: server-side permission check, persisted reason and audit trail.
 app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
-  requireStaffModule("users", req, res, next), (req, res) => {
+  requireStaffModule("user_moderation", req, res, next), (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
@@ -1335,7 +1339,7 @@ app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
 });
 
 app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
-  requireStaffModule("users", req, res, next), (req, res) => {
+  requireStaffModule("user_moderation", req, res, next), (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   const profileId = requestedId === "100" ? "100001" : requestedId;
