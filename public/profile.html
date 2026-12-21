@@ -1009,6 +1009,9 @@ button {
 .huka-level-customid-label{display:block;margin:0 0 12px;font-size:20px;color:#d8e3eb}
 .huka-level-customid-days{display:block;margin:0 0 12px;font-size:20px;color:#d8e3eb}
 .huka-level-customid-status{position:absolute;bottom:0;left:0;right:0;height:56px;display:grid;place-items:center;background:#a7bbc733;border-top:1px solid #d9efff22;color:#d6e0e6;font-size:25px}
+.huka-level-equip-btn{border:1px solid #9bd8e9;border-radius:22px;background:linear-gradient(135deg,#17647b,#123b59);color:#fff;padding:8px 18px;font-size:14px;font-weight:800;cursor:pointer}
+main.app.huka-level-theme-equipped{background:linear-gradient(160deg,var(--huka-equipped-theme-a),var(--huka-equipped-theme-b))!important}
+main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(160deg,var(--huka-equipped-theme-a),var(--huka-equipped-theme-b))}
 .huka-level-customid-choose{border:1px solid #9bd8e9;border-radius:22px;background:linear-gradient(135deg,#17647b,#123b59);color:#fff;padding:9px 18px;font-size:14px;font-weight:800}
 .huka-level-customid-card.is-unlocked .huka-level-customid-status{color:#a4f3c4;font-size:13px;font-weight:800}
 @media(max-width:520px){.huka-level-customid-title{margin:48px 0 28px}.huka-level-customid-grid{gap:10px}.huka-level-customid-card{height:280px;border-radius:17px}.huka-level-customid-card h3{font-size:14px;padding:6px 10px}.huka-level-customid-emblem{height:155px}.huka-level-customid-shield{width:112px;height:105px}.huka-level-customid-number{font-size:60px}.huka-level-customid-crown{top:20px;font-size:24px}.huka-level-customid-label,.huka-level-customid-days{font-size:15px;margin-bottom:10px}.huka-level-customid-status{height:46px;font-size:21px}}
@@ -2846,6 +2849,7 @@ function updateProfileCoverUI() {
 
 function renderProfile() {
     if (!profile) return;
+    applyEquippedLevelTheme();
 
     const name = profile.name || getUserName();
     const avatar = profile.avatar || profile.dp || "";
@@ -3762,6 +3766,22 @@ function renderLevelFrames(showAll) {
     }
 }
 
+async function equipLevelReward(kind, level) {
+    const result=await emitRequest("equip-level-reward",{kind,level:Number(level)});
+    if(!result || result.ok!==true){alert(result?.message||"Reward equip nahi ho saka.");return;}
+    profile.equippedLevelTheme=Number(result.equippedLevelTheme)||0;
+    profile.equippedLevelVehicle=Number(result.equippedLevelVehicle)||0;
+    applyEquippedLevelTheme();
+    renderLevelThemes(document.getElementById("levelPageThemesMore")?.dataset.expanded==="true");
+    renderLevelVehicles(document.getElementById("levelPageVehiclesMore")?.dataset.expanded==="true");
+    alert(kind==="theme"?"Theme equip ho gaya.":"Vehicle equip ho gaya.");
+}
+function applyEquippedLevelTheme() {
+    const themes={5:["#087d79","#003b43"],15:["#314b9e","#071c55"],25:["#245cb1","#071b4c"],35:["#087d91","#073c4a"],45:["#98712b","#302044"],55:["#713d9b","#1d1748"],65:["#087c9d","#06334e"],75:["#674aa5","#17163f"],85:["#14795d","#092e38"],95:["#4c70b7","#101c4b"]};
+    const app=document.querySelector("main.app");
+    const selected=themes[Number(profile?.equippedLevelTheme)];
+    if(app){app.style.setProperty("--huka-equipped-theme-a",selected?selected[0]:"");app.style.setProperty("--huka-equipped-theme-b",selected?selected[1]:"");app.classList.toggle("huka-level-theme-equipped",!!selected);}
+}
 function toggleLevelThemes() {
     const button = $("levelPageThemesMore");
     if (!button) return;
@@ -3792,7 +3812,11 @@ function renderLevelThemes(showAll) {
         const badge=document.createElement("div"); badge.className="huka-level-theme-badge"; badge.textContent="Lv."+item.level;
         const stars=document.createElement("div"); stars.className="huka-level-theme-stars"; stars.textContent="★".repeat(item.level>=25?2:1);
         const name=document.createElement("strong"); name.className="huka-level-theme-name"; name.textContent="Lv."+item.level+" Theme";
-        const status=document.createElement("div"); status.className="huka-level-theme-status"; status.textContent=unlocked?"✓ UNLOCKED":"🔒";
+      const status=document.createElement("div"); status.className="huka-level-theme-status";
+        const equipped=Number(profile?.equippedLevelTheme)===item.level;
+        if (!unlocked) status.textContent="🔒 LOCKED";
+        else if (equipped) status.textContent="✓ EQUIPPED";
+        else { const btn=document.createElement("button");btn.type="button";btn.className="huka-level-equip-btn";btn.textContent="Equip";btn.addEventListener("click",()=>equipLevelReward("theme",item.level));status.appendChild(btn); }
         card.append(heading,badge,stars,name,status); grid.appendChild(card);
     });
     if(button){button.style.display=items.length>4?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
@@ -3824,7 +3848,11 @@ function renderLevelVehicles(showAll) {
       const unlocked=level>=item.level,card=document.createElement("article");card.className="huka-level-vehicle-card"+(unlocked?" is-unlocked":"");
       const heading=document.createElement("h3");heading.textContent="Lv."+item.level;
       const artBox=document.createElement("div");artBox.className="huka-level-vehicle-art";artBox.innerHTML=art(item);
-      const status=document.createElement("div");status.className="huka-level-vehicle-status";status.textContent=unlocked?"✓ UNLOCKED":"🔒";
+      const status=document.createElement("div");status.className="huka-level-vehicle-status";
+      const equipped=Number(profile?.equippedLevelVehicle)===item.level;
+      if(!unlocked)status.textContent="🔒 LOCKED";
+      else if(equipped)status.textContent="✓ EQUIPPED";
+      else {const btn=document.createElement("button");btn.type="button";btn.className="huka-level-equip-btn";btn.textContent="Equip";btn.addEventListener("click",()=>equipLevelReward("vehicle",item.level));status.appendChild(btn);}
       card.append(heading,artBox,status);grid.appendChild(card);
     });
     if(button){button.style.display=items.length>4?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
