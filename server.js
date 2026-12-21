@@ -1083,6 +1083,12 @@ function requireStaffModule(moduleName, req, res, next) {
   next();
 }
 
+function requireAnyStaffModule(moduleNames, req, res, next) {
+  const assignment=db.staffRoles?.[req.hukaStaff?.profileId],allowed=effectiveHukaStaffModules(assignment);
+  if(!moduleNames.some(name=>allowed.includes(name)))return res.status(403).json({ok:false,message:"Your Owner-assigned permissions do not allow this action."});
+  db.staffActivityLog||=[];db.staffActivityLog.unshift({profileId:String(req.hukaStaff?.profileId||""),role:String(req.hukaStaff?.role||""),at:Date.now(),method:String(req.method||""),path:String(req.originalUrl||req.path||"").split("?")[0].slice(0,180),module:moduleNames.filter(name=>allowed.includes(name)).join(",")});db.staffActivityLog=db.staffActivityLog.slice(0,5000);saveDB();next();
+}
+
 // Staff wallet view and audited coin adjustments. Wallet permission is checked server-side.
 app.get("/api/staff/wallet/users", requireHukaStaff, (req, res, next) =>
   requireStaffModule("wallet", req, res, next), (req, res) => {
@@ -1463,7 +1469,7 @@ app.post("/api/staff/families/member", requireHukaStaff, (req, res, next) =>
 });
 
 app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
-  requireStaffModule("users", req, res, next), (req, res) => {
+  requireAnyStaffModule(["users","user_ban","user_unban"], req, res, next), (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const users = Object.entries(db.profiles || {})
     .filter(([id, profile]) => {
@@ -1487,7 +1493,7 @@ app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
 
 // Staff user moderation: server-side permission check, persisted reason and audit trail.
 app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
-  requireStaffModule("user_moderation", req, res, next), (req, res) => {
+  requireStaffModule("user_ban", req, res, next), (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
@@ -1516,7 +1522,7 @@ app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
 });
 
 app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
-  requireStaffModule("user_moderation", req, res, next), (req, res) => {
+  requireStaffModule("user_unban", req, res, next), (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   const profileId = requestedId === "100" ? "100001" : requestedId;
@@ -1535,7 +1541,7 @@ app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
 });
 
 app.get("/api/staff/rooms", requireHukaStaff, (req, res, next) =>
-  requireStaffModule("rooms", req, res, next), (req, res) => {
+  requireAnyStaffModule(["rooms","room_seat_moderation"], req, res, next), (req, res) => {
   const roomIds = new Set([...Object.keys(db.rooms || {}), ...rooms.keys()]);
   const roomList = [...roomIds].slice(0, 150).map(id => {
     const live = rooms.get(String(id));
@@ -2242,29 +2248,6 @@ app.post("/api/staff/rooms/seat-lock", requireHukaStaff, (req,res,next) =>
   db.staffActivityLog||=[];db.staffActivityLog.unshift({profileId:String(req.hukaStaff.profileId),role:String(req.hukaStaff.role),at:Date.now(),method:"POST",path:"/api/staff/rooms/seat-lock",module:"room_seat_moderation",details:(locked?"Locked":"Unlocked")+" seat "+seatNumber+" in room "+roomId});db.staffActivityLog=db.staffActivityLog.slice(0,5000);
   saveDB();res.json({ok:true,roomId,seat:seatNumber,locked,message:locked?"Seat locked.":"Seat unlocked."});
 });
-
-function staffModerateUser(req,res,action){
-  const profileId=String(req.body?.profileId||"").trim(),reason=String(req.body?.reason||"").trim().slice(0,250);
-  if(!/^\d{1,20}$/.test(profileId))return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if(profileId==="100"||profileId==="100001")return res.status(403).json({ok:false,message:"Owner account is protected."});
-  const profile=db.profiles?.[profileId];if(!profile)return res.status(404).json({ok:false,message:"User not found."});
-  profile.moderation||={};
-  if(action==="block"){
-    const hours=Number(req.body?.durationHours),allowed=[1,6,12,24,72,168,720,0];
-    if(!allowed.includes(hours))return res.status(400).json({ok:false,message:"Choose a valid block duration."});
-    if(reason.length<4)return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
-    profile.moderation={...profile.moderation,blocked:true,reason,blockedAt:Date.now(),blockedUntil:hours?Date.now()+hours*3600000:0,blockedBy:"staff:"+String(req.hukaStaff.profileId)};
-  }else{
-    profile.moderation={...profile.moderation,blocked:false,blockedUntil:0,unblockedAt:Date.now(),unblockedBy:"staff:"+String(req.hukaStaff.profileId)};
-  }
-  profile.moderationHistory||=[];profile.moderationHistory.unshift({action,reason:action==="block"?reason:"",by:"staff:"+String(req.hukaStaff.profileId),at:Date.now()});profile.moderationHistory=profile.moderationHistory.slice(0,50);
-  db.staffActivityLog||=[];db.staffActivityLog.unshift({profileId:String(req.hukaStaff.profileId),role:String(req.hukaStaff.role),at:Date.now(),method:"POST",path:"/api/staff/users/"+action,module:action==="block"?"user_ban":"user_unban",targetProfileId:profileId,details:action==="block"?"User blocked":"User unblocked"});db.staffActivityLog=db.staffActivityLog.slice(0,5000);
-  saveDB();
-  if(action==="block")for(const [socketId,user] of online.entries())if(String(user.id)===profileId){const active=io.sockets.sockets.get(socketId);if(active)active.disconnect(true);}
-  return res.json({ok:true,profileId,blocked:action==="block",message:action==="block"?"User blocked and active sessions disconnected.":"User unblocked."});
-}
-app.post("/api/staff/users/block", requireHukaStaff, (req,res,next)=>requireStaffModule("user_ban",req,res,next), (req,res)=>staffModerateUser(req,res,"block"));
-app.post("/api/staff/users/unblock", requireHukaStaff, (req,res,next)=>requireStaffModule("user_unban",req,res,next), (req,res)=>staffModerateUser(req,res,"unblock"));
 
 app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
