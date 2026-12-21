@@ -4585,7 +4585,19 @@ function addExperience(profile, amount) {
     );
   }
 
+  if (newLevel > oldLevel) emitHukaLevelUp(profile, oldLevel, newLevel);
   return reward;
+}
+
+function emitHukaLevelUp(profile, oldLevel, newLevel) {
+  const profileEntry=Object.entries(db.profiles||{}).find(([,item])=>item===profile);
+  if(!profileEntry || Number(newLevel)<=Number(oldLevel))return;
+  const profileId=String(profileEntry[0]);
+  for(const [socketId,onlineUser] of online.entries()){
+    if(String(onlineUser.id)===profileId){
+      io.to(socketId).emit("huka-level-up",{oldLevel:Number(oldLevel),newLevel:Number(newLevel),isLegendary:Number(newLevel)>=100});
+    }
+  }
 }
 
 /* =========================================
@@ -5122,6 +5134,9 @@ function getMembers(room) {
       equippedLevelTheme: Number(profile.equippedLevelTheme) || 0,
       equippedLevelVehicle: Number(profile.equippedLevelVehicle) || 0,
       equippedLevelEntrance: Number(profile.equippedLevelEntrance) || 0,
+      equippedLevelChatBubble: Number(profile.equippedLevelChatBubble) || 0,
+      equippedLevelNameplate: Number(profile.equippedLevelNameplate) || 0,
+      level100Legend: Number(profile.level) >= 100,
       name: user.name,
       avatar: profile.avatar || user.avatar || "",
       level: user.level || 1,
@@ -5938,6 +5953,8 @@ result.followers = String(user.id) === targetProfileId
     const themes = {5:{name:"Aurora Theme",a:"#087d79",b:"#003b43"},15:{name:"Starlight Theme",a:"#314b9e",b:"#071c55"},25:{name:"Cosmic Theme",a:"#245cb1",b:"#071b4c"},35:{name:"Mystic Garden",a:"#087d91",b:"#073c4a"},45:{name:"Golden Sky",a:"#98712b",b:"#302044"},55:{name:"Purple Galaxy",a:"#713d9b",b:"#1d1748"},65:{name:"Ocean Dream",a:"#087c9d",b:"#06334e"},75:{name:"Royal Night",a:"#674aa5",b:"#17163f"},85:{name:"Emerald World",a:"#14795d",b:"#092e38"},95:{name:"Celestial Theme",a:"#4c70b7",b:"#101c4b"}};
     const vehicles = {25:"Speed Bike",35:"Desert Buggy",45:"Sky Cruiser",55:"Royal Racer",65:"Emerald Rider",75:"Night Runner",85:"Golden Champion",95:"Galaxy Rover"};
     const entrances = {1:"Bronze Glow",10:"Emerald Trail",20:"Ocean Wave",30:"Royal Violet",40:"Rose Ember",50:"Golden Spark",60:"Emerald Crown",70:"Celestial Blue",80:"Royal Flame",90:"Diamond Light",100:"Legendary Aura"};
+    const chatBubbles = {5:"Soft Glow",15:"Ocean Glass",25:"Violet Dream",35:"Rose Light",50:"Golden Wave",65:"Emerald Shine",80:"Diamond Ice",100:"Legendary Bubble"};
+    const nameplates = {10:"Rookie Star",20:"Ocean Elite",30:"Royal Violet",40:"Rose Master",50:"Golden Legend",60:"Emerald King",70:"Celestial",80:"Royal Phoenix",90:"Diamond Lord",100:"Huka Legend"};
     const level = Number(getLevelProgress(target).level || 1);
     if (kind === "theme") {
       const reward = themes[rewardLevel];
@@ -5951,9 +5968,15 @@ result.followers = String(user.id) === targetProfileId
       const reward = entrances[rewardLevel];
       if (!reward || level < rewardLevel) return reply(callback,{ok:false,message:"Pehle required Level unlock karo."});
       target.equippedLevelEntrance = rewardLevel;
+    } else if (kind === "chatBubble") {
+      if (!chatBubbles[rewardLevel] || level < rewardLevel) return reply(callback,{ok:false,message:"Pehle required Level unlock karo."});
+      target.equippedLevelChatBubble = rewardLevel;
+    } else if (kind === "nameplate") {
+      if (!nameplates[rewardLevel] || level < rewardLevel) return reply(callback,{ok:false,message:"Pehle required Level unlock karo."});
+      target.equippedLevelNameplate = rewardLevel;
     } else return reply(callback,{ok:false,message:"Invalid reward type."});
     saveDB();
-    reply(callback,{ok:true,kind,level:rewardLevel,equippedLevelTheme:Number(target.equippedLevelTheme)||0,equippedLevelVehicle:Number(target.equippedLevelVehicle)||0,equippedLevelEntrance:Number(target.equippedLevelEntrance)||0});
+    reply(callback,{ok:true,kind,level:rewardLevel,equippedLevelTheme:Number(target.equippedLevelTheme)||0,equippedLevelVehicle:Number(target.equippedLevelVehicle)||0,equippedLevelEntrance:Number(target.equippedLevelEntrance)||0,equippedLevelChatBubble:Number(target.equippedLevelChatBubble)||0,equippedLevelNameplate:Number(target.equippedLevelNameplate)||0});
     io.emit("profile-level-reward-update",{profileId:String(user.id),kind,level:rewardLevel});
     const activeRoom = getRoom(socket);
     if (activeRoom && isMember(activeRoom, socket)) updateRoom(activeRoom);
@@ -7786,10 +7809,12 @@ if (bountyProfile) {
 
     profile.coins -= totalCost;
 // GIFT XP REWARD
+const giftOldLevel=updateLevel(profile);
 profile.totalExperience =
   (Number(profile.totalExperience) || 0) + totalCost;
 
-updateLevel(profile);
+const giftNewLevel=updateLevel(profile);
+if(giftNewLevel>giftOldLevel)emitHukaLevelUp(profile,giftOldLevel,giftNewLevel);
      
     // CP XP is earned only when gifting to your CP Partner.
     if (
