@@ -639,17 +639,29 @@ app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
 
 app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
   const profileId = String(req.body?.profileId || "").trim();
-  if (!Object.prototype.hasOwnProperty.call(db.staffRoles || {}, profileId)) {
-    return res.status(404).json({ ok: false, message: "Staff assignment not found." });
-  }
-  const removedRole = db.staffRoles[profileId]?.role || "";
+  if (!/^\\d{4,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
+  if (profileId === "100" || profileId === "100001") return res.status(403).json({ok:false,message:"Owner role cannot be removed."});
+  const assignment = db.staffRoles?.[profileId];
+  if (!assignment) return res.status(404).json({ ok: false, message: "Staff assignment not found." });
+  const removedRole = String(assignment.role || "");
   delete db.staffRoles[profileId];
   if (removedRole === "coin_seller" && db.coinSellers?.[profileId]) {
     db.coinSellers[profileId].active = false;
     db.coinSellers[profileId].updatedAt = Date.now();
   }
+  let revokedStaffSessions = 0;
+  for (const [sessionToken, session] of hukaStaffSessions.entries()) {
+    if (String(session.profileId) === profileId) {
+      hukaStaffSessions.delete(sessionToken);
+      revokedStaffSessions++;
+    }
+  }
+  const profile = db.profiles?.[profileId] || {};
+  recordSecurityEvent({type:"staff",source:"owner",action:"staff_role_removed",profileId:String(profile.displayId||profileId),userName:String(profile.name||"Huka User"),details:"Owner removed "+removedRole+" role; revoked "+revokedStaffSessions+" active Staff Panel session(s)."});
+  recordOwnerActivity({type:"staff",action:"staff_role_removed",profileId,userName:String(profile.name||"Huka User"),details:"Owner removed "+removedRole+" role and revoked active staff sessions."});
   saveDB();
-  res.json({ ok: true, profileId });
+  res.set("Cache-Control","no-store");
+  res.json({ ok: true, profileId, removedRole, revokedStaffSessions, message:"Staff role removed. Active Staff Panel sessions have been logged out." });
 });
 app.get("/api/owner/staff/permissions/:profileId",requireHukaOwner,(req,res)=>{const profileId=String(req.params.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment||assignment.active===false)return res.status(404).json({ok:false,message:"Active staff assignment not found."});res.set("Cache-Control","no-store");res.json({ok:true,profileId,role:assignment.role,roleName:HUKA_STAFF_ROLES.find(x=>x.id===assignment.role)?.name||assignment.role,modules:HUKA_PERMISSION_CATALOG,base:HUKA_STAFF_MODULES[assignment.role]||[],effective:effectiveHukaStaffModules(assignment),permissions:assignment.permissions||{allow:[],deny:[]}});});
 app.post("/api/owner/staff/permissions",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment||assignment.active===false)return res.status(404).json({ok:false,message:"Active staff assignment not found."});const valid=new Set(HUKA_PERMISSION_CATALOG.map(x=>x.id));const allow=Array.isArray(req.body?.allow)?[...new Set(req.body.allow.map(String))]:[];const deny=Array.isArray(req.body?.deny)?[...new Set(req.body.deny.map(String))]:[];if([...allow,...deny].some(id=>!valid.has(id)))return res.status(400).json({ok:false,message:"Unknown permission selected."});assignment.permissions={allow:allow.filter(id=>!deny.includes(id)),deny};assignment.permissionsUpdatedAt=Date.now();assignment.permissionsUpdatedBy="100001";recordOwnerActivity({type:"staff",action:"permissions_updated",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Custom staff permissions updated"});saveDB();res.json({ok:true,message:"Custom permissions saved.",effective:effectiveHukaStaffModules(assignment)});});
