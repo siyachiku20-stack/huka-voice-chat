@@ -641,6 +641,7 @@ function renderSeats() {
       avatar.style.background =
         frameData.gradient ||
         "linear-gradient(135deg,#9333ea,#ec4899)";
+      if(frameData.imageUrl){const customFrame=document.createElement("img");customFrame.src=frameData.imageUrl;customFrame.alt=frameData.name||"Owner Frame";customFrame.style.cssText="position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);object-fit:contain;pointer-events:none;z-index:5";customFrame.onerror=()=>customFrame.remove();avatar.appendChild(customFrame);}
       if(member?.level100Legend){
         avatar.style.background="linear-gradient(135deg,#fff0a6,#d49a24,#fff7c9,#7b4ac1)";
         avatar.style.boxShadow="0 0 0 2px #f9df82,0 0 18px #f4c84f";
@@ -873,6 +874,7 @@ function renderMembers() {
     avatarFrame.style.background =
       frameData.gradient ||
       "linear-gradient(135deg,#9333ea,#ec4899)";
+    if(frameData.imageUrl){const customFrame=document.createElement("img");customFrame.src=frameData.imageUrl;customFrame.alt=frameData.name||"Owner Frame";customFrame.style.cssText="position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);object-fit:contain;pointer-events:none;z-index:4";customFrame.onerror=()=>customFrame.remove();avatarFrame.style.position="relative";avatarFrame.appendChild(customFrame);}
     const memberLevelForFrame = Math.max(1, Math.min(100, Number(member.level) || 1));
     if (memberLevelForFrame >= 100) {
       avatarFrame.style.background="linear-gradient(135deg,#fff0a6,#d49a24,#fff7c9,#7b4ac1)";
