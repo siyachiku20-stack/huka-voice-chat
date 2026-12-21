@@ -342,6 +342,9 @@ function joinRoom() {
 
     currentSeats = response.seats || [];
     currentMembers = response.members || [];
+    currentMembers.forEach(member=>hukaSeenRoomMemberIds.add(String(member?.id??member?.userId??"")));
+    const ownLevelEntrance=currentMembers.find(member=>String(member?.id??member?.userId??"")===String(userId));
+    if(ownLevelEntrance?.equippedLevelEntrance)window.setTimeout(()=>showHukaLevelEntrance(ownLevelEntrance),650);
 
     // Reliable SVIP entry fallback: use the joined-room snapshot directly.
     // The separate socket event can arrive before the room UI is ready.
@@ -493,6 +496,46 @@ function updateRoomSettings(settings) {
 /* ==========================================
    SEAT RENDERING WITH PROFILE FRAMES
 ========================================== */
+
+const hukaSeenRoomMemberIds = new Set();
+let hukaEntranceStyleAdded = false;
+function showHukaLevelEntrance(member) {
+  const level=Number(member?.equippedLevelEntrance)||0;
+  const designs={
+    1:["#c98b55","#68402c"],10:["#4bd2a4","#08775d"],20:["#77d7ee","#176b91"],
+    30:["#b88ce9","#5b388d"],40:["#e8877e","#94433e"],50:["#f7bd45","#9b5b0b"],
+    60:["#65d78d","#17643c"],70:["#8bc5ff","#315baf"],80:["#ed9a53","#8b3c27"],
+    90:["#9cecff","#397baf"],100:["#f4d477","#7d4baf"]
+  };
+  const colors=designs[level];
+  if(!colors)return;
+  if(!hukaEntranceStyleAdded){
+    const style=document.createElement("style");
+    style.id="huka-level-entrance-style";
+    style.textContent=`
+      @keyframes hukaEntranceSweep{0%{opacity:0;transform:translateX(-120%) scale(.82)}18%{opacity:1}72%{opacity:1;transform:translateX(0) scale(1)}100%{opacity:0;transform:translateX(120%) scale(1.04)}}
+      @keyframes hukaEntranceGlow{0%,100%{filter:drop-shadow(0 0 4px #fff7)}50%{filter:drop-shadow(0 0 18px #fff)}}
+      .huka-level-entry-overlay{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#071b2dcc,#020812bb 65%,transparent);animation:hukaEntranceFade 3.4s ease forwards}
+      @keyframes hukaEntranceFade{0%,80%{opacity:1}100%{opacity:0}}
+      .huka-level-entry-card{width:min(82vw,390px);padding:24px 18px;border:1px solid #d7f5ff99;border-radius:24px;text-align:center;color:#fff;background:linear-gradient(135deg,var(--entry-a),var(--entry-b));box-shadow:0 0 35px var(--entry-a),inset 0 0 24px #fff3;overflow:hidden;animation:hukaEntranceGlow 1s ease-in-out infinite}
+      .huka-level-entry-label{font-size:13px;letter-spacing:3px;font-weight:900;opacity:.9}
+      .huka-level-entry-name{font-size:25px;font-weight:900;margin:12px 0 5px;text-shadow:0 2px 8px #0008}
+      .huka-level-entry-level{font-size:15px;font-weight:800}
+      .huka-level-entry-line{height:5px;border-radius:9px;margin-top:18px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:hukaEntranceSweep 1.1s ease-in-out infinite}
+    `;
+    document.head.appendChild(style);hukaEntranceStyleAdded=true;
+  }
+  document.querySelector(".huka-level-entry-overlay")?.remove();
+  const overlay=document.createElement("div");overlay.className="huka-level-entry-overlay";
+  const card=document.createElement("div");card.className="huka-level-entry-card";
+  card.style.setProperty("--entry-a",colors[0]);card.style.setProperty("--entry-b",colors[1]);
+  const label=document.createElement("div");label.className="huka-level-entry-label";label.textContent="✦ SPECIAL ENTRANCE ✦";
+  const name=document.createElement("div");name.className="huka-level-entry-name";name.textContent=String(member?.name||"Huka User");
+  const badge=document.createElement("div");badge.className="huka-level-entry-level";badge.textContent="LEVEL "+level+" ENTRANCE";
+  const line=document.createElement("div");line.className="huka-level-entry-line";
+  card.append(label,name,badge,line);overlay.appendChild(card);document.body.appendChild(overlay);
+  window.setTimeout(()=>overlay.remove(),3500);
+}
 
 function getLevelVehicleName(level) {
   return ({25:"Speed Bike",35:"Desert Buggy",45:"Sky Cruiser",55:"Royal Racer",65:"Emerald Rider",75:"Night Runner",85:"Golden Champion",95:"Galaxy Rover"})[Number(level)] || "";
@@ -3126,7 +3169,15 @@ socket.on("svip-entry", member => {
 });
 
 socket.on("members-update", data => {
-  currentMembers = Array.isArray(data?.members) ? data.members : [];
+  const nextMembers = Array.isArray(data?.members) ? data.members : [];
+  nextMembers.forEach(member=>{
+    const memberId=String(member?.id??member?.userId??"");
+    if(memberId && !hukaSeenRoomMemberIds.has(memberId) && Number(member?.equippedLevelEntrance)>0) {
+      showHukaLevelEntrance(member);
+    }
+    if(memberId)hukaSeenRoomMemberIds.add(memberId);
+  });
+  currentMembers = nextMembers;
 
   // Fallback: play the joining user's SVIP entry from the room member snapshot.
   if (Array.isArray(currentMembers)) {
