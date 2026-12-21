@@ -359,6 +359,51 @@ async function persistFirestoreSnapshot(snapshot) {
 }
 
 
+/* DAILY FIRESTORE SNAPSHOTS
+   Retains seven daily copies in a separate Firestore collection.
+   Requires Firebase Admin credentials and Firestore access. */
+let automaticBackupRunning = false;
+let lastAutomaticBackup = { at: 0, ok: null, error: "" };
+async function runAutomaticFirestoreBackup() {
+  if (!firestore || automaticBackupRunning) return;
+  automaticBackupRunning = true;
+  const backupId = "daily-" + new Date().toISOString().replace(/[:.]/g, "-");
+  const backupRef = firestore.collection("huka_voice_chat_backups").doc(backupId);
+  try {
+    const latest = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").limit(1).get();
+    const latestAt = latest.empty ? 0 : Number(latest.docs[0].data()?.createdAt) || 0;
+    if (latestAt && Date.now() - latestAt < 23 * 60 * 60 * 1000) {
+      lastAutomaticBackup = { at: latestAt, ok: true, error: "" };
+      return;
+    }
+    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: 7 });
+    for (const mapName of FIRESTORE_MAPS) {
+      const source = db[mapName] && typeof db[mapName] === "object" ? db[mapName] : {};
+      const records = backupRef.collection("maps").doc(mapName).collection("records");
+      const entries = Object.entries(source);
+      for (let offset = 0; offset < entries.length; offset += 350) {
+        const batch = firestore.batch();
+        for (const [key, value] of entries.slice(offset, offset + 350)) {
+          batch.set(records.doc(firestoreDocId(key)), { __hukaKey: String(key), value: cloneForFirestore(value) });
+        }
+        await batch.commit();
+      }
+    }
+    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(db.nextUserId) || 100001, nextRoomId: Number(db.nextRoomId) || 100001 }, { merge: true });
+    const old = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").get();
+    const expired = old.docs.slice(7);
+    for (const doc of expired) await firestore.recursiveDelete(doc.ref);
+    lastAutomaticBackup = { at: Date.now(), ok: true, error: "" };
+    console.log("Automatic Firestore backup completed:", backupId);
+  } catch (error) {
+    lastAutomaticBackup = { at: Date.now(), ok: false, error: String(error.message || "Automatic backup failed").slice(0, 180) };
+    try { await backupRef.set({ status: "failed", error: lastAutomaticBackup.error, failedAt: Date.now() }, { merge: true }); } catch (_) {}
+    recordRuntimeError("automatic_backup_failed", error, "Firestore daily backup");
+  } finally {
+    automaticBackupRunning = false;
+  }
+}
+
 /* UNIQUE SEQUENTIAL IDS
    Keep numeric IDs increasing and never overwrite an existing profile or room. */
 function allocateSequentialId(mapName, counterName) {
@@ -10703,6 +10748,8 @@ async function startServer() {
   if (firestore) {
     try {
       await loadFirestoreDB();
+      runAutomaticFirestoreBackup().catch(error => recordRuntimeError("automatic_backup_failed", error, "startup"));
+      setInterval(() => runAutomaticFirestoreBackup().catch(error => recordRuntimeError("automatic_backup_failed", error, "scheduled")), 60 * 60 * 1000);
     } catch (error) {
       console.error("Firestore startup load failed:", error.message);
       console.error("Server will not start to avoid using unsaved local-only data.");
