@@ -1570,7 +1570,6 @@ app.post("/api/owner/users/moderation", requireHukaOwner, (req, res) => {
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   if (!["block","unblock"].includes(action)) return res.status(400).json({ok:false,message:"Choose block or unblock."});
-  if (action === "block" && reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
   const profileId = requestedId === "100" ? "100001" : requestedId;
   if (profileId === "100001") return res.status(403).json({ok:false,message:"Owner account cannot be blocked."});
   const profile = db.profiles?.[profileId];
