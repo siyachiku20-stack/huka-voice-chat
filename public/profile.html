@@ -4920,7 +4920,7 @@ async function loadBagItems() {
         return;
     }
 
-    bagItems = Array.isArray(result.items) ? result.items : [];
+    bagItems = [...(Array.isArray(result.items) ? result.items : []), ...(Array.isArray(result.ownerCatalogItems) ? result.ownerCatalogItems : [])];
     bagOwnedItems = Array.isArray(result.ownedItems)
         ? result.ownedItems
         : [];
@@ -4992,8 +4992,9 @@ function renderBagItems() {
 
         const icon = document.createElement("div");
         icon.className = "bag-item-icon";
-        icon.textContent =
-            item.icon || BAG_CATEGORY_ICONS[item.category] || "🎁";
+        if(item.assetUrl && item.category==="frame"){
+            const image=document.createElement("img");image.src=item.assetUrl;image.alt=item.name||"Custom Frame";image.style.cssText="width:100%;height:100%;object-fit:contain";icon.appendChild(image);
+        } else { icon.textContent=item.icon||BAG_CATEGORY_ICONS[item.category]||"🎁"; }
 
         const title = document.createElement("h4");
         title.textContent = item.name || "Huka Item";
@@ -5003,7 +5004,7 @@ function renderBagItems() {
             BAG_CATEGORY_NAMES[item.category] || item.category || "Item";
 
         const price = document.createElement("p");
-        price.textContent =
+        price.textContent = item.ownerGranted ? (item.expiresAt ? "Owner Gift · Time-limited" : "Owner Gift · Permanent") : item.ownerCatalog ? "Owner reward available after Owner grant" :
             Number(item.price || 0) === 0
                 ? "FREE"
                 : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins";
@@ -5025,6 +5026,8 @@ function renderBagItems() {
             button.textContent = "Equip";
             button.onclick = () => equipBagItem(item.id);
 
+        } else if(item.ownerCatalog){
+            button.className="secondary";button.textContent="Not Granted";button.disabled=true;
         } else {
             button.className = "primary";
             button.textContent = "Buy";
