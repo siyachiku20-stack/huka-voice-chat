@@ -75,6 +75,27 @@
 <div id="hukaGameProviderStatus" class="module"><b>Checking provider…</b></div>
 <div id="hukaGameProviderEvents" class="muted" style="margin-top:8px">Recent provider events will appear here.</div>
 <div class="divider" style="height:1px;background:#56336f;margin:16px 0"></div><h3>Publish App Announcement</h3><form id="ownerAnnouncementForm" style="display:grid;gap:8px"><input id="ownerAnnouncementTitle" class="input" style="margin:0" maxlength="80" placeholder="Announcement title" required><textarea id="ownerAnnouncementMessage" class="input" style="margin:0;min-height:90px" maxlength="1200" placeholder="Announcement message" required></textarea><button class="btn" type="submit">Publish Announcement</button></form><div id="ownerAnnouncementMessageStatus" class="error"></div><h3>Owner Announcements</h3><div id="ownerAnnouncementsList" style="display:grid;gap:8px"><p class="muted">Login to load announcements.</p></div></section><section class="panel" style="margin-top:14px"><h2>🔒 User Age, Country &amp; Gender</h2><p class="muted">These details are locked after the user's first save. Only the Huka Owner can update them here.</p><form id="ownerProfileDetailsForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"><input id="ownerDetailsProfileId" class="input" style="margin:0" inputmode="numeric" placeholder="User Huka ID" required><input id="ownerDetailsAge" class="input" style="margin:0" type="number" min="13" max="120" step="1" placeholder="Age" required><select id="ownerDetailsCountry" class="input" style="margin:0" required><option value="">Select Country</option><option>India</option><option>Saudi Arabia</option><option>Bangladesh</option><option>Pakistan</option><option>Nepal</option><option>United Arab Emirates</option><option>Other</option></select><select id="ownerDetailsGender" class="input" style="margin:0"><option value="">Select Gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select><button class="btn" type="submit">Save Owner Changes</button></form><div id="ownerProfileDetailsMessage" class="error"></div></section>
+<section class="panel" style="margin-top:14px">
+<h2>🖼️ Frame & Entry Management</h2>
+<p class="muted">Owner-only catalog for custom profile Frames and Voice Room Entries. Use HTTPS asset URLs. A catalog entry can be granted to a selected Huka ID permanently or for a set number of days.</p>
+<form id="ownerRewardAddForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+ <input id="ownerRewardName" class="input" style="margin:0" maxlength="60" placeholder="Frame / Entry name" required>
+ <select id="ownerRewardType" class="input" style="margin:0"><option value="frame">Profile Frame</option><option value="entry">Room Entry</option></select>
+ <input id="ownerRewardAsset" class="input" style="margin:0" type="url" maxlength="1000" placeholder="HTTPS image / video URL" required>
+ <input id="ownerRewardLevel" class="input" style="margin:0" type="number" min="1" max="100" value="1" placeholder="Required Level">
+ <button class="btn" type="submit">Add New Reward</button>
+</form><div id="ownerRewardAddMessage" class="error"></div>
+<div class="divider" style="height:1px;background:#56336f;margin:14px 0"></div>
+<h3>🎁 Give Frame / Entry to User</h3>
+<form id="ownerRewardGrantForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+ <input id="ownerRewardUserId" class="input" style="margin:0" inputmode="numeric" placeholder="User Huka ID" required>
+ <select id="ownerRewardSelect" class="input" style="margin:0" required><option value="">Select saved reward</option></select>
+ <input id="ownerRewardDays" class="input" style="margin:0" type="number" min="0" max="3650" value="0" placeholder="Days (0 = permanent)">
+ <input id="ownerRewardReason" class="input" style="margin:0" maxlength="200" value="Owner reward grant" placeholder="Reason">
+ <button class="btn" type="submit">Give Reward</button>
+</form><div id="ownerRewardGrantMessage" class="error"></div>
+<h3 style="margin-top:16px">Saved Frame & Entry Catalog</h3><div id="ownerRewardCatalog" style="display:grid;gap:8px"><p class="muted">Login to load rewards.</p></div>
+</section>
 <section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
 
 
@@ -203,7 +224,7 @@ async function loadLiveActivity(){
  }catch(e){message.textContent=e.message;users.innerHTML="";roomsList.innerHTML="";activity.innerHTML="";}
 }
 document.getElementById("refreshLiveActivity").addEventListener("click",loadLiveActivity);
-async function loadDashboard(){await loadLiveActivity();await loadAppHealth();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerCDKeys();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadDashboard(){await loadLiveActivity();await loadAppHealth();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerRewards();await loadOwnerCDKeys();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
 
 
 async function loadDataProtection(){
@@ -381,6 +402,30 @@ async function loadUserActivity(){
 }
 document.getElementById("userActivitySearchForm").addEventListener("submit",e=>{e.preventDefault();loadUserActivity();});
 document.getElementById("refreshUserActivity").addEventListener("click",loadUserActivity);
+async function loadOwnerRewards(){
+ const list=document.getElementById("ownerRewardCatalog"),select=document.getElementById("ownerRewardSelect");
+ try{
+  const r=await fetch("/api/owner/rewards",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),d=await r.json();
+  if(!r.ok)throw new Error(d.message||"Could not load reward catalog");
+  select.innerHTML='<option value="">Select saved reward</option>'+d.items.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+(x.type==="frame"?"Frame":"Entry")+'</option>').join("");
+  list.innerHTML=d.items.length?d.items.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">'+(x.type==="frame"?"Profile Frame":"Room Entry")+' · Required Level '+Number(x.levelRequired||1)+'</div><div class="muted" style="word-break:break-all">'+escapeHtml(x.assetUrl)+'</div><button class="btn secondary" type="button" data-remove-owner-reward="'+escapeHtml(x.id)+'">Remove from Catalog</button></article>').join(""):'<p class="muted">No custom rewards added yet.</p>';
+ }catch(e){list.innerHTML='<p class="muted">'+escapeHtml(e.message)+'</p>';}
+}
+document.getElementById("ownerRewardAddForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=document.getElementById("ownerRewardAddMessage");msg.textContent="Saving…";
+ try{const r=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name:document.getElementById("ownerRewardName").value.trim(),type:document.getElementById("ownerRewardType").value,assetUrl:document.getElementById("ownerRewardAsset").value.trim(),levelRequired:Number(document.getElementById("ownerRewardLevel").value)})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not add reward");msg.textContent=d.message;e.target.reset();document.getElementById("ownerRewardLevel").value="1";await loadOwnerRewards();}catch(err){msg.textContent=err.message;}
+});
+document.getElementById("ownerRewardGrantForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=document.getElementById("ownerRewardGrantMessage");const payload={profileId:document.getElementById("ownerRewardUserId").value.trim(),rewardId:document.getElementById("ownerRewardSelect").value,days:Number(document.getElementById("ownerRewardDays").value),reason:document.getElementById("ownerRewardReason").value.trim()};
+ if(!payload.rewardId){msg.textContent="Select a saved Frame or Entry.";return;}
+ if(!confirm("Give selected reward to Huka ID "+payload.profileId+"?"))return;
+ msg.textContent="Saving grant…";
+ try{const r=await fetch("/api/owner/rewards/grant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not grant reward");msg.textContent=d.message;}catch(err){msg.textContent=err.message;}
+});
+document.getElementById("ownerRewardCatalog").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-remove-owner-reward]");if(!b)return;const id=b.dataset.removeOwnerReward;if(!confirm("Remove this reward from the catalog? Existing user grants will remain."))return;
+ try{const r=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"remove",id})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not remove reward");document.getElementById("ownerRewardAddMessage").textContent=d.message;await loadOwnerRewards();}catch(err){document.getElementById("ownerRewardAddMessage").textContent=err.message;}
+});
 async function loadOwnerUsers(){
  const message=document.getElementById('ownerUsersMessage'), list=document.getElementById('ownerUsersList');
  message.textContent=''; list.innerHTML='<p class="muted">Loading users…</p>';
