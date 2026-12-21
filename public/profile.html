@@ -336,6 +336,17 @@ button {
 .profile-cover-brand span {
   font-size: clamp(17px,4vw,25px);
 }
+.profile-cover.huka-legend-cover{
+  background:radial-gradient(circle at 78% 18%,#ffe9a866,transparent 30%),linear-gradient(115deg,#170b2d,#54216f 52%,#a66b22);
+  border:1px solid #f6d879;
+  box-shadow:0 0 18px #d5a43c66,inset 0 0 24px #fff2;
+}
+.profile-cover.huka-legend-cover .profile-cover-brand{gap:9px;flex-direction:column;letter-spacing:1.4px}
+.profile-cover.huka-legend-cover .profile-cover-brand img{width:48px;height:48px}
+.profile-cover.huka-legend-cover .profile-cover-brand span{font-size:clamp(14px,3.5vw,20px);color:#ffe8a1}
+.profile-cover.huka-legend-cover .profile-cover-brand::after{content:"LEVEL 80+ · LEGEND REWARD";font-size:9px;letter-spacing:1.5px;color:#f8dca0}
+.profile-cover.huka-legend-cover.huka-level100-cover{background:radial-gradient(circle at 50% 0%,#f7d87955,transparent 42%),linear-gradient(115deg,#130921,#48205e 48%,#9a641e);box-shadow:0 0 24px #e8bc4e88,inset 0 0 28px #fff2}
+.profile-cover.huka-legend-cover.huka-level100-cover .profile-cover-brand::after{content:"👑 LEVEL 100 · HUKA LEGEND";color:#fff0b5}
 .profile-cover::after {
   content: "";
   position: absolute;
@@ -2862,18 +2873,26 @@ function applySVIPProfileFrame() {
 /* ---------- PROFILE COVER ACCESS ---------- */
 
 function updateProfileCoverUI() {
-    const level = Number(profile?.svipLevel || 0);
+    const svipLevel = Number(profile?.svipLevel || 0);
     const expiry = Number(profile?.svipUntil || 0);
-    const unlocked = level >= 5 && level <= 11 && expiry > Date.now();
+    const unlocked = svipLevel >= 5 && svipLevel <= 11 && expiry > Date.now();
+    const userLevel = Math.max(1, Math.min(100, Number(profile?.level) || 1));
+    const legendUnlocked = userLevel >= 80;
+    const level100 = userLevel >= 100;
     const cover = unlocked ? (selectedCover || profile?.coverImage || "") : "";
     const coverImage = $("profileCoverImage");
     const brand = $("profileCoverBrand");
+    const coverBox = $("profileCover");
     const coverAction = $("profileCoverAction");
     const editorSection = $("coverEditorSection");
     const lockedNotice = $("coverLockedNotice");
     const coverPreview = $("coverPreview");
     const coverPreviewEmpty = $("coverPreviewEmpty");
 
+    if (coverBox) {
+      coverBox.classList.toggle("huka-legend-cover", !cover && legendUnlocked);
+      coverBox.classList.toggle("huka-level100-cover", !cover && level100);
+    }
     if (coverImage) {
       if (cover) {
         coverImage.src = cover;
@@ -2883,13 +2902,20 @@ function updateProfileCoverUI() {
         coverImage.style.display = "none";
       }
     }
-    if (brand) brand.style.display = cover ? "none" : "flex";
+    if (brand) {
+      brand.style.display = cover ? "none" : "flex";
+      const brandTitle = brand.querySelector("span");
+      if (brandTitle) brandTitle.textContent = !cover && level100 ? "👑 HUKA LEGEND" : !cover && legendUnlocked ? "✨ LEGEND PROFILE" : "HUKA VOICE CHAT";
+    }
     if (coverAction) {
       coverAction.style.display = unlocked ? "block" : "none";
       coverAction.textContent = cover ? "🖼️ Change Cover" : "🖼️ Add Profile Cover";
     }
     if (editorSection) editorSection.style.display = unlocked ? "block" : "none";
-    if (lockedNotice) lockedNotice.style.display = unlocked ? "none" : "block";
+    if (lockedNotice) {
+      lockedNotice.style.display = unlocked || legendUnlocked ? "none" : "block";
+      if (legendUnlocked && !unlocked) lockedNotice.textContent = "👑 Your Level has unlocked the exclusive Legend Profile Cover.";
+    }
     if (coverPreview) {
       if (cover) {
         coverPreview.src = cover;
@@ -2898,7 +2924,11 @@ function updateProfileCoverUI() {
       } else {
         coverPreview.removeAttribute("src");
         coverPreview.style.display = "none";
-        if (coverPreviewEmpty) coverPreviewEmpty.style.display = "block";
+        if (coverPreviewEmpty) {
+          coverPreview.style.display = "none";
+          coverPreviewEmpty.style.display = "block";
+          coverPreviewEmpty.textContent = legendUnlocked ? (level100 ? "👑 HUKA LEGEND COVER UNLOCKED" : "✨ LEGEND PROFILE COVER UNLOCKED") : "Choose a wide photo for your profile banner";
+        }
       }
     }
 }
