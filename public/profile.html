@@ -259,6 +259,11 @@ button {
 .huka-royal-title[data-tier="elite"]{background:linear-gradient(100deg,#b7791f,#f6d365);color:#392400}
 .huka-royal-title[data-tier="master"]{background:linear-gradient(100deg,#087e9c,#6554c0)}
 .huka-royal-title[data-tier="legend"],.huka-royal-title[data-tier="huka-legend"]{background:linear-gradient(100deg,#6d28d9,#db2777,#eab308);box-shadow:0 0 12px #d98cff}
+/* LEVEL 100 LEGENDARY PROFILE */
+#profileName.huka-level100-name{filter:drop-shadow(0 0 5px #e9b933) drop-shadow(0 0 10px #d9a4ff)}
+#avatarFrame[data-level-frame="100"]:after{content:"👑";position:absolute;z-index:6;top:-17px;left:50%;transform:translateX(-50%);font-size:25px;filter:drop-shadow(0 2px 5px #e6ad22)}
+.huka-level100-badge{display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:4px 8px;border-radius:999px;background:linear-gradient(110deg,#fff1a6,#d8a126,#fff4c4);border:1px solid #fff;color:#4b2b00;font-size:9px;font-weight:1000;box-shadow:0 0 12px #e9bd4d;vertical-align:middle}
+
 /* LEVEL XP PROGRESS */
 
 .level-progress {
@@ -3097,7 +3102,23 @@ function renderProfile() {
             title.textContent = "✦ " + tier + " ✦";
             title.dataset.tier = tier.toLowerCase().replace(/\\s+/g, "-");
         }
+        const isLevel100 = level >= 100;
+        const profileNameElement = $("profileName");
+        if (profileNameElement) {
+            profileNameElement.classList.toggle("huka-level100-name", isLevel100);
+            let legendBadge = $("profileLevel100Badge");
+            if (isLevel100 && !legendBadge) {
+                legendBadge = document.createElement("span");
+                legendBadge.id = "profileLevel100Badge";
+                legendBadge.className = "huka-level100-badge";
+                legendBadge.textContent = "👑 LEVEL 100";
+                profileNameElement.appendChild(legendBadge);
+            } else if (!isLevel100 && legendBadge) {
+                legendBadge.remove();
+            }
+        }
         const avatarFrame = $("avatarFrame");
+        if (avatarFrame) avatarFrame.dataset.levelFrame = String(level);
         if (avatarFrame && !(Number(profile.svipLevel) > 0 && Number(profile.svipUntil) > Date.now())) {
             const frameStyles = level >= 100
                 ? ["linear-gradient(135deg,#fff4a8,#e6a51c,#fff8d5,#8c55d9)","0 0 0 3px #ffe58a,0 0 24px #f6c84d"]
