@@ -1019,6 +1019,12 @@ button {
 .huka-level-entrance-name{font-size:16px;color:#e6f4fb;margin:6px 0 10px;text-align:center}
 .huka-level-entrance-status{margin-top:auto;width:calc(100% + 24px);min-height:56px;display:grid;place-items:center;background:#9db6c733;color:#d8e7ee;font-weight:800}
 @media(max-width:420px){.huka-level-entrance-grid{gap:10px}.huka-level-entrance-card{min-height:225px;padding-left:8px;padding-right:8px}}
+.huka-level-style-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 20px}
+.huka-level-style-card{min-width:0;overflow:hidden;border:1px solid #37637c;border-radius:17px;background:linear-gradient(145deg,#132c40,#091a2a);padding:12px;display:flex;flex-direction:column;gap:10px;color:#eaf8ff}
+.huka-level-style-card small{align-self:flex-start;padding:4px 10px;border-radius:0 0 12px 0;background:#176d80}
+.huka-level-style-preview{min-height:68px;border:1px solid #ffffff66;border-radius:15px;padding:12px;display:grid;place-items:center;text-align:center;color:#fff;font-weight:900;text-shadow:0 2px 5px #0009;box-shadow:inset 0 0 16px #fff3}
+.huka-level-style-card strong{text-align:center;font-size:14px}
+.huka-level-style-action{min-height:42px;display:grid;place-items:center;font-weight:800;color:#dceaf1}
 .huka-level-equip-btn{border:1px solid #9bd8e9;border-radius:22px;background:linear-gradient(135deg,#17647b,#123b59);color:#fff;padding:8px 18px;font-size:14px;font-weight:800;cursor:pointer}
 main.app.huka-level-theme-equipped{background:linear-gradient(160deg,var(--huka-equipped-theme-a),var(--huka-equipped-theme-b))!important}
 main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(160deg,var(--huka-equipped-theme-a),var(--huka-equipped-theme-b))}
@@ -1477,6 +1483,10 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <div class="huka-level-section-title huka-level-theme-title"><span></span><b>Theme</b><span></span></div>
     <div class="huka-level-theme-grid" id="levelPageThemeGrid"></div>
     <button type="button" class="huka-level-view-more" id="levelPageThemesMore" onclick="toggleLevelThemes()">View More ›</button>
+    <div class="huka-level-section-title"><span></span><b>Chat Bubble</b><span></span></div>
+    <div class="huka-level-style-grid" id="levelPageChatBubbleGrid"></div>
+    <div class="huka-level-section-title"><span></span><b>Nameplate</b><span></span></div>
+    <div class="huka-level-style-grid" id="levelPageNameplateGrid"></div>
     <div class="huka-level-section-title huka-level-entrance-title"><span></span><b>Entrance</b><span></span></div>
     <div class="huka-level-entrance-grid" id="levelPageEntranceGrid"></div>
     <button type="button" class="huka-level-view-more" id="levelPageEntrancesMore" onclick="toggleLevelEntrances()">View More ›</button>
@@ -3724,6 +3734,7 @@ async function openLevel() {
     renderLevelThemes(false);
     renderLevelVehicles(false);
     renderLevelEntrances(false);
+    renderLevelStyleRewards();
     renderLevelCustomIds(false);
     renderLevelCoinRewards(false);
     renderLevelMedalPreview();
@@ -3786,10 +3797,13 @@ async function equipLevelReward(kind, level) {
     profile.equippedLevelTheme=Number(result.equippedLevelTheme)||0;
     profile.equippedLevelVehicle=Number(result.equippedLevelVehicle)||0;
     profile.equippedLevelEntrance=Number(result.equippedLevelEntrance)||0;
+    profile.equippedLevelChatBubble=Number(result.equippedLevelChatBubble)||0;
+    profile.equippedLevelNameplate=Number(result.equippedLevelNameplate)||0;
     applyEquippedLevelTheme();
     renderLevelThemes(document.getElementById("levelPageThemesMore")?.dataset.expanded==="true");
     renderLevelVehicles(document.getElementById("levelPageVehiclesMore")?.dataset.expanded==="true");
     renderLevelEntrances(document.getElementById("levelPageEntrancesMore")?.dataset.expanded==="true");
+    renderLevelStyleRewards();
     alert(kind==="theme"?"Theme equip ho gaya.":"Vehicle equip ho gaya.");
 }
 function applyEquippedLevelTheme() {
@@ -3836,6 +3850,52 @@ function renderLevelThemes(showAll) {
         card.append(heading,badge,stars,name,status); grid.appendChild(card);
     });
     if(button){button.style.display=items.length>4?"block":"none";button.dataset.expanded=showAll?"true":"false";button.textContent=showAll?"View Less ‹":"View More ›";}
+}
+function renderLevelStyleRewards(kind) {
+  const isBubble=kind==="chatBubble";
+  const grid=$(isBubble?"levelPageChatBubbleGrid":"levelPageNameplateGrid");
+  if(!grid)return;
+  const level=Math.max(1,Number(profile?.level||1));
+  const items=isBubble?[
+    {level:5,name:"Soft Glow",a:"#24516c",b:"#17304d"},
+    {level:15,name:"Ocean Glass",a:"#087f91",b:"#174c7b"},
+    {level:25,name:"Violet Dream",a:"#7848a7",b:"#302052"},
+    {level:35,name:"Rose Light",a:"#a94376",b:"#4c285e"},
+    {level:50,name:"Golden Wave",a:"#a76c19",b:"#49301b"},
+    {level:65,name:"Emerald Shine",a:"#16845c",b:"#153c36"},
+    {level:80,name:"Diamond Ice",a:"#3588b4",b:"#173b61"},
+    {level:100,name:"Legendary Bubble",a:"#d2a33c",b:"#593b91"}
+  ]:[
+    {level:10,name:"Rookie Star",a:"#397c91",b:"#18364b"},
+    {level:20,name:"Ocean Elite",a:"#237ca0",b:"#142d56"},
+    {level:30,name:"Royal Violet",a:"#8d5cc1",b:"#35204e"},
+    {level:40,name:"Rose Master",a:"#b75c7b",b:"#55253c"},
+    {level:50,name:"Golden Legend",a:"#c58b2d",b:"#54320c"},
+    {level:60,name:"Emerald King",a:"#248a62",b:"#17412e"},
+    {level:70,name:"Celestial",a:"#397ec6",b:"#1b315e"},
+    {level:80,name:"Royal Phoenix",a:"#bd6336",b:"#54263b"},
+    {level:90,name:"Diamond Lord",a:"#62b6d1",b:"#253d79"},
+    {level:100,name:"Huka Legend",a:"#f1d16b",b:"#6a3aa0"}
+  ];
+  grid.innerHTML="";
+  items.forEach(item=>{
+    const unlocked=level>=item.level;
+    const equipped=Number(profile?.[isBubble?"equippedLevelChatBubble":"equippedLevelNameplate"])===item.level;
+    const card=document.createElement("article");card.className="huka-level-style-card";
+    const tag=document.createElement("small");tag.textContent="Lv."+item.level;
+    const preview=document.createElement("div");preview.className="huka-level-style-preview";preview.style.background="linear-gradient(120deg,"+item.a+","+item.b+")";
+    preview.textContent=isBubble?"Your chat message":"Huka User";
+    const name=document.createElement("strong");name.textContent=item.name;
+    const action=document.createElement("div");action.className="huka-level-style-action";
+    if(!unlocked)action.textContent="🔒 LOCKED";
+    else if(equipped)action.textContent="✓ EQUIPPED";
+    else {const btn=document.createElement("button");btn.type="button";btn.className="huka-level-equip-btn";btn.textContent="Equip";btn.addEventListener("click",()=>equipLevelReward(kind,item.level));action.appendChild(btn);}
+    card.append(tag,preview,name,action);grid.appendChild(card);
+  });
+}
+function renderLevelStyleRewards() {
+  renderLevelStyleRewards("chatBubble");
+  renderLevelStyleRewards("nameplate");
 }
 function toggleLevelEntrances() {
     const button=$("levelPageEntrancesMore");
