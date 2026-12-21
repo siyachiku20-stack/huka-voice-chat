@@ -1144,6 +1144,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
       <h1 id="profileName">Huka User <span id="profilePublicMeta" class="profile-public-meta" style="display:none"></span></h1>
       <span id="profileStaffTag" class="huka-profile-staff-tag" style="display:none"></span>
       <button id="coinSellerPanelButton" class="coin-seller-profile-button" type="button" onclick="location.assign(&quot;/coin-seller&quot;)" style="display:none">🪙 Coin Seller</button>
+      <button id="staffRolePanelButton" class="coin-seller-profile-button" type="button" onclick="location.assign(&quot;/staff&quot;)" style="display:none"></button>
       <div class="profile-id profile-id-line">
         <span class="profile-id-part">ID: <span id="profileId">Loading...</span></span>
         <span class="profile-meta-separator">·</span>
@@ -2951,6 +2952,25 @@ function renderProfile() {
     const coinSellerButton = $("coinSellerPanelButton");
     const isOwnProfile = String(internalUserId) === String(getUserId());
     if (coinSellerButton) coinSellerButton.style.display = isOwnProfile && profile.isCoinSeller === true ? "inline-flex" : "none";
+    const staffRoleButton = $("staffRolePanelButton");
+    const ownStaffRole = String(profile.staffRole || "").trim();
+    const staffPanelLabels = {
+      super_admin: "⭐ Super Admin Panel",
+      admin: "🛡️ Admin Panel",
+      moderator: "🛡️ Moderator Panel",
+      host: "🎤 Host Panel",
+      family: "👨‍👩‍👧 Family Manager Panel",
+      event_manager: "🎉 Event Manager Panel",
+      support: "🎧 Customer Support Panel",
+      finance: "📊 Finance Panel",
+      vip_manager: "💎 VIP/SVIP Manager Panel",
+      content_manager: "🎨 Content Manager Panel"
+    };
+    if (staffRoleButton) {
+      const roleLabel = staffPanelLabels[ownStaffRole];
+      staffRoleButton.textContent = roleLabel || "";
+      staffRoleButton.style.display = isOwnProfile && roleLabel ? "inline-flex" : "none";
+    }
     const bio = profile.bio || "";
     const country = profile.country || "";
     const gender = profile.gender || "";
