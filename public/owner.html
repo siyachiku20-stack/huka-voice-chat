@@ -11,7 +11,7 @@
 </head>
 <body><main class="wrap">
 <header class="head"><div><div class="brand">👑 Huka <span>Owner Panel</span></div><div class="muted">Secure app management</div></div><button id="logout" class="btn secondary hidden">Logout</button></header>
-<section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Enter your Owner key. A separately configured recovery key can also restore Owner Panel access.</p><form id="loginForm"><input id="ownerKey" class="input" type="password" autocomplete="current-password" placeholder="Owner key" required><button class="btn" type="submit">Secure Login</button></form><div id="loginError" class="error"></div></section>
+<section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Enter your Owner key. If the main key is lost, use a separate HUKA_OWNER_RECOVERY_KEY configured in the hosting environment.</p><form id="loginForm"><input id="ownerKey" class="input" type="password" autocomplete="current-password" placeholder="Owner key" required><button class="btn" type="submit">Secure Login</button></form><div id="loginError" class="error"></div></section>
 <section id="dashboard" class="hidden">
 <div class="owner-identity">
  <div class="owner-avatar">👑</div>
@@ -67,7 +67,7 @@
  <div style="margin-top:14px"><label for="ownerBackupFile"><b>Choose Huka backup JSON</b></label><input id="ownerBackupFile" class="input" style="display:block;margin-top:8px" type="file" accept="application/json,.json"><button id="restoreOwnerBackup" class="btn secondary" style="margin-top:10px" type="button">Restore Backup</button></div>
  <div id="ownerBackupMessage" class="error" style="margin-top:10px"></div>
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px"><h3>Backup History</h3><button id="refreshOwnerBackupHistory" class="btn secondary" type="button">Refresh History</button></div>
- <p class="muted">Latest 50 manual backup downloads and restore operations. Downloaded backup files are saved on your device.</p>
+ <p class="muted">Manual exports are downloaded to your device. Automatic Firestore snapshots are retained separately for up to seven daily copies when Firestore is configured and the server is running.</p>
  <div id="ownerBackupHistory" style="display:grid;gap:8px"><p class="muted">Login to load backup history.</p></div>
 </section>
 <section class="panel" style="margin-top:14px">
@@ -241,6 +241,7 @@ async function loadAppHealth(){
    card("Local Database",statusLabel(local.status),local.lastSaveOk===false?(local.lastSaveError||"Last save failed"):"Local file status"),
    card("Last Local Save",local.lastSaveOk===true?"Saved":local.lastSaveOk===false?"Failed":"Not recorded",date(local.lastSaveAt)),
    card("Last Firestore Save",cloud.lastSaveOk===true?"Saved":cloud.lastSaveOk===false?"Failed":(cloud.status==="not_configured"?"Not configured":"Not recorded"),date(cloud.lastSaveAt)),
+   card("Automatic Firestore Backup",d.automaticBackup?.configured?(d.automaticBackup.lastOk===true?"Ready":d.automaticBackup.lastOk===false?"Failed":"Waiting"):"Not configured",d.automaticBackup?.lastAt?date(d.automaticBackup.lastAt):(d.automaticBackup?.configured?"No snapshot recorded yet":"Configure Firebase/Firestore first")),
    card("Total Users",Number(d.counts.totalUsers||0).toLocaleString("en-IN"),""),
    card("Online Users",Number(d.counts.onlineUsers||0).toLocaleString("en-IN"),"")
   ].join("");
