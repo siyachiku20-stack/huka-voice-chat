@@ -564,7 +564,7 @@ app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
   res.json({ ok: true, accounts });
 });
 
-const HUKA_PERMISSION_CATALOG = [{id:"staff_manage",name:"Create & Remove Host / Staff"},{id:"users",name:"User Directory"},{id:"user_moderation",name:"User Moderation Tools"},{id:"rooms",name:"Room Management"},{id:"wallet",name:"Coin Management"},{id:"svip",name:"SVIP Management"},{id:"gifts",name:"Gift Tools"},{id:"families",name:"Family Management"},{id:"events",name:"Event Management"},{id:"support",name:"Customer Support"},{id:"content",name:"Content Management"},{id:"reports",name:"Reports & Analytics"},{id:"my_room",name:"Host Room Tools"}];
+const HUKA_PERMISSION_CATALOG = [{id:"staff_manage",name:"Create & Remove Host / Staff"},{id:"users",name:"User Directory"},{id:"user_moderation",name:"User Moderation Tools"},{id:"rooms",name:"Room Management"},{id:"wallet",name:"Coin Management"},{id:"coin_sales_view",name:"View Coin Seller Sales"},{id:"svip",name:"SVIP Management"},{id:"gifts",name:"Gift Tools"},{id:"families",name:"Family Management"},{id:"events",name:"Event Management"},{id:"support",name:"Customer Support"},{id:"content",name:"Content Management"},{id:"reports",name:"Reports & Analytics"},{id:"my_room",name:"Host Room Tools"}];
 function effectiveHukaStaffModules(assignment){const base=HUKA_STAFF_MODULES[assignment?.role]||[];const override=assignment?.permissions;if(!override||typeof override!=="object")return [...base];const allowed=new Set(base);for(const id of Array.isArray(override.deny)?override.deny:[])allowed.delete(id);for(const id of Array.isArray(override.allow)?override.allow:[])if(HUKA_PERMISSION_CATALOG.some(item=>item.id===id))allowed.add(id);return [...allowed];}
 app.get("/api/owner/staff", requireHukaOwner, (req, res) => {
   db.staffRoles ||= {};
@@ -694,6 +694,8 @@ app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
  if((rank[current.role]||0)>=(rank[actor.role]||0)||String(current.assignedById)!==String(actor.profileId))return res.status(403).json({ok:false,message:"You can remove only lower-level staff you assigned."});
  delete db.staffRoles[profileId];saveDB();res.json({ok:true,profileId});
 });
+
+app.get("/api/staff/coin-seller-sales",requireHukaStaff,requireStaffModule("coin_sales_view",req,res,()=>{}), (req,res)=>{const sales=Array.isArray(db.coinSales)?db.coinSales:[];res.set("Cache-Control","no-store");res.json({ok:true,totalSales:sales.length,recentSales:sales.slice(-100).reverse().map(x=>({sellerId:String(x.sellerId||""),buyerId:String(x.buyerId||""),amount:Number(x.amount)||0,status:String(x.status||""),commissionCoins:Number(x.commissionCoins)||0,at:Number(x.at)||0,reference:String(x.reference||"")}))});});
 
 app.get("/staff", (req, res) => {
   res.set("Cache-Control", "no-store");
