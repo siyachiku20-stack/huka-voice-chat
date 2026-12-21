@@ -2292,11 +2292,17 @@ app.post("/api/owner/coin-sellers/sale", requireHukaOwner, (req,res) => {
 });
 app.post("/api/owner/coin-sellers/remove", requireHukaOwner, (req,res) => {
   const profileId=String(req.body?.profileId||"").trim(), seller=db.coinSellers?.[profileId];
+  if(!/^\d{4,20}$/.test(profileId)||profileId==="100"||profileId==="100001") return res.status(400).json({ok:false,message:"Enter a valid non-Owner Huka ID."});
   if(!seller) return res.status(404).json({ok:false,message:"Coin Seller not found."});
   seller.active=false;seller.updatedAt=Date.now();
   if (db.staffRoles?.[profileId]?.role === "coin_seller") delete db.staffRoles[profileId];
-  recordOwnerActivity({type:"coin_seller",action:"seller_deactivated",profileId,userName:String(seller.name||"Huka User"),details:"Coin Seller access deactivated; remaining stock "+Number(seller.stock||0)});
-  saveDB();res.json({ok:true,message:"Coin Seller deactivated. Remaining stock retained in the record."});
+  let revokedStaffSessions=0;
+  for(const [sessionToken,session] of hukaStaffSessions.entries()){
+    if(String(session.profileId)===profileId){hukaStaffSessions.delete(sessionToken);revokedStaffSessions++;}
+  }
+  recordOwnerActivity({type:"coin_seller",action:"seller_deactivated",profileId,userName:String(seller.name||"Huka User"),details:"Coin Seller access deactivated; remaining stock "+Number(seller.stock||0)+"; revoked "+revokedStaffSessions+" active staff session(s)."});
+  recordSecurityEvent({type:"staff",source:"owner",action:"coin_seller_removed",profileId,userName:String(seller.name||"Huka User"),details:"Owner deactivated Coin Seller access and revoked active Staff Panel sessions."});
+  saveDB();res.set("Cache-Control","no-store");res.json({ok:true,message:"Coin Seller access removed. Active Staff Panel sessions have been logged out; remaining stock is retained in the record.",revokedStaffSessions});
 });
 
 app.get("/api/owner/gift-transactions", requireHukaOwner, (req, res) => {
