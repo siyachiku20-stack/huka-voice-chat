@@ -440,9 +440,7 @@ async function loadOwnerUsers(){
 async function runOwnerUserAction(profileId, action){
  let payload={}, endpoint='';
  if(action==='block'||action==='unblock'){
-  const reason=action==='block'?prompt('Reason for blocking this user (minimum 4 characters):'):'Owner requested unblock';
-  if(reason===null)return;
-  if(action==='block'&&reason.trim().length<4)return;
+  const reason=action==='block'?(prompt('Ban reason (optional — leave blank if you do not want to add one):')||'').trim():'Owner requested unblock';
   let durationHours=0;
   if(action==='block'){
    const choice=prompt('Ban duration: 1=1 hour, 2=6 hours, 3=12 hours, 4=24 hours, 5=3 days, 6=7 days, 7=30 days, 8=Permanent','4');
