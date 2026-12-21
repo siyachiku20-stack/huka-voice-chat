@@ -132,6 +132,7 @@ let db = {
   giftTransactions: [],
   coinSellers: {},
   coinSales: [],
+  ownerRewardCatalog: {},
   googleAccounts: {},
   rooms: {},
   inbox: {},
@@ -160,6 +161,7 @@ try {
       giftTransactions: Array.isArray(saved.giftTransactions) ? saved.giftTransactions : [],
       coinSellers: saved.coinSellers || {},
       coinSales: Array.isArray(saved.coinSales) ? saved.coinSales : [],
+      ownerRewardCatalog: saved.ownerRewardCatalog || {},
       rooms: saved.rooms || {}, 
       inbox: saved.inbox || {},
       blockedUsers: saved.blockedUsers || {},
@@ -198,7 +200,8 @@ const FIRESTORE_MAPS = [
   "giftOverrides",
   "giftTransactions",
   "coinSellers",
-  "coinSales"
+  "coinSales",
+  "ownerRewardCatalog"
 ];
 
 const FIRESTORE_ROOT = "huka_voice_chat";
@@ -281,7 +284,8 @@ async function loadFirestoreDB() {
       adminCoinGrants: remote.adminCoinGrants || {},
       giftTransactions: Array.isArray(remote.giftTransactions) ? remote.giftTransactions : [],
       coinSellers: remote.coinSellers || {},
-      coinSales: Array.isArray(remote.coinSales) ? remote.coinSales : []
+      coinSales: Array.isArray(remote.coinSales) ? remote.coinSales : [],
+      ownerRewardCatalog: remote.ownerRewardCatalog || {}
     };
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
@@ -1463,6 +1467,61 @@ app.post("/api/owner/cd-keys/toggle", requireHukaOwner, (req, res) => {
   recordOwnerActivity({type:"cdkey",action:key.enabled?"enable":"disable",profileId:"100001",userName:"Huka Owner",details:(key.enabled?"Enabled":"Disabled")+" CD-KEY "+code});
   saveDB();
   res.json({ok:true,message:key.enabled?"CD-KEY enabled.":"CD-KEY disabled."});
+});
+
+// OWNER REWARD CATALOG: custom Frames and Room Entries, plus direct user grants.
+app.get("/api/owner/rewards", requireHukaOwner, (req,res) => {
+ db.ownerRewardCatalog ||= {};
+ res.set("Cache-Control","no-store");
+ res.json({ok:true,items:Object.values(db.ownerRewardCatalog),users:Object.entries(db.profiles||{}).filter(([id])=>id!=="100001").map(([id,p])=>({profileId:id,name:String(p?.name||"Huka User")})).slice(0,500)});
+});
+app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
+ const action=String(req.body?.action||"add");
+ const id=String(req.body?.id||"").trim();
+ db.ownerRewardCatalog ||= {};
+ if(action==="remove"){
+  if(!id||!db.ownerRewardCatalog[id])return res.status(404).json({ok:false,message:"Reward not found."});
+  delete db.ownerRewardCatalog[id];saveDB();
+  recordOwnerActivity({type:"reward",action:"catalog_remove",profileId:"100001",userName:"Huka Owner",details:"Removed reward "+id});saveDB();
+  return res.json({ok:true,message:"Reward removed from catalog. Existing user grants are unchanged."});
+ }
+ const name=clean(req.body?.name,60),type=String(req.body?.type||"");
+ const assetUrl=String(req.body?.assetUrl||"").trim().slice(0,1000);
+ const levelRequired=Number(req.body?.levelRequired||1);
+ if(!name||!["frame","entry"].includes(type))return res.status(400).json({ok:false,message:"Enter a name and choose Frame or Entry."});
+ if(!/^https:\/\//i.test(assetUrl))return res.status(400).json({ok:false,message:"Asset URL must start with HTTPS."});
+ if(!Number.isInteger(levelRequired)||levelRequired<1||levelRequired>100)return res.status(400).json({ok:false,message:"Required level must be 1 to 100."});
+ const rewardId="owner_reward_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
+ db.ownerRewardCatalog[rewardId]={id:rewardId,name,type,assetUrl,levelRequired,createdAt:Date.now(),enabled:true};
+ recordOwnerActivity({type:"reward",action:"catalog_add",profileId:"100001",userName:"Huka Owner",details:"Added "+type+" "+name});
+ saveDB();res.json({ok:true,item:db.ownerRewardCatalog[rewardId],message:"Reward added to Owner catalog."});
+});
+app.post("/api/owner/rewards/grant", requireHukaOwner, (req,res) => {
+ const profileId=String(req.body?.profileId||"").trim(),rewardId=String(req.body?.rewardId||"").trim();
+ const days=Number(req.body?.days||0),reason=clean(req.body?.reason||"Owner reward grant",200);
+ if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100001")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
+ const profile=db.profiles?.[profileId],reward=db.ownerRewardCatalog?.[rewardId];
+ if(!profile)return res.status(404).json({ok:false,message:"User not found."});
+ if(!reward||reward.enabled!==true)return res.status(404).json({ok:false,message:"Reward not found or disabled."});
+ if(!Number.isInteger(days)||days<0||days>3650)return res.status(400).json({ok:false,message:"Duration must be 0 (permanent) or 1 to 3650 days."});
+ profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
+ const existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
+ const now=Date.now(),expiresAt=days===0?0:now+days*86400000;
+ if(existing){existing.grantedAt=now;existing.expiresAt=expiresAt;existing.grantedBy="100001";existing.reason=reason;}
+ else profile.ownerGrantedRewards.push({rewardId,name:reward.name,type:reward.type,assetUrl:reward.assetUrl,levelRequired:reward.levelRequired,grantedAt:now,expiresAt,grantedBy:"100001",reason});
+ profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
+ recordOwnerActivity({type:"reward",action:"grant",profileId,userName:String(profile.name||"Huka User"),reason,details:"Granted "+reward.type+" "+reward.name+(days?" for "+days+" days":" permanently")});
+ saveDB();res.json({ok:true,message:reward.name+" grant saved for Huka ID "+profileId+".",profileId,rewardId});
+});
+app.post("/api/owner/rewards/revoke", requireHukaOwner, (req,res) => {
+ const profileId=String(req.body?.profileId||"").trim(),rewardId=String(req.body?.rewardId||"").trim();
+ if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100001")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
+ const profile=db.profiles?.[profileId];if(!profile)return res.status(404).json({ok:false,message:"User not found."});
+ const before=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards.length:0;
+ profile.ownerGrantedRewards=(profile.ownerGrantedRewards||[]).filter(x=>x.rewardId!==rewardId);
+ if(profile.ownerGrantedRewards.length===before)return res.status(404).json({ok:false,message:"Granted reward not found."});
+ recordOwnerActivity({type:"reward",action:"revoke",profileId,userName:String(profile.name||"Huka User"),details:"Owner revoked reward "+rewardId});
+ saveDB();res.json({ok:true,message:"Reward grant revoked."});
 });
 
 app.get("/api/owner/users", requireHukaOwner, (req, res) => {
