@@ -547,7 +547,8 @@ const HUKA_STAFF_ROLES = [
   { id: "support", name: "Customer Support", description: "User help and complaints" },
   { id: "finance", name: "Finance", description: "Wallet and gift reports" },
   { id: "vip_manager", name: "VIP/SVIP Manager", description: "VIP and SVIP management" },
-  { id: "content_manager", name: "Content Manager", description: "Banners, notices and app content" }
+  { id: "content_manager", name: "Content Manager", description: "Banners, notices and app content" },
+  { id: "coin_seller", name: "Coin Seller", description: "Owner-appointed Coin Seller; coin sales are managed through Owner controls" }
 ];
 
 app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
@@ -594,7 +595,16 @@ app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
     return res.status(404).json({ ok: false, message: "User ID not found." });
   }
   db.staffRoles ||= {};
+  const previousRole = db.staffRoles[profileId]?.role || "";
   db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100001", assignedByRole: "owner" };
+  db.coinSellers ||= {};
+  if (role === "coin_seller") {
+    const existingSeller = db.coinSellers[profileId] || {};
+    db.coinSellers[profileId] = { profileId, name: String(profile.name || "Huka User"), active: true, stock: Math.max(0, Number(existingSeller.stock) || 0), commissionRate: Math.max(0, Number(existingSeller.commissionRate) || 0), createdAt: Number(existingSeller.createdAt) || Date.now(), updatedAt: Date.now() };
+  } else if (previousRole === "coin_seller" && db.coinSellers[profileId]) {
+    db.coinSellers[profileId].active = false;
+    db.coinSellers[profileId].updatedAt = Date.now();
+  }
   saveDB();
   res.json({ ok: true, profileId, role, roleName: HUKA_STAFF_ROLES.find(item => item.id === role).name });
 });
@@ -604,7 +614,12 @@ app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
   if (!Object.prototype.hasOwnProperty.call(db.staffRoles || {}, profileId)) {
     return res.status(404).json({ ok: false, message: "Staff assignment not found." });
   }
+  const removedRole = db.staffRoles[profileId]?.role || "";
   delete db.staffRoles[profileId];
+  if (removedRole === "coin_seller" && db.coinSellers?.[profileId]) {
+    db.coinSellers[profileId].active = false;
+    db.coinSellers[profileId].updatedAt = Date.now();
+  }
   saveDB();
   res.json({ ok: true, profileId });
 });
@@ -643,8 +658,8 @@ const HUKA_STAFF_MODULES = {
 
 
 function staffAssignableRoles(role) {
- const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
- return HUKA_STAFF_ROLES.filter(item=>item.id!=="super_admin"&&(rank[item.id]||0)<(rank[role]||0));
+ const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20,coin_seller:0};
+ return HUKA_STAFF_ROLES.filter(item=>item.id!=="super_admin"&&item.id!=="coin_seller"&&(rank[item.id]||0)<(rank[role]||0));
 }
 app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
  const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),role=String(req.body?.role||"").trim();
@@ -2118,6 +2133,8 @@ app.post("/api/owner/coin-sellers/assign", requireHukaOwner, (req,res) => {
   if(!Number.isFinite(commissionRate)||commissionRate<0||commissionRate>50) return res.status(400).json({ok:false,message:"Commission must be between 0 and 50 percent."});
   db.coinSellers ||= {}; const existing=db.coinSellers[profileId];
   db.coinSellers[profileId]={profileId,name:String(db.profiles[profileId].name||"Huka User"),active:true,stock:Math.max(0,Number(existing?.stock)||0)+stock,commissionRate,createdAt:Number(existing?.createdAt)||Date.now(),updatedAt:Date.now()};
+  db.staffRoles ||= {};
+  db.staffRoles[profileId]={role:"coin_seller",assignedAt:Date.now(),active:true,assignedById:"100001",assignedByRole:"owner"};
   recordOwnerActivity({type:"coin_seller",action:existing?"seller_stock_added":"seller_assigned",profileId,userName:String(db.profiles[profileId].name||"Huka User"),amount:stock,details:"Assigned/added "+stock+" Coins of seller inventory; commission "+commissionRate+"%"});
   saveDB();res.json({ok:true,message:existing?"Seller stock updated.":"Coin Seller assigned successfully.",seller:db.coinSellers[profileId]});
 });
@@ -2143,6 +2160,7 @@ app.post("/api/owner/coin-sellers/remove", requireHukaOwner, (req,res) => {
   const profileId=String(req.body?.profileId||"").trim(), seller=db.coinSellers?.[profileId];
   if(!seller) return res.status(404).json({ok:false,message:"Coin Seller not found."});
   seller.active=false;seller.updatedAt=Date.now();
+  if (db.staffRoles?.[profileId]?.role === "coin_seller") delete db.staffRoles[profileId];
   recordOwnerActivity({type:"coin_seller",action:"seller_deactivated",profileId,userName:String(seller.name||"Huka User"),details:"Coin Seller access deactivated; remaining stock "+Number(seller.stock||0)});
   saveDB();res.json({ok:true,message:"Coin Seller deactivated. Remaining stock retained in the record."});
 });
