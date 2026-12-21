@@ -537,6 +537,35 @@ function showHukaLevelEntrance(member) {
   window.setTimeout(()=>overlay.remove(),3500);
 }
 
+function getHukaLevelStyle(level,kind){
+  const bubbles={5:["#24516c","#17304d"],15:["#087f91","#174c7b"],25:["#7848a7","#302052"],35:["#a94376","#4c285e"],50:["#a76c19","#49301b"],65:["#16845c","#153c36"],80:["#3588b4","#173b61"],100:["#d2a33c","#593b91"]};
+  const plates={10:["#397c91","#18364b"],20:["#237ca0","#142d56"],30:["#8d5cc1","#35204e"],40:["#b75c7b","#55253c"],50:["#c58b2d","#54320c"],60:["#248a62","#17412e"],70:["#397ec6","#1b315e"],80:["#bd6336","#54263b"],90:["#62b6d1","#253d79"],100:["#f1d16b","#6a3aa0"]};
+  return (kind==="bubble"?bubbles:plates)[Number(level)]||null;
+}
+function ensureHukaChatLevelStyles(){
+  if(document.getElementById("huka-chat-level-style"))return;
+  const style=document.createElement("style");style.id="huka-chat-level-style";
+  style.textContent=`
+    .huka-level-chat-nameplate{display:inline-flex;align-items:center;margin-left:5px;padding:2px 7px;border-radius:8px;background:linear-gradient(120deg,var(--plate-a),var(--plate-b));border:1px solid #fff8;color:#fff;font-size:10px;font-weight:900;text-shadow:0 1px 3px #0008;vertical-align:middle}
+    .chat-message.huka-level-bubble .message-text{display:inline-block;padding:5px 10px;border-radius:12px;background:linear-gradient(120deg,var(--bubble-a),var(--bubble-b));border:1px solid #ffffff55;color:#fff;box-shadow:0 2px 9px var(--bubble-a)}
+    .huka-level-legend-tag{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:9px;background:linear-gradient(120deg,#f7dc77,#8a55c5);color:#25143a;font-size:10px;font-weight:1000;border:1px solid #fff}
+    .huka-level-up-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#04101bdc;animation:hukaLevelUpFade 3.6s forwards;pointer-events:none}
+    .huka-level-up-card{padding:28px 34px;border-radius:24px;text-align:center;color:#fff;background:linear-gradient(145deg,#143d5b,#6c3c9c);border:2px solid #f7db80;box-shadow:0 0 45px #b98afc;animation:hukaLevelUpPop .55s cubic-bezier(.2,.9,.2,1.2)}
+    .huka-level-up-card strong{display:block;font-size:30px;margin:8px 0}.huka-level-up-card span{font-size:17px;font-weight:800}
+    @keyframes hukaLevelUpPop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+    @keyframes hukaLevelUpFade{0%,82%{opacity:1}100%{opacity:0}}
+  `;document.head.appendChild(style);
+}
+function showHukaLevelUp(data){
+  ensureHukaChatLevelStyles();document.querySelector(".huka-level-up-overlay")?.remove();
+  const overlay=document.createElement("div");overlay.className="huka-level-up-overlay";
+  const card=document.createElement("div");card.className="huka-level-up-card";
+  const title=document.createElement("div");title.textContent="✨ LEVEL UP ✨";
+  const level=document.createElement("strong");level.textContent="Lv."+Number(data?.newLevel||1);
+  const subtitle=document.createElement("span");subtitle.textContent=Number(data?.newLevel)>=100?"👑 HUKA LEGEND UNLOCKED":"Congratulations!";
+  card.append(title,level,subtitle);overlay.appendChild(card);document.body.appendChild(overlay);
+  window.setTimeout(()=>overlay.remove(),3700);
+}
 function getLevelVehicleName(level) {
   return ({25:"Speed Bike",35:"Desert Buggy",45:"Sky Cruiser",55:"Royal Racer",65:"Emerald Rider",75:"Night Runner",85:"Golden Champion",95:"Galaxy Rover"})[Number(level)] || "";
 }
@@ -1132,6 +1161,10 @@ function appendChatMessage(message) {
   row.className = activeSVIP
     ? `chat-message svip-chat svip-chat-${svipLevel}`
     : "chat-message";
+  const bubbleLevel=Number(member?.equippedLevelChatBubble)||0;
+  const bubbleColors=getHukaLevelStyle(bubbleLevel,"bubble");
+  if(bubbleColors){row.classList.add("huka-level-bubble");row.style.setProperty("--bubble-a",bubbleColors[0]);row.style.setProperty("--bubble-b",bubbleColors[1]);}
+
 
   const name = document.createElement("span");
 
@@ -1139,6 +1172,19 @@ function appendChatMessage(message) {
   name.textContent = message.name || "Huka User";
   const chatMember = currentMembers.find(item => String(item.id) === String(message.userId));
   const chatStaffTag = createHukaStaffTag(chatMember?.staffRole || "");
+  ensureHukaChatLevelStyles();
+  const plateLevel=Number(chatMember?.equippedLevelNameplate)||0;
+  const plateColors=getHukaLevelStyle(plateLevel,"nameplate");
+  if(plateColors){
+    const plate=document.createElement("span");plate.className="huka-level-chat-nameplate";
+    plate.style.setProperty("--plate-a",plateColors[0]);plate.style.setProperty("--plate-b",plateColors[1]);
+    plate.textContent=plateLevel===100?"👑 Huka Legend":"Lv."+plateLevel;
+    name.appendChild(plate);
+  }
+  if(chatMember?.level100Legend){
+    const legend=document.createElement("span");legend.className="huka-level-legend-tag";legend.textContent="LEGEND 100";name.appendChild(legend);
+  }
+
   if (chatStaffTag) name.appendChild(chatStaffTag);
 
   if (activeSVIP) {
@@ -3167,6 +3213,8 @@ function showHukaSvipBikeEntry(member) {
 socket.on("svip-entry", member => {
   showHukaSvipBikeEntry(member);
 });
+
+socket.on("huka-level-up",showHukaLevelUp);
 
 socket.on("members-update", data => {
   const nextMembers = Array.isArray(data?.members) ? data.members : [];
