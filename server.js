@@ -4254,14 +4254,133 @@ function addWalletHistory(profile, type, amount, note) {
   profile.walletHistory = profile.walletHistory.slice(0, 100);
 }
 
+// EXP required for each transition: Level 1->2 through Level 99->100.
+// Each level has its own increasing threshold; values are cumulative per-level requirements.
+const LEVEL_XP_REQUIREMENTS = [
+  25000,
+  65000,
+  130000,
+  175000,
+  250000,
+  295000,
+  360000,
+  415000,
+  498000,
+  568000,
+  653000,
+  750000,
+  875000,
+  980000,
+  1100000,
+  1250000,
+  1380000,
+  1520000,
+  1680000,
+  1850000,
+  2050000,
+  2250000,
+  2480000,
+  2750000,
+  3000000,
+  3145000,
+  3355000,
+  3530000,
+  3795000,
+  3985000,
+  4305000,
+  4535000,
+  4820000,
+  4980000,
+  5330000,
+  5575000,
+  5875000,
+  6080000,
+  6470000,
+  6740000,
+  7070000,
+  7255000,
+  7675000,
+  7930000,
+  8295000,
+  8465000,
+  8700000,
+  8900000,
+  9190000,
+  9405000,
+  9750000,
+  10005000,
+  10315000,
+  10500000,
+  10875000,
+  11145000,
+  11470000,
+  11700000,
+  12115000,
+  12410000,
+  12765000,
+  12975000,
+  13420000,
+  13700000,
+  14090000,
+  14285000,
+  14545000,
+  14770000,
+  15085000,
+  15325000,
+  15695000,
+  15975000,
+  16310000,
+  16520000,
+  16920000,
+  17215000,
+  17565000,
+  17820000,
+  18260000,
+  18580000,
+  18960000,
+  19195000,
+  19665000,
+  19970000,
+  20385000,
+  20605000,
+  20890000,
+  21140000,
+  21480000,
+  21745000,
+  22140000,
+  22445000,
+  22805000,
+  23040000,
+  23465000,
+  23785000,
+  24160000,
+  24440000,
+  24905000
+];
+
+function getLevelStartXP(level) {
+  const safeLevel = Math.max(1, Math.min(100, Math.floor(Number(level) || 1)));
+  let total = 0;
+  for (let index = 0; index < safeLevel - 1; index++) {
+    total += LEVEL_XP_REQUIREMENTS[index] || 0;
+  }
+  return total;
+}
+
 function updateLevel(profile) {
   const earned = Math.max(0, Number(profile.totalExperience) || 0);
-  const levelFromXP = Math.max(1, Math.floor(Math.sqrt(earned / 100)) + 1);
-  const savedLevel = Math.max(1, Math.floor(Number(profile.level) || 1));
+  let level = 1;
+  let threshold = 0;
 
-  // Never downgrade a saved profile level because XP data is incomplete.
-  profile.level = Math.max(savedLevel, levelFromXP);
-  return profile.level;
+  while (level < 100) {
+    const needed = LEVEL_XP_REQUIREMENTS[level - 1];
+    if (earned < threshold + needed) break;
+    threshold += needed;
+    level++;
+  }
+
+  profile.level = level;
+  return level;
 }
 
 /* =========================================
@@ -4269,20 +4388,15 @@ function updateLevel(profile) {
 ========================================= */
 
 function getLevelProgress(profile) {
-  const totalXP = Math.max(
-    0,
-    Number(profile.totalExperience) || 0
-  );
-
+  const totalXP = Math.max(0, Number(profile.totalExperience) || 0);
   const level = updateLevel(profile);
-
-  const currentLevelXP = (level - 1) ** 2 * 100;
-  const nextLevelXP = level ** 2 * 100;
+  const currentLevelXP = getLevelStartXP(level);
+  const requiredXP = level >= 100 ? 0 : LEVEL_XP_REQUIREMENTS[level - 1];
 
   return {
     level,
-    currentXP: totalXP - currentLevelXP,
-    requiredXP: nextLevelXP - currentLevelXP,
+    currentXP: level >= 100 ? 0 : Math.max(0, totalXP - currentLevelXP),
+    requiredXP,
     totalXP
   };
 }
