@@ -2207,7 +2207,9 @@ app.post("/api/owner/privacy-settings", requireHukaOwner, (req,res) => {
   db.appSettings.ownerPrivacyUpdatedAt=Date.now();
   recordOwnerActivity({type:"privacy_settings",action:"update_owner_privacy_settings",profileId:"100",userName:"Huka Owner",details:Object.entries(next).map(([k,v])=>k+"="+v).join("; ")});
   saveDB();
-  res.json({ok:true,message:"Owner privacy preferences saved. Public profile, room-list and online-status enforcement requires the client integration.",settings:next});
+  io.emit("online-count",getPublicOnlineCount());
+  updateRooms();
+  res.json({ok:true,message:"Owner privacy preferences saved and supported public privacy controls refreshed. Room voice presence remains visible while the Owner participates.",settings:next});
 });
 
 app.post("/api/owner/rooms/seat-lock", requireHukaOwner, (req,res) => {
