@@ -629,6 +629,10 @@ function renderSeats() {
       avatar.style.background =
         frameData.gradient ||
         "linear-gradient(135deg,#9333ea,#ec4899)";
+      if(member?.level100Legend){
+        avatar.style.background="linear-gradient(135deg,#fff0a6,#d49a24,#fff7c9,#7b4ac1)";
+        avatar.style.boxShadow="0 0 0 2px #f9df82,0 0 18px #f4c84f";
+      }
 
       avatar.style.padding = "4px";
       avatar.style.boxSizing = "border-box";
@@ -844,6 +848,10 @@ function renderMembers() {
     avatarFrame.style.background =
       frameData.gradient ||
       "linear-gradient(135deg,#9333ea,#ec4899)";
+    if(member.level100Legend){
+      avatarFrame.style.background="linear-gradient(135deg,#fff0a6,#d49a24,#fff7c9,#7b4ac1)";
+      avatarFrame.style.boxShadow="0 0 0 2px #f9df82,0 0 15px #f4c84f";
+    }
 
     const avatarInner = document.createElement("div");
 
