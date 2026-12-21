@@ -6344,8 +6344,6 @@ socket.on("get-bag", (data, callback) => {
       .filter(itemId => Number(profile.temporaryRocketRewards[itemId]) > Date.now())
   ];
 
-  const now=Date.now();
-  const granted=(profile.ownerGrantedRewards||[]).filter(x=>!Number(x.expiresAt)||Number(x.expiresAt)>now);
   const customItems=granted.map(x=>({id:x.rewardId,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,ownerGranted:true,expiresAt:Number(x.expiresAt)||0}));
   const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true).map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,ownerCatalog:true,levelRequired:Number(x.levelRequired)||1}));
   reply(callback, {
