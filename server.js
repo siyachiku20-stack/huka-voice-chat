@@ -695,7 +695,7 @@ app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
  delete db.staffRoles[profileId];saveDB();res.json({ok:true,profileId});
 });
 
-app.get("/api/staff/coin-seller-sales",requireHukaStaff,requireStaffModule("coin_sales_view",req,res,()=>{}), (req,res)=>{const sales=Array.isArray(db.coinSales)?db.coinSales:[];res.set("Cache-Control","no-store");res.json({ok:true,totalSales:sales.length,recentSales:sales.slice(-100).reverse().map(x=>({sellerId:String(x.sellerId||""),buyerId:String(x.buyerId||""),amount:Number(x.amount)||0,status:String(x.status||""),commissionCoins:Number(x.commissionCoins)||0,at:Number(x.at)||0,reference:String(x.reference||"")}))});});
+app.get("/api/staff/coin-seller-sales",requireHukaStaff,(req,res,next)=>requireStaffModule("coin_sales_view",req,res,next),(req,res)=>{const sales=Array.isArray(db.coinSales)?db.coinSales:[];res.set("Cache-Control","no-store");res.json({ok:true,totalSales:sales.length,recentSales:sales.slice(-100).reverse().map(x=>({sellerId:String(x.sellerId||""),buyerId:String(x.buyerId||""),amount:Number(x.amount)||0,status:String(x.status||""),commissionCoins:Number(x.commissionCoins)||0,at:Number(x.at)||0,reference:String(x.reference||"")}))});});
 
 app.get("/staff", (req, res) => {
   res.set("Cache-Control", "no-store");
