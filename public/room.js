@@ -1220,7 +1220,9 @@ function appendChatMessage(message) {
   row.className = activeSVIP
     ? `chat-message svip-chat svip-chat-${svipLevel}`
     : "chat-message";
-  const bubbleLevel=Number(member?.equippedLevelChatBubble)||0;
+  const memberLevel=Math.max(1,Math.min(100,Number(member?.level)||1));
+  const royalBubbleLevel=memberLevel>=100?100:memberLevel>=75?80:memberLevel>=50?50:memberLevel>=25?25:memberLevel>=10?15:0;
+  const bubbleLevel=Number(member?.equippedLevelChatBubble)||royalBubbleLevel;
   const bubbleColors=getHukaLevelStyle(bubbleLevel,"bubble");
   if(bubbleColors){row.classList.add("huka-level-bubble");row.style.setProperty("--bubble-a",bubbleColors[0]);row.style.setProperty("--bubble-b",bubbleColors[1]);}
 
@@ -3292,12 +3294,39 @@ socket.on("svip-entry", member => {
 
 socket.on("huka-level-up",showHukaLevelUp);
 
+// Royal VIP entry chime. Each room client plays a short original tone when a
+// qualifying member joins; browser audio policies may require prior user interaction.
+let hukaVipEntryAudioContext=null;
+function playHukaVipEntryChime(member){
+  const level=Math.max(1,Number(member?.level)||1);
+  if(level<10)return;
+  try{
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return;
+    hukaVipEntryAudioContext=hukaVipEntryAudioContext||new AudioContextClass();
+    const ctx=hukaVipEntryAudioContext;
+    if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+    const base=level>=100?880:level>=75?784:level>=50?698:level>=25?659:587;
+    [1,1.25,1.5].forEach((ratio,index)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      const start=ctx.currentTime+index*.13;
+      osc.type="sine";osc.frequency.value=base*ratio;
+      gain.gain.setValueAtTime(.0001,start);
+      gain.gain.exponentialRampToValueAtTime(.045,start+.025);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+.22);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(start);osc.stop(start+.24);
+    });
+  }catch(error){/* Audio is optional and must never interrupt room joining. */}
+}
+
 socket.on("members-update", data => {
   const nextMembers = Array.isArray(data?.members) ? data.members : [];
   nextMembers.forEach(member=>{
     const memberId=String(member?.id??member?.userId??"");
-    if(memberId && !hukaSeenRoomMemberIds.has(memberId) && Number(member?.equippedLevelEntrance)>0) {
-      showHukaLevelEntrance(member);
+    if(memberId && !hukaSeenRoomMemberIds.has(memberId)){
+      if(Number(member?.equippedLevelEntrance)>0)showHukaLevelEntrance(member);
+      playHukaVipEntryChime(member);
     }
     if(memberId)hukaSeenRoomMemberIds.add(memberId);
   });
