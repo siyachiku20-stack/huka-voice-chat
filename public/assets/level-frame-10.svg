@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 250">
+<defs>
+ <linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9cffc7"/><stop offset=".48" stop-color="#65e99b"/><stop offset="1" stop-color="#176341"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#9cffc7"/><stop offset="1" stop-color="#526879"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path d="M120 16 L145 39 L184 35 L198 66 L220 89 L207 128 L218 159 L188 179 L174 213 L120 231 L66 213 L52 179 L22 159 L33 128 L20 89 L42 66 L56 35 L95 39Z" fill="url(#m)" stroke="url(#edge)" stroke-width="7" filter="url(#glow)"/>
+<path d="M120 36 L139 56 L174 52 L184 78 L201 96 L191 128 L199 153 L174 170 L160 199 L120 214 L80 199 L66 170 L41 153 L49 128 L39 96 L56 78 L66 52 L101 56Z" fill="#071c2c" stroke="#9cffc7" stroke-width="5"/>
+<path d="M120 8 L135 29 L120 49 L105 29Z M29 83 L54 91 L44 112 L18 104Z M211 83 L186 91 L196 112 L222 104Z" fill="url(#edge)" stroke="#fff" stroke-width="2"/>
+<path d="M51 160 Q16 142 10 113 Q37 124 56 143 M189 160 Q224 142 230 113 Q203 124 184 143" fill="none" stroke="url(#edge)" stroke-width="9" stroke-linecap="round"/>
+<path d="M58 175 Q120 193 182 175 L174 214 Q120 246 66 214Z" fill="url(#m)" stroke="url(#edge)" stroke-width="6"/>
+<text x="120" y="202" text-anchor="middle" font-family="Arial,sans-serif" font-size="32" font-weight="900" fill="#fff" stroke="#263b4b" stroke-width="1.5" paint-order="stroke">Lv.10</text>
+<path d="M120 55 L128 69 L144 71 L132 82 L135 98 L120 90 L105 98 L108 82 L96 71 L112 69Z" fill="#65e99b" stroke="#fff" stroke-width="2"/>
+<path d="M70 116 Q84 94 102 103 M170 116 Q156 94 138 103" fill="none" stroke="#9cffc7" stroke-width="5"/>
+</svg>
