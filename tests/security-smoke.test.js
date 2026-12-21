@@ -24,7 +24,7 @@ function route(method, routePath) {
 }
 
 test("package exposes npm test", () => {
-  assert.match(pkg.scripts?.test || "", /node --check server\\.js && node --test/);
+  assert.match(pkg.scripts?.test || "", /node --check server\.js && node --test/);
 });
 
 test("health endpoints are present", () => {
