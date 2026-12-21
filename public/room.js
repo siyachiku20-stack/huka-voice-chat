@@ -829,6 +829,23 @@ async function handleSeatClick(index) {
    MEMBERS WITH PROFILE FRAMES
 ========================================== */
 
+function showHukaOwnerEntry(member){
+ const reward=member?.equippedOwnerEntry;
+ const url=String(reward?.assetUrl||"");
+ if(!url.startsWith("https://"))return;
+ const overlay=document.createElement("div");
+ overlay.style.cssText="position:fixed;inset:0;z-index:99980;display:grid;place-items:center;background:radial-gradient(ellipse at center,#160d28bb,transparent 75%);pointer-events:none;animation:hukaOwnerEntryFade 3.2s ease forwards";
+ const styleId="huka-owner-entry-style";
+ if(!document.getElementById(styleId)){const style=document.createElement("style");style.id=styleId;style.textContent="@keyframes hukaOwnerEntryFade{0%,78%{opacity:1}100%{opacity:0}}";document.head.appendChild(style);}
+ const card=document.createElement("div");card.style.cssText="width:min(76vw,360px);padding:12px;border-radius:22px;border:1px solid #f6d365;background:linear-gradient(135deg,#26113fdd,#703c86dd);box-shadow:0 0 28px #d9a44188;text-align:center;color:white;font-weight:900";
+ const title=document.createElement("div");title.textContent="✨ "+String(member.name||"Huka User")+" · "+String(reward.name||"Royal Entry");title.style.cssText="margin-bottom:8px;font-size:16px";
+ let media;
+ if(/\\.(mp4|webm|mov)(\\?|$)/i.test(url)){media=document.createElement("video");media.src=url;media.autoplay=true;media.muted=true;media.playsInline=true;media.loop=false;}
+ else{media=document.createElement("img");media.src=url;media.alt=String(reward.name||"Entry Effect");}
+ media.style.cssText="display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:14px";
+ card.append(title,media);overlay.appendChild(card);document.body.appendChild(overlay);
+ window.setTimeout(()=>overlay.remove(),3300);
+}
 function renderMembers() {
   // Header count must update even if the Members panel is not mounted.
   const memberTotal = Array.isArray(currentMembers) ? currentMembers.length : 0;
@@ -3328,6 +3345,7 @@ socket.on("members-update", data => {
     const memberId=String(member?.id??member?.userId??"");
     if(memberId && !hukaSeenRoomMemberIds.has(memberId)){
       if(Number(member?.equippedLevelEntrance)>0)showHukaLevelEntrance(member);
+      if(member?.equippedOwnerEntry)showHukaOwnerEntry(member);
       playHukaVipEntryChime(member);
     }
     if(memberId)hukaSeenRoomMemberIds.add(memberId);
