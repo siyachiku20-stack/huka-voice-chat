@@ -549,22 +549,34 @@ function ensureHukaChatLevelStyles(){
     .huka-level-chat-nameplate{display:inline-flex;align-items:center;margin-left:5px;padding:2px 7px;border-radius:8px;background:linear-gradient(120deg,var(--plate-a),var(--plate-b));border:1px solid #fff8;color:#fff;font-size:10px;font-weight:900;text-shadow:0 1px 3px #0008;vertical-align:middle}
     .chat-message.huka-level-bubble .message-text{display:inline-block;padding:5px 10px;border-radius:12px;background:linear-gradient(120deg,var(--bubble-a),var(--bubble-b));border:1px solid #ffffff55;color:#fff;box-shadow:0 2px 9px var(--bubble-a)}
     .huka-level-legend-tag{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:9px;background:linear-gradient(120deg,#f7dc77,#8a55c5);color:#25143a;font-size:10px;font-weight:1000;border:1px solid #fff}
-    .huka-level-up-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#04101bdc;animation:hukaLevelUpFade 3.6s forwards;pointer-events:none}
-    .huka-level-up-card{padding:28px 34px;border-radius:24px;text-align:center;color:#fff;background:linear-gradient(145deg,#143d5b,#6c3c9c);border:2px solid #f7db80;box-shadow:0 0 45px #b98afc;animation:hukaLevelUpPop .55s cubic-bezier(.2,.9,.2,1.2)}
-    .huka-level-up-card strong{display:block;font-size:30px;margin:8px 0}.huka-level-up-card span{font-size:17px;font-weight:800}
-    @keyframes hukaLevelUpPop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
-    @keyframes hukaLevelUpFade{0%,82%{opacity:1}100%{opacity:0}}
+    .huka-level-up-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 50% 42%,#7839b9cc,#09051bf2 68%);animation:hukaLevelUpFade 4.8s forwards;pointer-events:none;overflow:hidden}
+    .huka-level-up-card{position:relative;min-width:min(88vw,360px);padding:30px 26px 28px;border-radius:28px;text-align:center;color:#fff;background:linear-gradient(145deg,#251044,#7133a2 55%,#b52f83);border:2px solid #ffe28a;box-shadow:0 0 0 5px #ffffff18,0 0 55px #d28cffaa,inset 0 1px 0 #ffffff66;animation:hukaLevelUpPop .65s cubic-bezier(.2,.9,.2,1.2)}
+    .huka-level-up-card:before{content:"✦  ✧  ✦  ✧  ✦";display:block;color:#ffe68a;font-size:20px;letter-spacing:8px;margin-bottom:10px}
+    .huka-level-up-card .huka-level-up-kicker{font-size:13px;font-weight:1000;letter-spacing:3px;color:#ffe7a3}
+    .huka-level-up-card strong{display:block;font-size:clamp(42px,12vw,64px);line-height:1.1;margin:13px 0;text-shadow:0 4px 18px #12051c}
+    .huka-level-up-card .huka-level-up-tier{display:inline-block;padding:7px 16px;border-radius:999px;background:linear-gradient(90deg,#f8d879,#fff0b4);color:#4b2670;font-size:12px;font-weight:1000;letter-spacing:1px}
+    .huka-level-up-card .huka-level-up-subtitle{display:block;margin-top:15px;font-size:14px;font-weight:800;color:#fff}
+    .huka-level-up-spark{position:absolute;color:#ffe68a;font-size:25px;animation:hukaSpark 1.5s ease-in-out infinite alternate}
+    .huka-level-up-spark.one{top:12%;left:12%}.huka-level-up-spark.two{right:12%;bottom:13%;animation-delay:.5s}
+    @keyframes hukaLevelUpPop{from{transform:scale(.55) rotate(-4deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+    @keyframes hukaLevelUpFade{0%,86%{opacity:1}100%{opacity:0}}
+    @keyframes hukaSpark{from{transform:translateY(0) scale(.7);opacity:.5}to{transform:translateY(-12px) scale(1.2);opacity:1}}
   `;document.head.appendChild(style);
 }
 function showHukaLevelUp(data){
   ensureHukaChatLevelStyles();document.querySelector(".huka-level-up-overlay")?.remove();
+  const newLevel=Math.max(1,Math.min(100,Number(data?.newLevel)||1));
+  const tier=newLevel>=100?"HUKA LEGEND":newLevel>=80?"LEGEND":newLevel>=50?"MASTER":newLevel>=25?"ELITE":newLevel>=10?"ROYAL":"RISING STAR";
   const overlay=document.createElement("div");overlay.className="huka-level-up-overlay";
+  const sparkOne=document.createElement("span");sparkOne.className="huka-level-up-spark one";sparkOne.textContent="✦";
+  const sparkTwo=document.createElement("span");sparkTwo.className="huka-level-up-spark two";sparkTwo.textContent="✧";
   const card=document.createElement("div");card.className="huka-level-up-card";
-  const title=document.createElement("div");title.textContent="✨ LEVEL UP ✨";
-  const level=document.createElement("strong");level.textContent="Lv."+Number(data?.newLevel||1);
-  const subtitle=document.createElement("span");subtitle.textContent=Number(data?.newLevel)>=100?"👑 HUKA LEGEND UNLOCKED":"Congratulations!";
-  card.append(title,level,subtitle);overlay.appendChild(card);document.body.appendChild(overlay);
-  window.setTimeout(()=>overlay.remove(),3700);
+  const title=document.createElement("div");title.className="huka-level-up-kicker";title.textContent="✨ LEVEL UP ✨";
+  const level=document.createElement("strong");level.textContent="LV. "+newLevel;
+  const tierBadge=document.createElement("div");tierBadge.className="huka-level-up-tier";tierBadge.textContent=tier;
+  const subtitle=document.createElement("span");subtitle.className="huka-level-up-subtitle";subtitle.textContent=newLevel>=100?"👑 HUKA LEGEND UNLOCKED":"Your new royal rank is unlocked!";
+  card.append(title,level,tierBadge,subtitle);overlay.append(sparkOne,card,sparkTwo);document.body.appendChild(overlay);
+  window.setTimeout(()=>overlay.remove(),4900);
 }
 function getLevelVehicleName(level) {
   return ({25:"Speed Bike",35:"Desert Buggy",45:"Sky Cruiser",55:"Royal Racer",65:"Emerald Rider",75:"Night Runner",85:"Golden Champion",95:"Galaxy Rover"})[Number(level)] || "";
