@@ -2462,6 +2462,7 @@ app.get("/api/owner/health", requireHukaOwner, async (req, res) => {
       local: { status: localDatabaseAvailable ? "available" : "not_saved_yet", lastSaveAt: lastLocalDatabaseSave.at || null, lastSaveOk: lastLocalDatabaseSave.ok, lastSaveError: lastLocalDatabaseSave.error },
       firestore: { status: firestoreConnected ? "connected" : (firestore ? "disconnected" : "not_configured"), latencyMs: firestoreLatencyMs, lastSaveAt: lastFirestoreDatabaseSave.at || null, lastSaveOk: lastFirestoreDatabaseSave.ok, lastSaveError: lastFirestoreDatabaseSave.error, connectionError: firestoreError }
     },
+    automaticBackup: { configured: Boolean(firestore), running: automaticBackupRunning, lastAt: lastAutomaticBackup.at || null, lastOk: lastAutomaticBackup.ok, lastError: lastAutomaticBackup.error || "" },
     counts: { totalUsers: Object.keys(db.profiles || {}).filter(id => String(id) !== "100001").length, onlineUsers: online.size, runtimeErrors: Object.keys(db.runtimeErrors || {}).length }
   });
 });
