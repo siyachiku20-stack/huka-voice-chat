@@ -264,6 +264,10 @@ button {
 #avatarFrame[data-level-frame="100"]:after{content:"👑";position:absolute;z-index:6;top:-17px;left:50%;transform:translateX(-50%);font-size:25px;filter:drop-shadow(0 2px 5px #e6ad22)}
 .huka-level100-badge{display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:4px 8px;border-radius:999px;background:linear-gradient(110deg,#fff1a6,#d8a126,#fff4c4);border:1px solid #fff;color:#4b2b00;font-size:9px;font-weight:1000;box-shadow:0 0 12px #e9bd4d;vertical-align:middle}
 
+/* LEVEL-BASED DIAMOND BORDER: only used when a user has no selected frame */
+#avatarFrame[data-level-border="10"],#avatarFrame[data-level-border="20"],#avatarFrame[data-level-border="25"]{filter:drop-shadow(0 0 5px #d6a44c)}
+#avatarFrame[data-level-border="50"],#avatarFrame[data-level-border="75"],#avatarFrame[data-level-border="100"]{filter:drop-shadow(0 0 7px #8b5cf6)}
+
 /* LEVEL XP PROGRESS */
 
 .level-progress {
@@ -3057,11 +3061,27 @@ function renderProfile() {
             frame => frame.id === frameId
         );
 
-        if (selectedFrame && selectedFrame.gradient) {
+        const profileLevelForBorder = Math.max(1, Math.min(100, Number(profile.level) || 1));
+        const levelBorder = profileLevelForBorder >= 100
+            ? "linear-gradient(135deg,#fff2a6,#d49a24,#fff7c9,#7b4ac1)"
+            : profileLevelForBorder >= 75
+                ? "linear-gradient(135deg,#6d28d9,#c084fc,#f0abfc,#6d28d9)"
+                : profileLevelForBorder >= 50
+                    ? "linear-gradient(135deg,#e8f7ff,#60a5fa,#a78bfa,#e8f7ff)"
+                    : profileLevelForBorder >= 25
+                        ? "linear-gradient(135deg,#fff2a6,#d49a00,#fff2a6)"
+                        : profileLevelForBorder >= 10
+                            ? "linear-gradient(135deg,#e5e7eb,#94a3b8,#f8fafc)"
+                            : "";
+        frameBox.dataset.levelBorder = levelBorder ? String(profileLevelForBorder) : "";
+        if (selectedFrame && selectedFrame.gradient && frameId !== "frame_free") {
             frameBox.style.background = selectedFrame.gradient;
+        } else if (levelBorder) {
+            frameBox.style.background = levelBorder;
+            frameBox.style.boxShadow = "0 0 0 2px #ffffffaa,0 0 15px rgba(168,85,247,.45)";
         } else {
-            frameBox.style.background =
-                "linear-gradient(135deg,#ffffff,#d9d9d9)";
+            frameBox.style.background = "linear-gradient(135deg,#ffffff,#d9d9d9)";
+            frameBox.style.boxShadow = "";
         }
     }
 
