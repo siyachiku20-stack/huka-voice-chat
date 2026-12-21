@@ -873,9 +873,22 @@ function renderMembers() {
     avatarFrame.style.background =
       frameData.gradient ||
       "linear-gradient(135deg,#9333ea,#ec4899)";
-    if(member.level100Legend){
+    const memberLevelForFrame = Math.max(1, Math.min(100, Number(member.level) || 1));
+    if (memberLevelForFrame >= 100) {
       avatarFrame.style.background="linear-gradient(135deg,#fff0a6,#d49a24,#fff7c9,#7b4ac1)";
       avatarFrame.style.boxShadow="0 0 0 2px #f9df82,0 0 15px #f4c84f";
+    } else if (memberLevelForFrame >= 75) {
+      avatarFrame.style.background="linear-gradient(135deg,#6d28d9,#c084fc,#f0abfc)";
+      avatarFrame.style.boxShadow="0 0 0 2px #e9d5ff,0 0 13px #a855f7";
+    } else if (memberLevelForFrame >= 50) {
+      avatarFrame.style.background="linear-gradient(135deg,#e8f7ff,#60a5fa,#a78bfa)";
+      avatarFrame.style.boxShadow="0 0 0 2px #bfdbfe,0 0 12px #60a5fa";
+    } else if (memberLevelForFrame >= 25) {
+      avatarFrame.style.background="linear-gradient(135deg,#fff2a6,#d49a00,#fff2a6)";
+      avatarFrame.style.boxShadow="0 0 0 2px #fde68a,0 0 10px #d49a00";
+    } else if (memberLevelForFrame >= 10) {
+      avatarFrame.style.background="linear-gradient(135deg,#e5e7eb,#94a3b8,#f8fafc)";
+      avatarFrame.style.boxShadow="0 0 0 2px #e2e8f0,0 0 9px #94a3b8";
     }
 
     const avatarInner = document.createElement("div");
@@ -947,6 +960,19 @@ if (activeSVIP) {
 }
 
 name.textContent = member.name || "Huka User";
+const memberLevel = Math.max(1, Math.min(100, Number(member.level) || 1));
+const nameplateTier = memberLevel >= 100 ? "legendary" : memberLevel >= 75 ? "royal" : memberLevel >= 50 ? "diamond" : memberLevel >= 25 ? "gold" : memberLevel >= 10 ? "silver" : "";
+if (nameplateTier) {
+  const nameplateStyles = {
+    silver: "linear-gradient(100deg,#e5e7eb,#94a3b8,#f8fafc)",
+    gold: "linear-gradient(100deg,#fff2a6,#d49a00,#fff2a6)",
+    diamond: "linear-gradient(100deg,#dbeafe,#60a5fa,#c4b5fd)",
+    royal: "linear-gradient(100deg,#6d28d9,#c084fc,#e879f9)",
+    legendary: "linear-gradient(100deg,#fff1a6,#d49a24,#fff4c4,#8b5cf6)"
+  };
+  name.style.cssText += ";display:inline-block;padding:3px 9px;border-radius:9px;border:1px solid #ffffff99;background:" + nameplateStyles[nameplateTier] + ";color:#24142e;font-weight:900;box-shadow:0 2px 9px #7c3aed55";
+  name.dataset.levelNameplate = nameplateTier;
+}
 const staffTag = createHukaStaffTag(member.isCoinSeller ? "coin_seller" : (member.staffRole || (member.isOwner ? "owner" : "")));
 if (staffTag) name.appendChild(staffTag);
 
@@ -2780,7 +2806,24 @@ function applyRoomTheme(theme) {
     return;
   }
 
-  app.style.removeProperty("background");
+  const ownerId = String(currentRoom?.ownerId || "");
+  const ownerMember = (Array.isArray(currentMembers) ? currentMembers : []).find(member =>
+    String(member?.id ?? member?.userId ?? "") === ownerId
+  );
+  const ownerLevel = Math.max(1, Math.min(100, Number(ownerMember?.level) || 1));
+  const levelBackground = ownerLevel >= 100
+    ? "radial-gradient(circle at 50% 0%,#6b3d9b 0%,transparent 48%),linear-gradient(135deg,#160d2b,#3b174e 55%,#6d3a24)"
+    : ownerLevel >= 75
+      ? "radial-gradient(circle at 50% 0%,#8b5cf6 0%,transparent 48%),linear-gradient(135deg,#170d30,#3b1d62)"
+      : ownerLevel >= 50
+        ? "radial-gradient(circle at 50% 0%,#60a5fa 0%,transparent 48%),linear-gradient(135deg,#101d3c,#263b70)"
+        : ownerLevel >= 25
+          ? "radial-gradient(circle at 50% 0%,#fbbf24 0%,transparent 48%),linear-gradient(135deg,#2c1c16,#60401e)"
+          : ownerLevel >= 10
+            ? "linear-gradient(135deg,#202b3b,#475569)"
+            : "";
+  if (levelBackground) app.style.setProperty("background", levelBackground, "important");
+  else app.style.removeProperty("background");
 }
 
 function renderRoomThemeChoices() {
