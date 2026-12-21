@@ -980,10 +980,19 @@ button {
 .huka-level-view-more{display:block;margin:28px auto 0;padding:10px 28px;border:1px solid #9ec5d0;border-radius:24px;background:transparent;color:#f4fbff;font-size:18px;font-weight:700}
 .huka-level-medal-title{margin:82px 0 40px}
 .huka-level-medal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.huka-level-medal-card{min-height:145px;padding:16px 12px;border:1px solid #24516a;border-radius:18px;background:linear-gradient(145deg,#102c43,#071a2a 70%);color:#effaff;text-align:center}
-.huka-level-medal-card strong{display:block;margin:8px 0 5px;font-size:15px}
-.huka-level-medal-card span{font-size:40px}
-.huka-level-medal-card small{color:#c7d9e4}
+.huka-level-medal-card{min-height:340px;padding:0 0 12px;overflow:hidden;border:1px solid #24516a;border-radius:20px;background:linear-gradient(155deg,#132d42,#071a2a 72%);color:#effaff;text-align:center;position:relative}
+.huka-level-medal-card h3{display:block;width:max-content;max-width:60%;margin:0;padding:8px 18px;border-radius:0 0 18px 0;background:linear-gradient(90deg,#146079,#0c4b61);font-size:17px;color:#d8f5ff}
+.huka-level-medal-emblem{height:220px;display:flex;align-items:center;justify-content:center;position:relative}
+.huka-level-medal-shield{width:178px;height:178px;display:flex;align-items:center;justify-content:center;flex-direction:column;border:8px ridge #d8dce3;border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 50% 35%,var(--medal-light),var(--medal-dark) 72%);box-shadow:0 8px 18px #0009,inset 0 0 0 5px #fff7,inset 0 0 24px #0008;transform:perspective(400px) rotateX(4deg)}
+.huka-level-medal-shield:before,.huka-level-medal-shield:after{content:"";position:absolute;top:35px;width:36px;height:110px;background:linear-gradient(90deg,#d8e2eb,#687d91);z-index:0;clip-path:polygon(0 0,100% 20%,80% 100%,50% 85%,20% 100%)}
+.huka-level-medal-shield:before{left:-30px;transform:rotate(-18deg)}
+.huka-level-medal-shield:after{right:-30px;transform:rotate(18deg)}
+.huka-level-medal-word{font-size:22px;font-weight:900;color:#fff1d1;text-shadow:0 2px 3px #000}
+.huka-level-medal-number{font-size:58px;font-weight:900;color:#fff;text-shadow:0 3px 4px #000}
+.huka-level-medal-stars{height:24px;color:#ffc928;font-size:25px;letter-spacing:3px}
+.huka-level-medal-name{display:block;margin:6px 0 10px;color:#a8b7c2;font-size:20px}
+.huka-level-medal-status{height:50px;margin:0 12px;border:1px solid #526778;border-radius:28px;background:#8ba0b52b;display:grid;place-items:center;font-size:25px}
+@media(max-width:420px){.huka-level-medal-card{min-height:300px}.huka-level-medal-emblem{height:190px}.huka-level-medal-shield{width:145px;height:145px}.huka-level-medal-number{font-size:48px}}
 .huka-level-rewards-data{display:none}
 @media(max-width:520px){.huka-level-content{padding:8px 12px 28px}.huka-level-hero{min-height:290px;padding:22px 16px}.huka-level-trophy{right:4px;width:38%;top:14px}.huka-level-trophy b{min-width:105px;font-size:19px;padding:7px}.huka-level-progress-row{max-width:75%;margin-top:30px}.huka-level-progress-label{font-size:14px}.huka-level-need{max-width:80%;line-height:1.4}.huka-level-ranges{gap:12px}.huka-level-range{min-height:170px;border-radius:18px}.huka-level-range-center{height:95px;flex-direction:column;gap:0}.huka-level-range-medal{font-size:30px}.huka-level-range-label{font-size:13px;padding:5px 9px}.huka-level-range-lock{height:48px}.huka-level-section-title{margin:48px 0 28px}}
 @media(max-width:360px){.huka-level-ranges{grid-template-columns:repeat(2,minmax(0,1fr))}.huka-level-user{max-width:68%}.huka-level-avatar{width:55px;height:55px;flex-basis:55px}}
@@ -3682,32 +3691,48 @@ async function renderLevelMedalPreview() {
     const box = $("levelPageMedalPreview");
     if (!box) return;
     box.innerHTML = "";
-    const result = await emitRequest("get-medals");
-    if (!result?.ok || !Array.isArray(result.medals)) {
-        box.innerHTML = '<p>Medals abhi load nahi ho paaye.</p>';
-        return;
-    }
-    const medals = result.medals.slice(0,4);
-    if (!medals.length) {
-        box.innerHTML = '<p>Abhi medals available nahi hain.</p>';
-        return;
-    }
-    medals.forEach(medal => {
-        const card = document.createElement("button");
-        card.type = "button";
+    const milestones = [10,20,30,40,50,60,70,80,90,100];
+    const level = Math.max(1, Number(profile?.level || 1));
+    milestones.forEach((milestone,index) => {
+        const unlocked = level >= milestone;
+        const palette = [
+            ["#c77a32","#4c2411"],["#62d98a","#07552e"],
+            ["#b9a1ff","#3e2389"],["#f2a65c","#6b2518"],
+            ["#ffd36a","#81500c"],["#63d5bb","#07564d"],
+            ["#7fc5ff","#174a9a"],["#c6a0ff","#52218b"],
+            ["#ffcf75","#873a16"],["#ffe48c","#9a6500"]
+        ][index];
+        const card = document.createElement("article");
         card.className = "huka-level-medal-card";
-        card.addEventListener("click", openMedals);
-        const icon = document.createElement("span");
-        icon.textContent = medal.earned ? (medal.icon || "🏅") : "🔒";
+        const heading = document.createElement("h3");
+        heading.textContent = "Lv." + milestone;
+        const emblem = document.createElement("div");
+        emblem.className = "huka-level-medal-emblem";
+        const shield = document.createElement("div");
+        shield.className = "huka-level-medal-shield";
+        shield.style.setProperty("--medal-light",palette[0]);
+        shield.style.setProperty("--medal-dark",palette[1]);
+        const word = document.createElement("span");
+        word.className = "huka-level-medal-word";
+        word.textContent = "Level";
+        const number = document.createElement("strong");
+        number.className = "huka-level-medal-number";
+        number.textContent = milestone;
+        shield.append(word,number);
+        emblem.appendChild(shield);
+        const stars = document.createElement("div");
+        stars.className = "huka-level-medal-stars";
+        stars.textContent = "★".repeat(Math.min(5,Math.floor(milestone/20)+1));
         const name = document.createElement("strong");
-        name.textContent = medal.name || "Huka Medal";
-        const status = document.createElement("small");
-        status.textContent = medal.earned ? "✓ Unlocked" : "🔒 Locked";
-        card.append(icon,name,status);
+        name.className = "huka-level-medal-name";
+        name.textContent = "Lv." + milestone + " Medal";
+        const status = document.createElement("div");
+        status.className = "huka-level-medal-status";
+        status.textContent = unlocked ? "✓ Unlocked" : "🔒";
+        card.append(heading,emblem,stars,name,status);
         box.appendChild(card);
     });
 }
-
 /* =========================================
    HUKA FAMILY CHAT + MANAGEMENT
 ========================================= */
