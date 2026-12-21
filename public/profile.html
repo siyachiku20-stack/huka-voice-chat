@@ -165,6 +165,8 @@ button {
   font-weight: 700;
 }
 
+.coin-seller-profile-button{display:none;align-items:center;justify-content:center;margin:9px 0 0;padding:9px 15px;border:1px solid #f6c453;border-radius:22px;background:linear-gradient(110deg,#fff1b8,#f4b52f,#ffe7a0);color:#563600;font-size:12px;font-weight:900;box-shadow:0 3px 10px #d49a0033;}
+
 .profile-id {
   font-size: 12px;
   color: #858c9a;
@@ -1141,6 +1143,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <div class="profile-details">
       <h1 id="profileName">Huka User <span id="profilePublicMeta" class="profile-public-meta" style="display:none"></span></h1>
       <span id="profileStaffTag" class="huka-profile-staff-tag" style="display:none"></span>
+      <button id="coinSellerPanelButton" class="coin-seller-profile-button" type="button" onclick="location.assign(&quot;/coin-seller&quot;)" style="display:none">🪙 Coin Seller</button>
       <div class="profile-id profile-id-line">
         <span class="profile-id-part">ID: <span id="profileId">Loading...</span></span>
         <span class="profile-meta-separator">·</span>
@@ -2945,6 +2948,9 @@ function renderProfile() {
     const displayUserId = profile.displayId || (String(internalUserId) === "100001" ? "100" : internalUserId);
     const ownerButton = $("ownerPanelButton");
     if (ownerButton) ownerButton.style.display = String(internalUserId) === "100001" ? "flex" : "none";
+    const coinSellerButton = $("coinSellerPanelButton");
+    const isOwnProfile = String(internalUserId) === String(getUserId());
+    if (coinSellerButton) coinSellerButton.style.display = isOwnProfile && profile.isCoinSeller === true ? "inline-flex" : "none";
     const bio = profile.bio || "";
     const country = profile.country || "";
     const gender = profile.gender || "";
