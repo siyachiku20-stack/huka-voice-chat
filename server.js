@@ -2200,6 +2200,30 @@ app.post("/api/owner/privacy-settings", requireHukaOwner, (req,res) => {
   res.json({ok:true,message:"Owner privacy preferences saved. Public profile, room-list and online-status enforcement requires the client integration.",settings:next});
 });
 
+app.post("/api/owner/rooms/seat-lock", requireHukaOwner, (req,res) => {
+  const roomId=String(req.body?.roomId||"").trim();
+  const seatNumber=Number(req.body?.seat);
+  const locked=req.body?.locked===true;
+  if(!/^\\d{1,20}$/.test(roomId)||!Number.isInteger(seatNumber)||seatNumber<1||seatNumber>20)
+    return res.status(400).json({ok:false,message:"Enter a valid room ID and seat number."});
+  const saved=db.rooms?.[roomId];
+  const live=rooms.get(roomId);
+  if(!saved&&!live)return res.status(404).json({ok:false,message:"Room not found."});
+  const seatCount=live?.seats?.length||saved?.seats?.length||0;
+  if(seatNumber>seatCount)return res.status(400).json({ok:false,message:"That seat does not exist in this room."});
+  if(db.appSettings?.ownerPrivacy?.allowOwnerSeatModeration===false)
+    return res.status(403).json({ok:false,message:"Owner seat moderation is disabled in Privacy Settings."});
+  const locks=Array.isArray(live?.seatLocks)?live.seatLocks.slice():Array.isArray(saved?.seatLocks)?saved.seatLocks.slice():[];
+  while(locks.length<seatCount)locks.push(false);
+  locks[seatNumber-1]=locked;
+  if(live){live.seatLocks=locks;updateRoom(live);}
+  if(saved){saved.seatLocks=locks;}
+  else if(live){db.rooms[roomId] ||= {};db.rooms[roomId].seatLocks=locks;}
+  recordOwnerActivity({type:"room_moderation",action:locked?"seat_locked":"seat_unlocked",profileId:"100",userName:"Huka Owner",details:"Room "+roomId+", seat "+seatNumber});
+  saveDB();
+  res.json({ok:true,roomId,seat:seatNumber,locked,message:locked?"Seat locked.":"Seat unlocked."});
+});
+
 app.post("/api/owner/app-settings", requireHukaOwner, (req, res) => {
   db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
   const maintenanceMode=req.body?.maintenanceMode===true;
@@ -7866,6 +7890,11 @@ socket.on("claim-bounty-special-task", (data, callback) => {
         ok: false,
         message: "Invalid seat"
       });
+    }
+
+    room.seatLocks ||= Array(room.seats.length).fill(false);
+    if (room.seatLocks[index] === true) {
+      return reply(callback, { ok:false, message:"This seat is locked by room moderation." });
     }
 
     if (room.seats[index]) {
