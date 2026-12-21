@@ -3302,6 +3302,7 @@ socket.on("members-update", data => {
     if(memberId)hukaSeenRoomMemberIds.add(memberId);
   });
   currentMembers = nextMembers;
+  applyRoomTheme(currentRoom?.theme || currentRoom?.roomTheme || "");
 
   // Fallback: play the joining user's SVIP entry from the room member snapshot.
   if (Array.isArray(currentMembers)) {
