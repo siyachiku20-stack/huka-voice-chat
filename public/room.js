@@ -4001,7 +4001,7 @@ async function openMemberProfile(member) {
 
   setProfileText(
     "memberProfileId",
-    `ID: ${profile.id || targetId}`,
+    `ID: ${profile.displayId || (String(profile.id || targetId) === "100001" ? "100" : (profile.id || targetId))}`,
     "ID: —"
   );
 
