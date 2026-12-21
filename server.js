@@ -1902,6 +1902,7 @@ app.get("/api/owner/rooms", requireHukaOwner, (req, res) => {
   res.json({ok:true,total:roomList.length,rooms:roomList});
 });
 app.post("/api/owner/rooms/lock", requireHukaOwner, (req, res) => {
+  if(db.appSettings?.ownerPrivacy?.allowOwnerRoomModeration===false)return res.status(403).json({ok:false,message:"Owner room moderation is disabled in Privacy Settings."});
   const roomId=String(req.body?.roomId||"").trim(),reason=String(req.body?.reason||"").trim().slice(0,250);
   if(!/^\d{1,20}$/.test(roomId))return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
   if(reason.length<4)return res.status(400).json({ok:false,message:"Please enter a reason (at least 4 characters)."});
@@ -1914,6 +1915,7 @@ app.post("/api/owner/rooms/lock", requireHukaOwner, (req, res) => {
   return res.json({ok:true,roomId,locked:true,message:"Room locked. New members cannot join until unlocked."});
 });
 app.post("/api/owner/rooms/unlock", requireHukaOwner, (req, res) => {
+  if(db.appSettings?.ownerPrivacy?.allowOwnerRoomModeration===false)return res.status(403).json({ok:false,message:"Owner room moderation is disabled in Privacy Settings."});
   const roomId=String(req.body?.roomId||"").trim();
   if(!/^\d{1,20}$/.test(roomId))return res.status(400).json({ok:false,message:"Enter a valid Room ID."});
   const live=rooms.get(roomId),saved=db.rooms?.[roomId];
@@ -5515,9 +5517,11 @@ function getMembers(room) {
     return {
       id: user.id,
       userId: user.id,
-      displayId: profile.customId && Number(profile.customId.expiresAt || 0) > Date.now()
-        ? String(profile.customId.value || "")
-        : (String(user.id) === "100001" ? (db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true ? "Huka User" : "100") : String(user.id)),
+      displayId: String(user.id) === "100001" && db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true
+        ? "Huka User"
+        : (profile.customId && Number(profile.customId.expiresAt || 0) > Date.now()
+          ? String(profile.customId.value || "")
+          : (String(user.id) === "100001" ? "100" : String(user.id))),
       equippedLevelTheme: Number(profile.equippedLevelTheme) || 0,
       equippedLevelVehicle: Number(profile.equippedLevelVehicle) || 0,
       equippedLevelEntrance: Number(profile.equippedLevelEntrance) || 0,
@@ -5701,6 +5705,7 @@ function updateRoom(room) {
     kickedUsers: room.kickedUsers || [],
     joinedHistory: room.joinedHistory || [],
     seats: room.seats,
+    seatLocks: Array.isArray(room.seatLocks) ? room.seatLocks : [],
     bountyFiveSeatDate: room.bountyFiveSeatDate || getIndiaDate(),
     bountyFiveSeatRemainderMs: Number(room.bountyFiveSeatRemainderMs) || 0,
     messages: room.messages || [],
@@ -6127,7 +6132,7 @@ socket.on("get-profile", (data, callback) => {
   // Public ID is display-only; lookups and permissions continue using internal IDs.
   const activeCustomId = profile.customId && Number(profile.customId.expiresAt || 0) > Date.now() ? String(profile.customId.value || "") : "";
   if (profile.customId && !activeCustomId) { profile.customId = null; saveDB(); }
-  result.displayId = activeCustomId || (String(profile.id || targetId || user.id) === "100001" ? (db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true ? "Huka User" : "100") : String(profile.id || targetId || user.id));
+  result.displayId = String(profile.id || targetId || user.id) === "100001" && db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true ? "Huka User" : (activeCustomId || (String(profile.id || targetId || user.id) === "100001" ? "100" : String(profile.id || targetId || user.id)));
   result.customId = activeCustomId ? { value:activeCustomId, expiresAt:Number(profile.customId.expiresAt), level:Number(profile.customId.level) } : null;
   result.claimedCustomIdRewards = Array.isArray(profile.claimedCustomIdRewards) ? profile.claimedCustomIdRewards : [];
   result.staffRole = String(profile.id || targetId || user.id) === "100001"
