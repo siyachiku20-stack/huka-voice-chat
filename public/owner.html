@@ -442,9 +442,17 @@ async function runOwnerUserAction(profileId, action){
  if(action==='block'||action==='unblock'){
   const reason=action==='block'?prompt('Reason for blocking this user (minimum 4 characters):'):'Owner requested unblock';
   if(reason===null)return;
-  if(action==='block'&&!reason.trim())return;
-  if(!confirm((action==='block'?'Block':'Unblock')+' Huka ID '+profileId+'?'))return;
-  endpoint='/api/owner/users/moderation'; payload={profileId,action,reason};
+  if(action==='block'&&reason.trim().length<4)return;
+  let durationHours=0;
+  if(action==='block'){
+   const choice=prompt('Ban duration: 1=1 hour, 2=6 hours, 3=12 hours, 4=24 hours, 5=3 days, 6=7 days, 7=30 days, 8=Permanent','4');
+   if(choice===null)return;
+   const durations={'1':1,'2':6,'3':12,'4':24,'5':72,'6':168,'7':720,'8':0};
+   if(!Object.prototype.hasOwnProperty.call(durations,choice.trim())){alert('Choose 1 to 8.');return;}
+   durationHours=durations[choice.trim()];
+  }
+  if(!confirm((action==='block'?'Ban':'Unban')+' Huka ID '+profileId+(action==='block'?' for '+(durationHours===0?'Permanent':durationHours+' hours'):'')+'?'))return;
+  endpoint='/api/owner/users/moderation'; payload={profileId,action,reason,durationHours};
  }else if(action==='wallet'){
   const mode=prompt('Type ADD or DEDUCT for Coins:','ADD'); if(mode===null)return;
   const amount=Number(prompt('Coin amount (no fixed 10-lakh cap; maximum safe whole-number amount: '+Number.MAX_SAFE_INTEGER.toLocaleString('en-IN')+'):','1000')); if(!Number.isSafeInteger(amount)||amount<1){alert('Enter a positive whole-number amount within the safe integer limit.');return;}
