@@ -5709,9 +5709,11 @@ socket.on("get-profile", (data, callback) => {
 
   const result = { ...profile };
   // Public ID is display-only; lookups and permissions continue using internal IDs.
-  result.displayId = String(profile.id || targetId || user.id) === "100001"
-    ? "100"
-    : String(profile.id || targetId || user.id);
+  const activeCustomId = profile.customId && Number(profile.customId.expiresAt || 0) > Date.now() ? String(profile.customId.value || "") : "";
+  if (profile.customId && !activeCustomId) { profile.customId = null; saveDB(); }
+  result.displayId = activeCustomId || (String(profile.id || targetId || user.id) === "100001" ? "100" : String(profile.id || targetId || user.id));
+  result.customId = activeCustomId ? { value:activeCustomId, expiresAt:Number(profile.customId.expiresAt), level:Number(profile.customId.level) } : null;
+  result.claimedCustomIdRewards = Array.isArray(profile.claimedCustomIdRewards) ? profile.claimedCustomIdRewards : [];
   result.staffRole = String(profile.id || targetId || user.id) === "100001"
     ? "owner"
     : (db.staffRoles?.[String(profile.id || targetId || user.id)]?.active !== false
@@ -5921,6 +5923,31 @@ result.followers = String(user.id) === targetProfileId
     });
   });
    
+  socket.on("claim-custom-id", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, {ok:false,message:"Register first."});
+    const profile = db.profiles[user.id];
+    if (!profile) return reply(callback, {ok:false,message:"Profile not found."});
+    const milestone = Number(data?.level);
+    const rewardDays = {8:10,16:20,24:30,32:40,40:50,48:60,56:70,64:80,72:90,80:100,88:120,96:150};
+    const days = rewardDays[milestone];
+    const currentLevel = Number(getLevelProgress(profile).level || 1);
+    const customId = String(data?.customId || "").trim();
+    if (!days || currentLevel < milestone) return reply(callback, {ok:false,message:"Pehle required Level unlock karo."});
+    if (!/^\d{7}$/.test(customId) || customId.startsWith("0")) return reply(callback, {ok:false,message:"Custom ID exactly 7 digits ka hona chahiye aur 0 se start nahi ho sakta."});
+    profile.claimedCustomIdRewards ||= [];
+    if (profile.claimedCustomIdRewards.includes(milestone)) return reply(callback, {ok:false,message:"Is Level ka Custom ID reward pehle claim ho chuka hai."});
+    const now = Date.now();
+    const taken = Object.values(db.profiles).some(other => String(other.id) !== String(user.id) && other.customId && Number(other.customId.expiresAt || 0) > now && String(other.customId.value) === customId);
+    if (taken) return reply(callback, {ok:false,message:"Ye Custom ID pehle se use ho raha hai. Dusra 7-digit ID chuno."});
+    profile.customId = {value:customId,level:milestone,expiresAt:now+days*86400000};
+    profile.claimedCustomIdRewards.push(milestone);
+    saveDB();
+    const response={value:customId,level:milestone,expiresAt:profile.customId.expiresAt};
+    reply(callback,{ok:true,customId:response,displayId:customId,message:"Custom ID successfully active ho gaya."});
+    io.emit("profile-custom-id-update",{profileId:String(user.id),displayId:customId});
+  });
+
   socket.on("profile-update", (data, callback) => {
     const user = getUser(socket);
 
