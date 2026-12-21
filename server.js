@@ -2138,7 +2138,9 @@ app.post("/api/owner/coin-sellers/assign", requireHukaOwner, (req,res) => {
   if(!Number.isSafeInteger(stock)||stock<0) return res.status(400).json({ok:false,message:"Enter a valid whole-number coin stock."});
   if(!Number.isFinite(commissionRate)||commissionRate<0||commissionRate>50) return res.status(400).json({ok:false,message:"Commission must be between 0 and 50 percent."});
   db.coinSellers ||= {}; const existing=db.coinSellers[profileId];
-  const nextStock=Math.max(0,Number(existing?.stock)||0)+stock;\n  if(!Number.isSafeInteger(nextStock)) return res.status(400).json({ok:false,message:"Seller stock would exceed the safe coin limit."});\n  db.coinSellers[profileId]={profileId,name:String(db.profiles[profileId].name||"Huka User"),active:true,stock:nextStock,commissionRate,createdAt:Number(existing?.createdAt)||Date.now(),updatedAt:Date.now()};
+  const nextStock=Math.max(0,Number(existing?.stock)||0)+stock;
+  if(!Number.isSafeInteger(nextStock)) return res.status(400).json({ok:false,message:"Seller stock would exceed the safe coin limit."});
+  db.coinSellers[profileId]={profileId,name:String(db.profiles[profileId].name||"Huka User"),active:true,stock:nextStock,commissionRate,createdAt:Number(existing?.createdAt)||Date.now(),updatedAt:Date.now()};
   db.staffRoles ||= {};
   db.staffRoles[profileId]={role:"coin_seller",assignedAt:Date.now(),active:true,assignedById:"100001",assignedByRole:"owner"};
   recordOwnerActivity({type:"coin_seller",action:existing?"seller_stock_added":"seller_assigned",profileId,userName:String(db.profiles[profileId].name||"Huka User"),amount:stock,details:"Assigned/added "+stock+" Coins of seller inventory; commission "+commissionRate+"%"});
