@@ -1536,7 +1536,8 @@ app.get("/api/owner/users", requireHukaOwner, (req, res) => {
       name: String(profile?.name || "Huka User"),
       level: Number(profile?.level) || 1,
       coins: Math.max(0, Math.floor(Number(profile?.coins) || 0)),
-      blocked: profile?.moderation?.blocked === true,
+      blocked: profile?.moderation?.blocked === true && (!Number(profile?.moderation?.blockedUntil) || Number(profile.moderation.blockedUntil) > Date.now()),
+      blockedUntil: Number(profile?.moderation?.blockedUntil) || 0,
       svipLevel: Number(profile?.svipUntil) > Date.now() ? Number(profile?.svipLevel) || 0 : 0,
       svipUntil: Number(profile?.svipUntil) > Date.now() ? Number(profile?.svipUntil) : 0
     }));
@@ -1575,12 +1576,17 @@ app.post("/api/owner/users/moderation", requireHukaOwner, (req, res) => {
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
   profile.moderation ||= {};
+  const durationHours = Number(req.body?.durationHours);
+  const allowedDurations = [1, 6, 12, 24, 72, 168, 720, 0];
+  if (action === "block" && !allowedDurations.includes(durationHours)) return res.status(400).json({ok:false,message:"Choose 1h, 6h, 12h, 24h, 3d, 7d, 30d, or Permanent."});
   profile.moderation.blocked = action === "block";
   if (action === "block") {
     profile.moderation.reason = reason;
     profile.moderation.blockedAt = Date.now();
+    profile.moderation.blockedUntil = durationHours === 0 ? 0 : Date.now() + durationHours * 60 * 60 * 1000;
     profile.moderation.blockedBy = "owner";
   } else {
+    profile.moderation.blockedUntil = 0;
     profile.moderation.unblockedAt = Date.now();
     profile.moderation.unblockedBy = "owner";
   }
@@ -5656,8 +5662,13 @@ io.on("connection", socket => {
     }
     db.googleAccounts[googleUid]=id;
     // Enforce Owner/Staff moderation before opening a user session.
-    if (profile.moderation?.blocked === true) {
-      return reply(callback, { ok:false, error:"This Huka account is temporarily blocked. Contact Huka Support." });
+    if (profile.moderation?.blocked === true && (!Number(profile.moderation.blockedUntil) || Number(profile.moderation.blockedUntil) > Date.now())) {
+      return reply(callback, { ok:false, error:"This Huka account is blocked until " + (profile.moderation.blockedUntil ? new Date(profile.moderation.blockedUntil).toLocaleString() : "further notice") + ". Contact Huka Support." });
+    } else if (profile.moderation?.blocked === true) {
+      profile.moderation.blocked = false;
+      profile.moderation.unblockedAt = Date.now();
+      profile.moderation.unblockedBy = "automatic_expiry";
+      saveDB();
     }
     // Keep 100001 as the stable internal key; show 100 as the owner's public Huka ID.
     profile.displayId = id === "100001" ? "100" : id;
