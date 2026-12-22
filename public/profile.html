@@ -7155,6 +7155,32 @@ function renderDressItems() {
         }
         const owned = isBagItemOwned(item);
         const equipped = isBagItemEquipped(item);
+        if (item.category === "frame") {
+            if (owned) {
+                const button = document.createElement("button");
+                button.className = equipped ? "secondary" : "primary";
+                button.textContent = equipped ? "Unequip" : "Equip";
+                button.onclick = async () => {
+                    if (equipped) await unequipBagItem(item.id);
+                    else await equipBagItem(item.id);
+                    await refreshDressItems();
+                };
+                card.appendChild(button);
+            } else {
+                const actions = document.createElement("div");
+                actions.style.cssText = "display:flex;gap:8px;margin-top:10px";
+                const send = document.createElement("button");
+                send.className = "secondary"; send.textContent = "Send"; send.style.cssText = "flex:1";
+                send.onclick = () => sendFrameToUser(item.id);
+                const buy = document.createElement("button");
+                buy.className = "primary"; buy.textContent = "Buy"; buy.style.cssText = "flex:1";
+                buy.onclick = async () => { await buyBagItem(item.id); await refreshDressItems(); };
+                actions.append(send,buy);
+                card.appendChild(actions);
+            }
+            container.appendChild(card);
+            return;
+        }
         const button = document.createElement("button");
         if (equipped) {
             button.className = "secondary"; button.textContent = "Unequip";
@@ -7255,6 +7281,20 @@ function closeVehiclePreview() {
     closeModal("vehiclePreviewModal");
 }
 
+async function sendFrameToUser(itemId) {
+    const targetId = prompt("Jis user ko Frame bhejna hai uska Huka ID likhein:");
+    if (targetId === null) return;
+    const cleanId = targetId.trim();
+    if (!/^\\d{1,12}$/.test(cleanId)) return showToast("Valid Huka ID likhein.");
+    const item = bagItems.find(entry => entry.id === itemId && entry.category === "frame");
+    if (!item) return showToast("Frame nahi mila.");
+    if (!confirm(item.name + " ko " + cleanId + " par " + Number(item.price||0).toLocaleString("en-IN") + " Coins mein permanently bhejein?")) return;
+    const result = await emitRequest("send-frame", { itemId, targetId: cleanId });
+    if (isSuccess(result)) {
+        showToast(result.message || "Frame sent.");
+        await loadProfile(); await loadBagItems(); renderDressItems();
+    } else showToast(result?.message || "Frame send nahi hua.");
+}
 async function sendVehicleToUser(itemId) {
     const targetId = prompt("Jis user ko Vehicle bhejna hai uska Huka ID likhein:");
     if (targetId === null) return;
