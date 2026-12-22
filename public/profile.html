@@ -6988,7 +6988,20 @@ function renderDressItems() {
 
             const icon = document.createElement("div");
             icon.className = "bag-item-icon";
-            icon.textContent = item.icon || "🚗";
+            if (item.name === "Golden Phoenix 🔥" && item.assetUrl) {
+                const videoIcon = document.createElement("video");
+                videoIcon.src = item.assetUrl;
+                videoIcon.muted = true;
+                videoIcon.loop = true;
+                videoIcon.autoplay = true;
+                videoIcon.playsInline = true;
+                videoIcon.setAttribute("aria-label", "Golden Phoenix video icon");
+                videoIcon.style.cssText = "width:100%;height:100%;max-height:118px;object-fit:cover;border-radius:12px;display:block";
+                videoIcon.play().catch(() => {});
+                icon.appendChild(videoIcon);
+            } else {
+                icon.textContent = item.icon || "🚗";
+            }
             const title = document.createElement("h4");
             title.textContent = item.name || "Vehicle";
             const price = document.createElement("p");
