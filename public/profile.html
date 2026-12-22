@@ -1140,6 +1140,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
              src=""
              alt="SVIP Frame"
              style="display:none;">
+        <div id="profileOwnerFrameStage" class="svip-profile-frame" style="display:none;pointer-events:none;"></div>
       
      </div>
 
@@ -2865,26 +2866,61 @@ function applySVIPProfileIdStyle() {
   
 function applySVIPProfileFrame() {
     const frame = $("profileSVIPFrame");
-
+    const customStage = $("profileOwnerFrameStage");
     if (!frame) return;
 
+    const custom = profile?.equippedOwnerFrame;
+    if (custom?.assetUrl && String(custom.assetUrl).startsWith("https://")) {
+        frame.style.display = "none";
+        frame.removeAttribute("src");
+        if (customStage) {
+            customStage.innerHTML = "";
+            customStage.style.display = "block";
+            customStage.style.position = "absolute";
+            customStage.style.inset = "-6%";
+            customStage.style.width = "112%";
+            customStage.style.height = "112%";
+            customStage.style.zIndex = "3";
+            customStage.style.background = "transparent";
+            customStage.style.overflow = "hidden";
+            const format = String(custom.assetFormat || "").toLowerCase();
+            if (format === "svga") {
+                const loadPlayer = () => new Promise((resolve, reject) => {
+                    if (window.SVGA) return resolve();
+                    const script = document.createElement("script");
+                    script.src = "https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js";
+                    script.onload = () => window.SVGA ? resolve() : reject(new Error("SVGA player unavailable"));
+                    script.onerror = () => reject(new Error("SVGA player failed to load"));
+                    document.head.appendChild(script);
+                });
+                loadPlayer().then(() => {
+                    if (!customStage.isConnected || profile?.equippedOwnerFrame?.assetUrl !== custom.assetUrl) return;
+                    const player = new window.SVGA.Player(customStage);
+                    const parser = new window.SVGA.Parser(customStage);
+                    parser.load(custom.assetUrl, item => { player.setVideoItem(item); player.startAnimation(); }, () => { customStage.textContent = "Frame unavailable"; });
+                }).catch(() => { customStage.textContent = "SVGA player unavailable"; });
+            } else {
+                const image = document.createElement("img");
+                image.src = custom.assetUrl;
+                image.alt = custom.name || "Custom Profile Frame";
+                image.style.cssText = "width:100%;height:100%;object-fit:contain;pointer-events:none";
+                customStage.appendChild(image);
+            }
+        }
+        return;
+    }
+    if (customStage) { customStage.style.display = "none"; customStage.innerHTML = ""; }
     const level = Number(profile?.svipLevel || 0);
     const expiry = Number(profile?.svipUntil || 0);
-
     if (level < 1 || level > 11 || expiry <= Date.now()) {
         frame.style.display = "none";
         frame.removeAttribute("src");
         return;
     }
-
     const frameNumber = String(level).padStart(2, "0");
-
     frame.src = `/assets/svip_${frameNumber}.png`;
     frame.style.display = "block";
-
-    frame.onerror = function () {
-        frame.style.display = "none";
-    };
+    frame.onerror = function () { frame.style.display = "none"; };
   }
 
 /* ---------- PROFILE COVER ACCESS ---------- */
