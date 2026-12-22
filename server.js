@@ -8170,7 +8170,7 @@ if (bountyProfile) {
     const room = getRoom(socket);
     if (!room || !isMember(room, socket)) return reply(callback, {ok:false,message:"Join a room first."});
     room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
-    reply(callback,{ok:true,packets:room.social.packets.slice(-20),micPk:room.social.micPk,effect:room.social.effect,pkHistory:room.social.pkHistory.slice(-20)});
+    reply(callback,{ok:true,packets:room.social.packets.slice(-20),micPk:room.social.micPk,pk:room.social.pk||null,effect:room.social.effect,pkHistory:room.social.pkHistory.slice(-20)});
   });
 
   socket.on("lucky-packet-create", (data, callback) => {
@@ -8186,7 +8186,7 @@ if (bountyProfile) {
     addWalletHistory(profile,"lucky_packet_send",-total,"Sent equal-share Lucky Packet");
     const packet={id:"lp_"+crypto.randomBytes(10).toString("hex"),roomId:room.id,senderId:String(user.id),senderName:user.name,total,perRecipient:total/count,recipientCount:count,claimedIds:[],claimed:[],createdAt:Date.now(),expiresAt:Date.now()+seconds*1000,status:"open"};
     room.social.packets.push(packet); room.social.packets=room.social.packets.slice(-50);
-    saveDB(); io.to(room.id).emit("lucky-packet-update",{packet,coins:profile.coins});
+    updateRoom(room); io.to(room.id).emit("lucky-packet-update",{packet,coins:profile.coins});
     reply(callback,{ok:true,packet,coins:profile.coins});
   });
 
@@ -8202,7 +8202,7 @@ if (bountyProfile) {
     packet.claimedIds.push(String(user.id)); packet.claimed.push({userId:String(user.id),name:user.name,amount:packet.perRecipient,at:Date.now()});
     if(packet.claimedIds.length>=packet.recipientCount) packet.status="claimed";
     addWalletHistory(profile,"lucky_packet_receive",packet.perRecipient,"Received equal-share Lucky Packet");
-    saveDB(); io.to(room.id).emit("lucky-packet-update",{packet,recipient:{userId:String(user.id),name:user.name,amount:packet.perRecipient},coins:profile.coins});
+    updateRoom(room); io.to(room.id).emit("lucky-packet-update",{packet,recipient:{userId:String(user.id),name:user.name,amount:packet.perRecipient},coins:profile.coins});
     reply(callback,{ok:true,amount:packet.perRecipient,coins:profile.coins,packet});
   });
 
@@ -8213,14 +8213,14 @@ if (bountyProfile) {
     room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
     if(room.social.micPk?.status==="live") return reply(callback,{ok:false,message:"MIC PK is already running."});
     room.social.micPk={id:"mic_"+crypto.randomBytes(8).toString("hex"),status:"live",teamA:[],teamB:[],scoreA:0,scoreB:0,startedAt:Date.now(),endsAt:Date.now()+seconds*1000};
-    io.to(room.id).emit("mic-pk-update",room.social.micPk); reply(callback,{ok:true,micPk:room.social.micPk});
+    updateRoom(room); io.to(room.id).emit("mic-pk-update",room.social.micPk); reply(callback,{ok:true,micPk:room.social.micPk});
   });
   socket.on("mic-pk-join-team", (data, callback) => {
     const room=getRoom(socket),user=getUser(socket),pk=room?.social?.micPk,team=String(data?.team||"");
     if(!room||!user||!isMember(room,socket)||!pk||pk.status!=="live"||pk.endsAt<=Date.now()||!["A","B"].includes(team)) return reply(callback,{ok:false,message:"MIC PK is not active."});
     pk.teamA=pk.teamA.filter(id=>id!==String(user.id));pk.teamB=pk.teamB.filter(id=>id!==String(user.id));
     (team==="A"?pk.teamA:pk.teamB).push(String(user.id));
-    io.to(room.id).emit("mic-pk-update",pk);reply(callback,{ok:true,micPk:pk});
+    updateRoom(room); io.to(room.id).emit("mic-pk-update",pk);reply(callback,{ok:true,micPk:pk});
   });
   socket.on("mic-pk-point", (data, callback) => {
     const room=getRoom(socket),user=getUser(socket),pk=room?.social?.micPk,team=String(data?.team||"");
@@ -8250,7 +8250,7 @@ if (bountyProfile) {
       source.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
       room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
       source.social.pk=match;room.social.pk=match;
-      io.to(source.id).emit("pk-match-update",match);io.to(room.id).emit("pk-match-update",match);
+      updateRoom(source);updateRoom(room);io.to(source.id).emit("pk-match-update",match);io.to(room.id).emit("pk-match-update",match);
     }else{
       io.to(source.id).emit("pk-invite-response",{inviteId,status:"rejected",roomId:room.id});
     }
@@ -8262,7 +8262,7 @@ if (bountyProfile) {
     const source=rooms.get(pk.roomA),target=rooms.get(pk.roomB);
     if(!source||!target) return reply(callback,{ok:false,message:"One of the rooms is no longer active."});
     if(room.id===pk.roomA)pk.scoreA++;else if(room.id===pk.roomB)pk.scoreB++;else return reply(callback,{ok:false,message:"Room is not part of this PK."});
-    io.to(source.id).emit("pk-match-update",pk);io.to(target.id).emit("pk-match-update",pk);reply(callback,{ok:true,pk});
+    updateRoom(source);updateRoom(target);io.to(source.id).emit("pk-match-update",pk);io.to(target.id).emit("pk-match-update",pk);reply(callback,{ok:true,pk});
   });
   socket.on("room-effect-set", (data, callback) => {
     const room=getRoom(socket),user=getUser(socket),allowed=["","golden","heart","star","butterfly","firework","snow"],background=String(data?.background||""),entry=String(data?.entry||"none"),gift=String(data?.gift||"none");
@@ -8270,7 +8270,7 @@ if (bountyProfile) {
     if(!allowed.includes(background)||!["none","golden","heart","star","butterfly"].includes(entry)||!["none","golden","heart","star","firework"].includes(gift)) return reply(callback,{ok:false,message:"Invalid effect."});
     room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
     room.social.effect={background,entry,gift,updatedBy:String(user.id),updatedAt:Date.now()};
-    io.to(room.id).emit("room-effect-update",room.social.effect);reply(callback,{ok:true,effect:room.social.effect});
+    updateRoom(room);io.to(room.id).emit("room-effect-update",room.social.effect);reply(callback,{ok:true,effect:room.social.effect});
   });
 
   socket.on("get-gifts", (data, callback) => {
