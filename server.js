@@ -8186,6 +8186,7 @@ if (bountyProfile) {
     addWalletHistory(profile,"lucky_packet_send",-total,"Sent equal-share Lucky Packet");
     const packet={id:"lp_"+crypto.randomBytes(10).toString("hex"),roomId:room.id,senderId:String(user.id),senderName:user.name,total,perRecipient:total/count,recipientCount:count,claimedIds:[],claimed:[],createdAt:Date.now(),expiresAt:Date.now()+seconds*1000,status:"open"};
     room.social.packets.push(packet); room.social.packets=room.social.packets.slice(-50);
+    setTimeout(()=>{const liveRoom=rooms.get(room.id);const livePacket=liveRoom?.social?.packets?.find(item=>item.id===packet.id);if(!livePacket||livePacket.status!=="open")return;const refund=(livePacket.recipientCount-livePacket.claimedIds.length)*livePacket.perRecipient;const senderProfile=db.profiles[livePacket.senderId];if(senderProfile&&refund>0){senderProfile.coins=(Number(senderProfile.coins)||0)+refund;addWalletHistory(senderProfile,"lucky_packet_refund",refund,"Unclaimed Lucky Packet balance returned");for(const [sid,member] of online.entries())if(String(member.id)===String(livePacket.senderId))io.to(sid).emit("profile-update",{id:livePacket.senderId,coins:senderProfile.coins});}livePacket.status="expired";updateRoom(liveRoom);io.to(liveRoom.id).emit("lucky-packet-update",{packet:livePacket,expired:true,refund});},seconds*1000);
     updateRoom(room); io.to(room.id).emit("lucky-packet-update",{packet,coins:profile.coins});
     reply(callback,{ok:true,packet,coins:profile.coins});
   });
@@ -8235,7 +8236,7 @@ if (bountyProfile) {
     if(!target||target.id===room.id||!target.members?.size) return reply(callback,{ok:false,message:"Target room is not active or available."});
     const invite={id:"pk_"+crypto.randomBytes(8).toString("hex"),fromRoomId:room.id,fromRoomName:room.name,toRoomId:target.id,fromUserId:String(user.id),fromName:user.name,mode,seconds,createdAt:Date.now(),expiresAt:Date.now()+60000};
     target.pkInvites ||= [];target.pkInvites.push(invite);target.pkInvites=target.pkInvites.slice(-20);
-    for(const sid of target.members) io.to(sid).emit("pk-invite-received",invite);
+    for(const sid of target.members){const targetSocket=io.sockets.sockets.get(sid),targetUser=targetSocket?getUser(targetSocket):null;if(targetSocket&&targetUser&&isAdmin(target,targetUser))io.to(sid).emit("pk-invite-received",invite);}
     reply(callback,{ok:true,invite});
   });
   socket.on("pk-invite-respond", (data, callback) => {
