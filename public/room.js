@@ -3258,7 +3258,7 @@ function playHukaSvipEntrySound() {
 function playHukaSvipEntryVideoAudio(video) {
   hukaActiveEntryVideos.add(video);
   // SVIP 5 uses the horse clip's own audio after a viewer gesture.
-  if (video.classList.contains("huka-svip-bike-video--svip-5") || video.classList.contains("huka-svip-bike-video--svip-6") || video.classList.contains("huka-svip-bike-video--svip-7") || video.classList.contains("huka-svip-bike-video--svip-8") || video.classList.contains("huka-svip-bike-video--svip-9")) {
+  if (video.classList.contains("huka-svip-bike-video--svip-5") || video.classList.contains("huka-svip-bike-video--svip-6") || video.classList.contains("huka-svip-bike-video--svip-7") || video.classList.contains("huka-svip-bike-video--svip-8") || video.classList.contains("huka-svip-bike-video--svip-9") || video.classList.contains("huka-svip-bike-video--svip-10")) {
     video.muted = !hukaBikeAudioUnlocked;
     return;
   }
@@ -3270,7 +3270,7 @@ function showHukaSvipBikeEntry(member) {
   const level = Number(member?.svipLevel || 0);
   const until = Number(member?.svipUntil || 0);
   const memberId = String(member?.id ?? member?.userId ?? member?.profileId ?? "");
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(level) || until <= Date.now() || !memberId) return;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(level) || until <= Date.now() || !memberId) return;
 
   // Track entries per member, not once per room. Queue entries if another
   // member's animation is currently playing so SVIP 6 cannot be skipped.
@@ -3306,13 +3306,15 @@ function showHukaSvipBikeEntry(member) {
                 ? "/assets/Golden_dragon_royal_entry_animation_5185294a.mp4"
                 : level === 8
                   ? "/assets/Golden_Phoenix_royal_entrance_an…_9688de39.mp4"
-                  : "/assets/Tiger_royal_entrance_video_2f6cd8f9.mp4";
+                  : level === 9
+                    ? "/assets/Tiger_royal_entrance_video_2f6cd8f9.mp4"
+                    : "/assets/Golden_thunder_dragon_animation_8bc2f70b.mp4";
 
   hukaLastBikeEntryAt = Date.now();
   hukaBikeEntryBusy = true;
   const overlay = document.createElement("div");
   overlay.className = "huka-svip-bike-entry";
-  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : level === 3 ? "helicopter" : level === 4 ? "private jet" : level === 5 ? "royal horse" : level === 6 ? "golden eagle" : level === 7 ? "golden dragon" : level === 8 ? "golden phoenix" : "blue thunder emperor tiger"} entry`);
+  overlay.setAttribute("aria-label", `SVIP ${level} ${level === 1 ? "bike" : level === 2 ? "sports car" : level === 3 ? "helicopter" : level === 4 ? "private jet" : level === 5 ? "royal horse" : level === 6 ? "golden eagle" : level === 7 ? "golden dragon" : level === 8 ? "golden phoenix" : level === 9 ? "blue thunder emperor tiger" : "thunder dragon lightning emperor"} entry`);
   const video = document.createElement("video");
   video.className = `huka-svip-bike-video huka-svip-bike-video--svip-${level}`;
   video.src = entryVideo;
