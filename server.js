@@ -3881,7 +3881,8 @@ const VEHICLE_LIST = [
   ["Phoenix Ride", "🔥"],
   ["Galaxy Vehicle", "🌌"],
   ["Diamond Vehicle", "💎"],
-  ["Huka Royal Vehicle", "👑"]
+  ["Huka Royal Vehicle", "👑"],
+  ["Royal Wolf 🐺", "🐺"]
 ];
 
 const BAG_DESIGNS = {
@@ -3995,7 +3996,7 @@ VEHICLE_LIST.forEach((vehicle, index) => {
     name: vehicle[0],
     category: "vehicle",
     icon: vehicle[1],
-    price: (index + 1) * 1000,
+    price: vehicle[0] === "Royal Wolf 🐺" ? 170000 : (index + 1) * 1000,
     free: false
   });
 });
