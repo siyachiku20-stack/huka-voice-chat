@@ -5097,7 +5097,7 @@ function renderBagItems() {
             BAG_CATEGORY_NAMES[item.category] || item.category || "Item";
 
         const price = document.createElement("p");
-        price.textContent = item.ownerGranted ? (item.expiresAt ? "Owner Gift · Time-limited" : "Owner Gift · Permanent") : item.ownerCatalog ? "Paid Store Item" :
+        price.textContent = item.ownerGranted ? (item.expiresAt ? "Owner Gift · Time-limited" : "Owner Gift · Permanent") : item.ownerCatalog ? "💰 " + Number(item.price||0).toLocaleString("en-IN") + " Coins · Paid Store" :
             Number(item.price || 0) === 0
                 ? "FREE"
                 : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins";
@@ -7109,7 +7109,7 @@ function renderDressItems() {
         const category = document.createElement("p");
         category.textContent = BAG_CATEGORY_NAMES[item.category] || item.category || "Item";
         const price = document.createElement("p");
-        price.textContent = Number(item.price||0) === 0 ? "FREE" : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins";
+        price.textContent = item.ownerCatalog ? "💰 " + Number(item.price||0).toLocaleString("en-IN") + " Coins · Paid Store" : (Number(item.price||0) === 0 ? "FREE" : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins");
         card.append(icon,title,category,price);
         const owned = isBagItemOwned(item);
         const equipped = isBagItemEquipped(item);
