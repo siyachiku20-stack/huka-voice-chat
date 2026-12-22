@@ -2460,6 +2460,15 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
   </div>
 </div>
   
+<!-- VEHICLE PREVIEW -->
+<div class="modal" id="vehiclePreviewModal">
+  <div class="modal-box" style="max-width:560px">
+    <h2>🚗 Vehicle Preview</h2>
+    <video id="vehiclePreviewVideo" controls playsinline style="width:100%;max-height:65vh;background:#080d1b;border-radius:14px"></video>
+    <button class="secondary" style="width:100%;margin-top:12px" onclick="closeVehiclePreview()">Close</button>
+  </div>
+</div>
+
 <!-- GENERAL INFO MODAL -->
 
 <div class="modal" id="infoModal">
@@ -4949,7 +4958,7 @@ async function loadBagItems() {
         return;
     }
 
-    bagItems = [...(Array.isArray(result.items) ? result.items : []), ...(Array.isArray(result.ownerCatalogItems) ? result.ownerCatalogItems : [])];
+    bagItems = [...(Array.isArray(result.items) ? result.items : []), ...(Array.isArray(result.ownerCatalogItems) ? result.ownerCatalogItems : [])].map(item => item.category === "vehicle" ? {...item, expiresAt:Number(result.vehicleExpiries?.[item.id] || 0)} : item);
     bagOwnedItems = Array.isArray(result.ownedItems)
         ? result.ownedItems
         : [];
@@ -6945,30 +6954,17 @@ function selectDressCategory(category, button) {
 function renderDressItems() {
     const container = $("dressItems");
     if (!container) return;
-
     container.innerHTML = "";
 
-    const items = bagItems.filter(item => {
-        if (
-            currentDressCategory !== "all" &&
-            item.category !== currentDressCategory
-        ) {
-            return false;
-        }
-
-        if (
-            currentDressView === "owned" &&
-            !isBagItemOwned(item)
-        ) {
-            return false;
-        }
-
+    let items = bagItems.filter(item => {
+        if (currentDressCategory !== "all" && item.category !== currentDressCategory) return false;
+        if (currentDressView === "owned" && !isBagItemOwned(item)) return false;
         return true;
     });
+    if (currentDressCategory === "vehicle") items.sort((a,b) => Number(a.price||0)-Number(b.price||0));
 
     if (!items.length) {
-        container.innerHTML =
-            '<p class="bag-empty">Is category mein koi item nahi hai.</p>';
+        container.innerHTML = '<p class="bag-empty">Is category mein koi item nahi hai.</p>';
         return;
     }
 
@@ -6976,76 +6972,129 @@ function renderDressItems() {
         const card = document.createElement("div");
         card.className = "bag-item-card";
 
-        const icon = document.createElement("div");
-        icon.className = "bag-item-icon";
-        icon.textContent =
-            item.icon || BAG_CATEGORY_ICONS[item.category] || "🎁";
+        if (item.category === "vehicle") {
+            const top = document.createElement("div");
+            top.style.cssText = "display:flex;justify-content:flex-end;align-items:center;margin-bottom:8px";
+            const tryButton = document.createElement("button");
+            tryButton.className = "secondary";
+            tryButton.textContent = "Try";
+            tryButton.onclick = () => openVehiclePreview(item.id);
+            top.appendChild(tryButton);
 
-        const title = document.createElement("h4");
-        title.textContent = item.name || "Huka Item";
+            const icon = document.createElement("div");
+            icon.className = "bag-item-icon";
+            icon.textContent = item.icon || "🚗";
+            const title = document.createElement("h4");
+            title.textContent = item.name || "Vehicle";
+            const price = document.createElement("p");
+            price.textContent = "💰 " + Number(item.price||0).toLocaleString("en-IN") + " Coins";
+            const duration = document.createElement("p");
+            duration.style.cssText = "font-size:11px;color:#7b8495";
+            const expiry = Number(item.expiresAt || 0);
+            if (isBagItemOwned(item) && expiry > Date.now()) {
+                const hours = Math.max(1, Math.ceil((expiry-Date.now())/3600000));
+                duration.textContent = "My Bag · " + (hours >= 24 ? Math.ceil(hours/24) + " days left" : hours + " hours left");
+            } else {
+                duration.textContent = "Access for 3 days";
+            }
+            card.append(top, icon, title, price, duration);
 
-        const category = document.createElement("p");
-        category.textContent =
-            BAG_CATEGORY_NAMES[item.category] ||
-            item.category ||
-            "Item";
-
-        const price = document.createElement("p");
-        price.textContent =
-            Number(item.price || 0) === 0
-                ? "FREE"
-                : "💰 " +
-                  Number(item.price).toLocaleString("en-IN") +
-                  " Coins";
-
-        card.append(icon, title, category, price);
-
-        const owned = isBagItemOwned(item);
-        const equipped = isBagItemEquipped(item);
-
-        const button = document.createElement("button");
-
-        if (equipped) {
-            button.className = "secondary";
-            button.textContent = "Unequip";
-
-            button.onclick = async () => {
-                await unequipBagItem(item.id);
-                refreshDressItems();
-            };
-
-        } else if (owned) {
-            button.className = "primary";
-            button.textContent = "Equip";
-
-            button.onclick = async () => {
-                await equipBagItem(item.id);
-                refreshDressItems();
-            };
-
-        } else {
-            button.className = "primary";
-            button.textContent = "Buy";
-
-            button.onclick = async () => {
-                await buyBagItem(item.id);
-                refreshDressItems();
-            };
+            if (currentDressView === "owned") {
+                const equip = document.createElement("button");
+                equip.className = isBagItemEquipped(item) ? "secondary" : "primary";
+                equip.textContent = isBagItemEquipped(item) ? "Unequip" : "Equip";
+                equip.onclick = async () => {
+                    if (isBagItemEquipped(item)) await unequipBagItem(item.id);
+                    else await equipBagItem(item.id);
+                    await refreshDressItems();
+                };
+                card.appendChild(equip);
+            } else {
+                const actions = document.createElement("div");
+                actions.style.cssText = "display:flex;gap:8px;margin-top:10px";
+                const send = document.createElement("button");
+                send.className = "secondary";
+                send.textContent = "Send";
+                send.style.cssText = "flex:1";
+                send.onclick = () => sendVehicleToUser(item.id);
+                const buy = document.createElement("button");
+                buy.className = "primary";
+                buy.textContent = "Buy";
+                buy.style.cssText = "flex:1";
+                buy.onclick = async () => { await buyBagItem(item.id); await refreshDressItems(); };
+                actions.append(send,buy);
+                card.appendChild(actions);
+            }
+            container.appendChild(card);
+            return;
         }
 
+        const icon = document.createElement("div");
+        icon.className = "bag-item-icon";
+        icon.textContent = item.icon || BAG_CATEGORY_ICONS[item.category] || "🎁";
+        const title = document.createElement("h4");
+        title.textContent = item.name || "Huka Item";
+        const category = document.createElement("p");
+        category.textContent = BAG_CATEGORY_NAMES[item.category] || item.category || "Item";
+        const price = document.createElement("p");
+        price.textContent = Number(item.price||0) === 0 ? "FREE" : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins";
+        card.append(icon,title,category,price);
+        const owned = isBagItemOwned(item);
+        const equipped = isBagItemEquipped(item);
+        const button = document.createElement("button");
+        if (equipped) {
+            button.className = "secondary"; button.textContent = "Unequip";
+            button.onclick = async () => { await unequipBagItem(item.id); await refreshDressItems(); };
+        } else if (owned) {
+            button.className = "primary"; button.textContent = "Equip";
+            button.onclick = async () => { await equipBagItem(item.id); await refreshDressItems(); };
+        } else {
+            button.className = "primary"; button.textContent = "Buy";
+            button.onclick = async () => { await buyBagItem(item.id); await refreshDressItems(); };
+        }
         card.appendChild(button);
         container.appendChild(card);
     });
 
     const coins = $("dressCoins");
-
-    if (coins) {
-        coins.textContent = Number(
-            profile?.coins || 0
-        ).toLocaleString("en-IN");
-    }
+    if (coins) coins.textContent = Number(profile?.coins||0).toLocaleString("en-IN");
 }
 
+function openVehiclePreview(itemId) {
+    const item = bagItems.find(entry => entry.id === itemId && entry.category === "vehicle");
+    if (!item) return showToast("Vehicle nahi mila.");
+    if (!item.assetUrl) return showToast("Is vehicle ka preview video abhi available nahi hai.");
+    const video = $("vehiclePreviewVideo");
+    if (!video) return showToast("Preview player nahi mila.");
+    video.pause();
+    video.src = item.assetUrl;
+    video.load();
+    showModal("vehiclePreviewModal");
+    video.play().catch(() => showToast("Video play karne ke liye Try dobara dabayein."));
+}
+
+function closeVehiclePreview() {
+    const video = $("vehiclePreviewVideo");
+    if (video) { video.pause(); video.removeAttribute("src"); video.load(); }
+    closeModal("vehiclePreviewModal");
+}
+
+async function sendVehicleToUser(itemId) {
+    const targetId = prompt("Jis user ko Vehicle bhejna hai uska Huka ID likhein:");
+    if (targetId === null) return;
+    const cleanId = targetId.trim();
+    if (!/^\\d{1,12}$/.test(cleanId)) return showToast("Valid Huka ID likhein.");
+    const item = bagItems.find(entry => entry.id === itemId);
+    if (!item) return showToast("Vehicle nahi mila.");
+    if (!confirm(item.name + " ko " + cleanId + " par " + Number(item.price||0).toLocaleString("en-IN") + " Coins mein 3 din ke liye bhejein?")) return;
+    const result = await emitRequest("send-vehicle", { itemId, targetId: cleanId });
+    if (isSuccess(result)) {
+        showToast(result.message || "Vehicle sent.");
+        await loadProfile();
+        await loadBagItems();
+        renderDressItems();
+    } else showToast(result?.message || "Vehicle send nahi hua.");
+}
 async function refreshDressItems() {
     await loadProfile();
     await loadBagItems();
