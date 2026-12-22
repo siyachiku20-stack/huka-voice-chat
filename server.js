@@ -4161,9 +4161,20 @@ function cleanExpiredVehicleItems(profile) {
     }
   }
 }
+function cleanExpiredFrameItems(profile) {
+  profile.temporaryFrameItems ||= {};
+  const now = Date.now();
+  for (const [itemId, expiresAt] of Object.entries(profile.temporaryFrameItems)) {
+    if (Number(expiresAt) <= now) {
+      delete profile.temporaryFrameItems[itemId];
+      if (profile.frame === itemId) profile.frame = "frame_free";
+    }
+  }
+}
 function isProfileItemOwned(profile, item) {
   cleanExpiredRocketRewards(profile);
   cleanExpiredVehicleItems(profile);
+  cleanExpiredFrameItems(profile);
   const permanent = item.category === "frame"
     ? (profile.ownedFrames || []).includes(item.id)
     : item.category === "vehicle"
@@ -4171,7 +4182,8 @@ function isProfileItemOwned(profile, item) {
       : (profile.bagItems || []).includes(item.id);
   return permanent ||
     Number(profile.temporaryRocketRewards?.[item.id]) > Date.now() ||
-    (item.category === "vehicle" && Number(profile.temporaryVehicleItems?.[item.id]) > Date.now());
+    (item.category === "vehicle" && Number(profile.temporaryVehicleItems?.[item.id]) > Date.now()) ||
+    (item.category === "frame" && Number(profile.temporaryFrameItems?.[item.id]) > Date.now());
 }
 
 function grantTemporaryRocketItem(profile, itemId) {
@@ -6825,6 +6837,7 @@ socket.on("get-bag", (data, callback) => {
   profile.equippedCosmetics ||= {};
   cleanExpiredRocketRewards(profile);
   cleanExpiredVehicleItems(profile);
+  cleanExpiredFrameItems(profile);
   saveDB();
 
   const now=Date.now();
@@ -6833,6 +6846,7 @@ socket.on("get-bag", (data, callback) => {
   const ownedItems = [
     ...profile.ownedFrames,
     ...profile.bagItems,
+    ...Object.keys(profile.temporaryFrameItems || {}).filter(itemId => Number(profile.temporaryFrameItems[itemId]) > now),
     ...Object.keys(profile.temporaryVehicleItems || {}).filter(itemId => Number(profile.temporaryVehicleItems[itemId]) > now),
     ...granted.map(x=>x.rewardId),
     ...Object.keys(profile.temporaryRocketRewards || {})
@@ -6847,8 +6861,9 @@ socket.on("get-bag", (data, callback) => {
     ownerCatalogItems: catalogItems,
     categories: BAG_CATEGORIES,
     ownedItems: [...new Set(ownedItems)],
-    temporaryItems: { ...profile.temporaryRocketRewards, ...profile.temporaryVehicleItems },
+    temporaryItems: { ...profile.temporaryRocketRewards, ...profile.temporaryVehicleItems, ...profile.temporaryFrameItems },
     vehicleExpiries: { ...profile.temporaryVehicleItems },
+    frameExpiries: { ...profile.temporaryFrameItems },
     equipped: {
       frame: profile.frame || "frame_free",
       ...profile.equippedCosmetics
@@ -6914,7 +6929,8 @@ socket.on("buy-bag-item", (data, callback) => {
   profile.coins -= price;
 
   if (item.category === "frame") {
-    profile.ownedFrames.push(item.id);
+    profile.temporaryFrameItems ||= {};
+    profile.temporaryFrameItems[item.id] = Date.now() + 72 * 60 * 60 * 1000;
   } else if (item.category === "vehicle") {
     profile.temporaryVehicleItems ||= {};
     profile.temporaryVehicleItems[item.id] = Date.now() + 72 * 60 * 60 * 1000;
@@ -6926,7 +6942,7 @@ socket.on("buy-bag-item", (data, callback) => {
     profile,
     "purchase",
     -price,
-    item.category === "vehicle" ? `Bought ${item.name} · 3 days` : `Bought ${item.name}`
+    (item.category === "vehicle" || item.category === "frame") ? `Bought ${item.name} · 3 days` : `Bought ${item.name}`
   );
 
   user.coins = profile.coins;
@@ -6940,16 +6956,16 @@ socket.on("buy-bag-item", (data, callback) => {
 
   reply(callback, {
     ok: true,
-    message: item.category === "vehicle" ? "Vehicle added to My Bag for 3 days." : "Item added to Bag",
+    message: item.category === "vehicle" ? "Vehicle added to My Bag for 3 days." : item.category === "frame" ? "Frame added to My Dress for 3 days." : "Item added to Bag",
     item,
-    expiresAt: item.category === "vehicle" ? profile.temporaryVehicleItems[item.id] : 0,
+    expiresAt: item.category === "vehicle" ? profile.temporaryVehicleItems[item.id] : item.category === "frame" ? profile.temporaryFrameItems[item.id] : 0,
     coins: profile.coins
   });
 });
 
 
 
-// SEND FRAME TO ANOTHER HUKA USER (permanent ownership)
+// SEND FRAME TO ANOTHER HUKA USER (72-hour access)
 socket.on("send-frame", (data, callback) => {
   const sender = getUser(socket);
   const senderProfile = getProfile(socket);
@@ -6961,21 +6977,22 @@ socket.on("send-frame", (data, callback) => {
   if (String(sender.id) === targetId) return reply(callback,{ok:false,message:"Apne aap ko Frame send nahi kar sakte."});
   const recipientProfile = db.profiles?.[targetId];
   if (!recipientProfile) return reply(callback,{ok:false,message:"Huka ID nahi mila."});
-  recipientProfile.ownedFrames ||= ["frame_free"];
-  if (recipientProfile.ownedFrames.includes(itemId)) return reply(callback,{ok:false,message:"Receiver ke paas ye Frame pehle se hai."});
+  recipientProfile.temporaryFrameItems ||= {};
+  const expiry = Date.now() + 72 * 60 * 60 * 1000;
   const price = Math.max(0, Number(item.price) || 0);
   if ((Number(senderProfile.coins) || 0) < price) return reply(callback,{ok:false,message:"Not enough Coins."});
   senderProfile.coins = (Number(senderProfile.coins) || 0) - price;
   sender.coins = senderProfile.coins;
-  recipientProfile.ownedFrames.push(itemId);
-  addWalletHistory(senderProfile,"frame-send",-price,"Sent " + item.name + " to Huka ID " + targetId);
-  addWalletHistory(recipientProfile,"frame-received",0,"Received " + item.name + " from Huka ID " + sender.id);
+  recipientProfile.temporaryFrameItems[itemId] = expiry;
+  addWalletHistory(senderProfile,"frame-send",-price,"Sent " + item.name + " to Huka ID " + targetId + " · 3 days");
+  addWalletHistory(recipientProfile,"frame-received",0,"Received " + item.name + " from Huka ID " + sender.id + " · 3 days");
   saveDB();
   socket.emit("profile-update",{id:sender.id,coins:senderProfile.coins});
   const recipientSocket = [...online.entries()].find(([,onlineUser]) => String(onlineUser.id) === targetId)?.[0];
   if (recipientSocket) io.to(recipientSocket).emit("profile-update",{id:targetId,coins:recipientProfile.coins});
-  reply(callback,{ok:true,message:item.name + " sent to Huka ID " + targetId + ". Frame ownership is permanent.",coins:senderProfile.coins});
+  reply(callback,{ok:true,message:item.name + " sent to Huka ID " + targetId + " for 3 days.",coins:senderProfile.coins,expiresAt:expiry});
 });
+
 // SEND VEHICLE TO ANOTHER HUKA USER (72-hour access)
 socket.on("send-vehicle", (data, callback) => {
   const sender = getUser(socket);
