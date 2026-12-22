@@ -7024,8 +7024,8 @@ function renderDressItems() {
 
     let items = bagItems.filter(item => {
         if (currentDressCategory !== "all" && item.category !== currentDressCategory) return false;
-        if (currentDressView === "owned") return isBagItemOwned(item);
-        if (currentDressView === "paid") return item.ownerCatalog === true;
+        if (currentDressView === "owned") return !item.ownerCatalog && isBagItemOwned(item);
+        if (currentDressView === "paid") return item.ownerCatalog === true && !isBagItemOwned(item);
         return item.ownerCatalog !== true;
     });
     if (currentDressCategory === "vehicle") items.sort((a,b) => Number(a.price||0)-Number(b.price||0));
