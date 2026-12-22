@@ -7079,11 +7079,11 @@ function closeVehiclePreview() {
     closeModal("vehiclePreviewModal");
 }
 
-async function sendVehicleToUser(itemId) {
+async async function sendVehicleToUser(itemId) {
     const targetId = prompt("Jis user ko Vehicle bhejna hai uska Huka ID likhein:");
     if (targetId === null) return;
     const cleanId = targetId.trim();
-    if (!/^\\d{1,12}$/.test(cleanId)) return showToast("Valid Huka ID likhein.");
+    if (!/^\d{1,12}$/.test(cleanId)) return showToast("Valid Huka ID likhein.");
     const item = bagItems.find(entry => entry.id === itemId);
     if (!item) return showToast("Vehicle nahi mila.");
     if (!confirm(item.name + " ko " + cleanId + " par " + Number(item.price||0).toLocaleString("en-IN") + " Coins mein 3 din ke liye bhejein?")) return;
