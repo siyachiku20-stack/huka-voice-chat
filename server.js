@@ -8162,6 +8162,115 @@ if (bountyProfile) {
      GIFTS
   ======================================= */
 
+
+  /* HUKA ROOM SOCIAL: SERVER-AUTHORITATIVE PACKETS, MIC PK, PK AND EFFECTS */
+  socket.on("social-room-state", (data, callback) => {
+    const room = getRoom(socket);
+    if (!room || !isMember(room, socket)) return reply(callback, {ok:false,message:"Join a room first."});
+    room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
+    reply(callback,{ok:true,packets:room.social.packets.slice(-20),micPk:room.social.micPk,effect:room.social.effect,pkHistory:room.social.pkHistory.slice(-20)});
+  });
+
+  socket.on("lucky-packet-create", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket), profile=getProfile(socket);
+    if(!room||!user||!profile||!isMember(room,socket)) return reply(callback,{ok:false,message:"Join a room first."});
+    const total=Math.floor(Number(data?.total)||0), count=Math.floor(Number(data?.recipients)||0), seconds=Math.max(30,Math.min(120,Number(data?.seconds)||30));
+    if(total<1||total>1000000||count<1||count>100||total%count!==0) return reply(callback,{ok:false,message:"Coins must divide equally among 1–100 recipients. Maximum 1,000,000."});
+    if(profile.coins<total) return reply(callback,{ok:false,message:"Not enough Huka Coins."});
+    room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
+    room.social.packets ||= [];
+    if(room.social.packets.filter(p=>p.status==="open"&&p.expiresAt>Date.now()).length>=5) return reply(callback,{ok:false,message:"This room already has 5 open packets."});
+    profile.coins-=total; user.coins=profile.coins;
+    addWalletHistory(profile,"lucky_packet_send",-total,"Sent equal-share Lucky Packet");
+    const packet={id:"lp_"+crypto.randomBytes(10).toString("hex"),roomId:room.id,senderId:String(user.id),senderName:user.name,total,perRecipient:total/count,recipientCount:count,claimedIds:[],claimed:[],createdAt:Date.now(),expiresAt:Date.now()+seconds*1000,status:"open"};
+    room.social.packets.push(packet); room.social.packets=room.social.packets.slice(-50);
+    saveDB(); io.to(room.id).emit("lucky-packet-update",{packet,coins:profile.coins});
+    reply(callback,{ok:true,packet,coins:profile.coins});
+  });
+
+  socket.on("lucky-packet-open", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket), profile=getProfile(socket), packetId=String(data?.packetId||"");
+    if(!room||!user||!profile||!isMember(room,socket)) return reply(callback,{ok:false,message:"Join a room first."});
+    const packet=(room.social?.packets||[]).find(p=>p.id===packetId);
+    if(!packet||packet.status!=="open"||packet.expiresAt<=Date.now()) return reply(callback,{ok:false,message:"Packet is closed or expired."});
+    if(packet.senderId===String(user.id)) return reply(callback,{ok:false,message:"Sender cannot open their own packet."});
+    if(packet.claimedIds.includes(String(user.id))) return reply(callback,{ok:false,message:"You already opened this packet."});
+    if(packet.claimedIds.length>=packet.recipientCount) return reply(callback,{ok:false,message:"Packet is empty."});
+    profile.coins=(Number(profile.coins)||0)+packet.perRecipient; user.coins=profile.coins;
+    packet.claimedIds.push(String(user.id)); packet.claimed.push({userId:String(user.id),name:user.name,amount:packet.perRecipient,at:Date.now()});
+    if(packet.claimedIds.length>=packet.recipientCount) packet.status="claimed";
+    addWalletHistory(profile,"lucky_packet_receive",packet.perRecipient,"Received equal-share Lucky Packet");
+    saveDB(); io.to(room.id).emit("lucky-packet-update",{packet,recipient:{userId:String(user.id),name:user.name,amount:packet.perRecipient},coins:profile.coins});
+    reply(callback,{ok:true,amount:packet.perRecipient,coins:profile.coins,packet});
+  });
+
+  socket.on("mic-pk-start", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket);
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user)) return reply(callback,{ok:false,message:"Only Room Owner/Admin can start MIC PK."});
+    const seconds=Math.max(60,Math.min(300,Number(data?.seconds)||60));
+    room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
+    if(room.social.micPk?.status==="live") return reply(callback,{ok:false,message:"MIC PK is already running."});
+    room.social.micPk={id:"mic_"+crypto.randomBytes(8).toString("hex"),status:"live",teamA:[],teamB:[],scoreA:0,scoreB:0,startedAt:Date.now(),endsAt:Date.now()+seconds*1000};
+    io.to(room.id).emit("mic-pk-update",room.social.micPk); reply(callback,{ok:true,micPk:room.social.micPk});
+  });
+  socket.on("mic-pk-join-team", (data, callback) => {
+    const room=getRoom(socket),user=getUser(socket),pk=room?.social?.micPk,team=String(data?.team||"");
+    if(!room||!user||!isMember(room,socket)||!pk||pk.status!=="live"||pk.endsAt<=Date.now()||!["A","B"].includes(team)) return reply(callback,{ok:false,message:"MIC PK is not active."});
+    pk.teamA=pk.teamA.filter(id=>id!==String(user.id));pk.teamB=pk.teamB.filter(id=>id!==String(user.id));
+    (team==="A"?pk.teamA:pk.teamB).push(String(user.id));
+    io.to(room.id).emit("mic-pk-update",pk);reply(callback,{ok:true,micPk:pk});
+  });
+  socket.on("mic-pk-point", (data, callback) => {
+    const room=getRoom(socket),user=getUser(socket),pk=room?.social?.micPk,team=String(data?.team||"");
+    if(!room||!user||!isMember(room,socket)||!pk||pk.status!=="live"||pk.endsAt<=Date.now()||!isAdmin(room,user)||!["A","B"].includes(team)) return reply(callback,{ok:false,message:"Only Room Owner/Admin can add points during a live MIC PK."});
+    if(team==="A")pk.scoreA++;else pk.scoreB++;
+    io.to(room.id).emit("mic-pk-update",pk);reply(callback,{ok:true,micPk:pk});
+  });
+
+  socket.on("pk-invite", (data, callback) => {
+    const room=getRoom(socket),user=getUser(socket),targetId=clean(data?.roomId,20),target=rooms.get(targetId),seconds=Math.max(60,Math.min(300,Number(data?.seconds)||60)),mode=String(data?.mode)==="team"?"team":"1v1";
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user)) return reply(callback,{ok:false,message:"Only Room Owner/Admin can invite another room."});
+    if(!target||target.id===room.id||!target.members?.size) return reply(callback,{ok:false,message:"Target room is not active or available."});
+    const invite={id:"pk_"+crypto.randomBytes(8).toString("hex"),fromRoomId:room.id,fromRoomName:room.name,toRoomId:target.id,fromUserId:String(user.id),fromName:user.name,mode,seconds,createdAt:Date.now(),expiresAt:Date.now()+60000};
+    target.pkInvites ||= [];target.pkInvites.push(invite);target.pkInvites=target.pkInvites.slice(-20);
+    for(const sid of target.members) io.to(sid).emit("pk-invite-received",invite);
+    reply(callback,{ok:true,invite});
+  });
+  socket.on("pk-invite-respond", (data, callback) => {
+    const room=getRoom(socket),user=getUser(socket),inviteId=String(data?.inviteId||""),accept=data?.accept===true;
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user)) return reply(callback,{ok:false,message:"Only Room Owner/Admin can respond to PK invites."});
+    const invite=(room.pkInvites||[]).find(x=>x.id===inviteId&&x.toRoomId===room.id);
+    const source=invite?rooms.get(invite.fromRoomId):null;
+    if(!invite||invite.expiresAt<=Date.now()||!source) return reply(callback,{ok:false,message:"Invite expired or source room unavailable."});
+    invite.status=accept?"accepted":"rejected";invite.respondedAt=Date.now();
+    if(accept){
+      const match={id:invite.id,mode:invite.mode,roomA:source.id,roomB:room.id,scoreA:0,scoreB:0,status:"live",startedAt:Date.now(),endsAt:Date.now()+invite.seconds*1000};
+      source.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
+      room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
+      source.social.pk=match;room.social.pk=match;
+      io.to(source.id).emit("pk-match-update",match);io.to(room.id).emit("pk-match-update",match);
+    }else{
+      io.to(source.id).emit("pk-invite-response",{inviteId,status:"rejected",roomId:room.id});
+    }
+    reply(callback,{ok:true,status:invite.status});
+  });
+  socket.on("pk-point", (data, callback) => {
+    const room=getRoom(socket),user=getUser(socket),pk=room?.social?.pk;
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user)||!pk||pk.status!=="live"||pk.endsAt<=Date.now()) return reply(callback,{ok:false,message:"No live PK or permission denied."});
+    const source=rooms.get(pk.roomA),target=rooms.get(pk.roomB);
+    if(!source||!target) return reply(callback,{ok:false,message:"One of the rooms is no longer active."});
+    if(room.id===pk.roomA)pk.scoreA++;else if(room.id===pk.roomB)pk.scoreB++;else return reply(callback,{ok:false,message:"Room is not part of this PK."});
+    io.to(source.id).emit("pk-match-update",pk);io.to(target.id).emit("pk-match-update",pk);reply(callback,{ok:true,pk});
+  });
+  socket.on("room-effect-set", (data, callback) => {
+    const room=getRoom(socket),user=getUser(socket),allowed=["","golden","heart","star","butterfly","firework","snow"],background=String(data?.background||""),entry=String(data?.entry||"none"),gift=String(data?.gift||"none");
+    if(!room||!user||!isMember(room,socket)||!isAdmin(room,user)) return reply(callback,{ok:false,message:"Only Room Owner/Admin can change room effects."});
+    if(!allowed.includes(background)||!["none","golden","heart","star","butterfly"].includes(entry)||!["none","golden","heart","star","firework"].includes(gift)) return reply(callback,{ok:false,message:"Invalid effect."});
+    room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
+    room.social.effect={background,entry,gift,updatedBy:String(user.id),updatedAt:Date.now()};
+    io.to(room.id).emit("room-effect-update",room.social.effect);reply(callback,{ok:true,effect:room.social.effect});
+  });
+
   socket.on("get-gifts", (data, callback) => {
     reply(callback, {
       ok: true,
