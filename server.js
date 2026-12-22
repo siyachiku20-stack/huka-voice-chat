@@ -1708,6 +1708,14 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  const action=String(req.body?.action||"add");
  const id=String(req.body?.id||"").trim();
  db.ownerRewardCatalog ||= {};
+ if(action==="toggle"){
+  const reward=db.ownerRewardCatalog[id];
+  if(!id||!reward)return res.status(404).json({ok:false,message:"Reward not found."});
+  reward.enabled=reward.enabled!==true;
+  recordOwnerActivity({type:"reward",action:reward.enabled?"catalog_enable":"catalog_disable",profileId:"100001",userName:"Huka Owner",details:(reward.enabled?"Enabled ":"Disabled ")+reward.name+" in "+(reward.distribution==="paid"?"Paid Store":"Free catalog")});
+  saveDB();
+  return res.json({ok:true,enabled:reward.enabled,message:reward.name+(reward.enabled?" is now visible":" is now hidden")+" in the catalog."});
+ }
  if(action==="remove"){
   if(!id||!db.ownerRewardCatalog[id])return res.status(404).json({ok:false,message:"Reward not found."});
   delete db.ownerRewardCatalog[id];saveDB();
