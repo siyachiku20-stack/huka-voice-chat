@@ -3304,7 +3304,7 @@ function showHukaSvipBikeEntry(member) {
               ? "/assets/SVIP6_Golden_Eagle_10s_sound_hover.mp4"
               : level === 7
                 ? "/assets/Golden_dragon_royal_entry_animation_5185294a.mp4"
-                : "/assets/Golden_Phoenix_royal_Entry.mp4";
+                : "/assets/Golden_Phoenix_royal_entrance_an…_9688de39.mp4";
 
   hukaLastBikeEntryAt = Date.now();
   hukaBikeEntryBusy = true;
