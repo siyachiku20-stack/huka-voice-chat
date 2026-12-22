@@ -1684,9 +1684,9 @@ app.post("/api/owner/rewards/upload", requireHukaOwner,
     const format = String(req.headers["x-asset-format"] || "").toLowerCase();
     const bytes = req.body;
     if (!["png", "gif", "apng", "webp", "svga"].includes(format) || !Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
+    const isPng = bytes.length >= 8 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
     const isPngStatic = format === "png" && isPng;
     const isGif = format === "gif" && bytes.length >= 6 && ["GIF87a","GIF89a"].includes(bytes.subarray(0,6).toString("ascii"));
-    const isPng = bytes.length >= 8 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
     const isApng = format === "apng" && isPng && bytes.includes(Buffer.from("acTL"));
     const isWebp = format === "webp" && bytes.length >= 12 && bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP";
     const isSvga = format === "svga" && bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
@@ -1720,7 +1720,7 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  const levelRequired=Number(req.body?.levelRequired||1);
  if(!name||!["frame","entry"].includes(type))return res.status(400).json({ok:false,message:"Enter a name and choose Frame or Entry."});
  if(!/^https:\/\//i.test(assetUrl) && !/^\/uploads\/owner-rewards\/[a-zA-Z0-9_.-]+\.(png|gif|apng|webp|svga)$/i.test(assetUrl))return res.status(400).json({ok:false,message:"Upload a supported animation file first."});
- if(!["gif","apng","webp","svga"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: GIF, APNG, animated WebP and SVGA."});
+ if(!["png","gif","apng","webp","svga"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: PNG, GIF, APNG, animated WebP and SVGA."});
  if(!Number.isInteger(levelRequired)||levelRequired<1||levelRequired>100)return res.status(400).json({ok:false,message:"Required level must be 1 to 100."});
  const rewardId="owner_reward_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
  db.ownerRewardCatalog[rewardId]={id:rewardId,name,type,assetUrl,assetFormat,levelRequired,createdAt:Date.now(),enabled:true};
@@ -1743,6 +1743,27 @@ app.post("/api/owner/rewards/grant", requireHukaOwner, (req,res) => {
  profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
  recordOwnerActivity({type:"reward",action:"grant",profileId,userName:String(profile.name||"Huka User"),reason,details:"Granted "+reward.type+" "+reward.name+(days?" for "+days+" days":" permanently")});
  saveDB();res.json({ok:true,message:reward.name+" grant saved for Huka ID "+profileId+".",profileId,rewardId});
+});
+app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
+ const rewardId=String(req.body?.rewardId||"").trim();
+ const days=Number(req.body?.days||0),reason=clean(req.body?.reason||"Owner reward grant to all users",200);
+ const reward=db.ownerRewardCatalog?.[rewardId];
+ if(!reward||reward.enabled!==true)return res.status(404).json({ok:false,message:"Reward not found or disabled."});
+ if(!Number.isInteger(days)||days<0||days>3650)return res.status(400).json({ok:false,message:"Duration must be 0 (permanent) or 1 to 3650 days."});
+ const now=Date.now(),expiresAt=days===0?0:now+days*86400000;
+ let granted=0;
+ for(const [profileId,profile] of Object.entries(db.profiles||{})){
+  if(profileId==="100"||profileId==="100001"||!profile)continue;
+  profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
+  const existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
+  if(existing){existing.grantedAt=now;existing.expiresAt=expiresAt;existing.grantedBy="100001";existing.reason=reason;}
+  else profile.ownerGrantedRewards.push({rewardId,name:reward.name,type:reward.type,assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:reward.levelRequired,grantedAt:now,expiresAt,grantedBy:"100001",reason});
+  profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
+  granted++;
+ }
+ recordOwnerActivity({type:"reward",action:"grant_all",profileId:"100001",userName:"Huka Owner",reason,details:"Granted "+reward.type+" "+reward.name+" to "+granted+" users"+(days?" for "+days+" days":" permanently")});
+ saveDB();
+ res.json({ok:true,granted,message:reward.name+" granted to "+granted+" users (Owner excluded)."});
 });
 app.post("/api/owner/rewards/revoke", requireHukaOwner, (req,res) => {
  const profileId=String(req.body?.profileId||"").trim(),rewardId=String(req.body?.rewardId||"").trim();
