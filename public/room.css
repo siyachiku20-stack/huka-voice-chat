@@ -5070,3 +5070,23 @@ img.greedy-game-icon-floating {
 .room-app.huka-effect-butterfly{box-shadow:inset 0 0 0 5px #c084fc,inset 0 0 40px #a855f788}
 .room-app.huka-effect-firework{box-shadow:inset 0 0 0 5px #fb923c,inset 0 0 40px #f9731688}
 .room-app.huka-effect-snow{box-shadow:inset 0 0 0 5px #bae6fd,inset 0 0 40px #7dd3fc88}
+
+
+/* Room-only entry and gift visual presentation */
+.huka-room-visual-effect{
+  position:fixed;z-index:2147483000;left:50%;top:38%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:7px;min-width:190px;max-width:min(82vw,340px);
+  padding:17px 22px;border:2px solid #f6c453;border-radius:18px;
+  background:linear-gradient(145deg,rgba(35,15,61,.96),rgba(95,24,72,.94));
+  color:#fff4c4;text-align:center;box-shadow:0 0 28px #f5b51b88, inset 0 0 18px #ffffff18;
+  pointer-events:none;animation:hukaRoomEffectPop 2.6s ease-out both;
+}
+.huka-room-visual-effect-icon{font-size:48px;line-height:1.1;filter:drop-shadow(0 0 9px #ffd76a)}
+.huka-room-visual-effect strong{font-size:17px;color:#ffe18a;text-shadow:0 2px 5px #000}
+.huka-room-visual-effect span{font-size:12px;color:#fff;overflow-wrap:anywhere}
+@keyframes hukaRoomEffectPop{
+  0%{opacity:0;transform:translate(-50%,-35%) scale(.65)}
+  16%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}
+  78%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-65%) scale(.92)}
+}
