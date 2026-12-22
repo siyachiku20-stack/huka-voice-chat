@@ -1697,7 +1697,7 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  const levelRequired=Number(req.body?.levelRequired||1);
  if(!name||!["frame","entry"].includes(type))return res.status(400).json({ok:false,message:"Enter a name and choose Frame or Entry."});
  if(!/^https:\/\//i.test(assetUrl))return res.status(400).json({ok:false,message:"Asset URL must start with HTTPS."});
- if(!["gif","apng","webp"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: GIF, APNG and animated WebP. SVGA player is not enabled yet."});
+ if(!["gif","apng","webp","svga"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: GIF, APNG, animated WebP and SVGA."});
  if(!Number.isInteger(levelRequired)||levelRequired<1||levelRequired>100)return res.status(400).json({ok:false,message:"Required level must be 1 to 100."});
  const rewardId="owner_reward_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
  db.ownerRewardCatalog[rewardId]={id:rewardId,name,type,assetUrl,assetFormat,levelRequired,createdAt:Date.now(),enabled:true};
