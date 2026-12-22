@@ -6975,12 +6975,16 @@ function renderDressItems() {
 
         if (item.category === "vehicle") {
             const top = document.createElement("div");
-            top.style.cssText = "display:flex;justify-content:flex-end;align-items:center;margin-bottom:8px";
+            top.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px";
+            const threeDLabel = document.createElement("span");
+            threeDLabel.textContent = "3D";
+            threeDLabel.setAttribute("aria-label", "3D label");
+            threeDLabel.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:8px;background:linear-gradient(135deg,#263b62,#111d38);border:1px solid #7187ad;color:#eaf2ff;font-size:12px;font-weight:800;letter-spacing:.5px";
             const tryButton = document.createElement("button");
             tryButton.className = "secondary";
             tryButton.textContent = "Try";
             tryButton.onclick = () => openVehiclePreview(item.id);
-            top.appendChild(tryButton);
+            top.append(threeDLabel, tryButton);
 
             const icon = document.createElement("div");
             icon.className = "bag-item-icon";
@@ -7097,7 +7101,7 @@ function closeVehiclePreview() {
     closeModal("vehiclePreviewModal");
 }
 
-async async function sendVehicleToUser(itemId) {
+async function sendVehicleToUser(itemId) {
     const targetId = prompt("Jis user ko Vehicle bhejna hai uska Huka ID likhein:");
     if (targetId === null) return;
     const cleanId = targetId.trim();
