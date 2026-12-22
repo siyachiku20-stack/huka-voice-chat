@@ -118,6 +118,8 @@
  <input id="ownerRewardName" class="input" style="margin:0" maxlength="60" placeholder="Frame / Entry name" required>
  <select id="ownerRewardType" class="input" style="margin:0"><option value="frame">Profile Frame</option><option value="entry">Room Entry</option></select>
  <input id="ownerRewardAsset" class="input" style="margin:0" type="url" maxlength="1000" placeholder="HTTPS image / video URL" required>
+ <select id="ownerRewardFormat" class="input" style="margin:0"><option value="gif">GIF</option><option value="apng">APNG</option><option value="webp">Animated WebP</option><option value="svga" disabled>SVGA (player required)</option></select>
+ <div id="ownerRewardFormatHint" class="muted" style="grid-column:1/-1">GIF, APNG and animated WebP use the browser image renderer. SVGA playback is not enabled yet.</div>
  <input id="ownerRewardLevel" class="input" style="margin:0" type="number" min="1" max="100" value="1" placeholder="Required Level">
  <button class="btn" type="submit">Add New Reward</button>
 </form><div id="ownerRewardAddMessage" class="error"></div>
@@ -485,12 +487,12 @@ async function loadOwnerRewards(){
   const r=await fetch("/api/owner/rewards",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),d=await r.json();
   if(!r.ok)throw new Error(d.message||"Could not load reward catalog");
   select.innerHTML='<option value="">Select saved reward</option>'+d.items.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+(x.type==="frame"?"Frame":"Entry")+'</option>').join("");
-  list.innerHTML=d.items.length?d.items.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">'+(x.type==="frame"?"Profile Frame":"Room Entry")+' · Required Level '+Number(x.levelRequired||1)+'</div><div class="muted" style="word-break:break-all">'+escapeHtml(x.assetUrl)+'</div><button class="btn secondary" type="button" data-remove-owner-reward="'+escapeHtml(x.id)+'">Remove from Catalog</button></article>').join(""):'<p class="muted">No custom rewards added yet.</p>';
+  list.innerHTML=d.items.length?d.items.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">'+(x.type==="frame"?"Profile Frame":"Room Entry")+' · Required Level '+Number(x.levelRequired||1)+'</div><div class="muted" style="word-break:break-all">'+escapeHtml(x.assetUrl)+'</div><div class="muted">Format: '+escapeHtml(String(x.assetFormat||"url").toUpperCase())+'</div><button class="btn secondary" type="button" data-remove-owner-reward="'+escapeHtml(x.id)+'">Remove from Catalog</button></article>').join(""):'<p class="muted">No custom rewards added yet.</p>';
  }catch(e){list.innerHTML='<p class="muted">'+escapeHtml(e.message)+'</p>';}
 }
 document.getElementById("ownerRewardAddForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=document.getElementById("ownerRewardAddMessage");msg.textContent="Saving…";
- try{const r=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name:document.getElementById("ownerRewardName").value.trim(),type:document.getElementById("ownerRewardType").value,assetUrl:document.getElementById("ownerRewardAsset").value.trim(),levelRequired:Number(document.getElementById("ownerRewardLevel").value)})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not add reward");msg.textContent=d.message;e.target.reset();document.getElementById("ownerRewardLevel").value="1";await loadOwnerRewards();}catch(err){msg.textContent=err.message;}
+ try{const r=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name:document.getElementById("ownerRewardName").value.trim(),type:document.getElementById("ownerRewardType").value,assetUrl:document.getElementById("ownerRewardAsset").value.trim(),assetFormat:document.getElementById("ownerRewardFormat").value,levelRequired:Number(document.getElementById("ownerRewardLevel").value)})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not add reward");msg.textContent=d.message;e.target.reset();document.getElementById("ownerRewardLevel").value="1";await loadOwnerRewards();}catch(err){msg.textContent=err.message;}
 });
 document.getElementById("ownerRewardGrantForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=document.getElementById("ownerRewardGrantMessage");const payload={profileId:document.getElementById("ownerRewardUserId").value.trim(),rewardId:document.getElementById("ownerRewardSelect").value,days:Number(document.getElementById("ownerRewardDays").value),reason:document.getElementById("ownerRewardReason").value.trim()};
