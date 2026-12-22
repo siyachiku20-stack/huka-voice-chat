@@ -6736,8 +6736,8 @@ socket.on("get-bag", (data, callback) => {
       .filter(itemId => Number(profile.temporaryRocketRewards[itemId]) > Date.now())
   ];
 
-  const customItems=granted.map(x=>({id:x.rewardId,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,ownerGranted:true,expiresAt:Number(x.expiresAt)||0}));
-  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true).map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,ownerCatalog:true,levelRequired:Number(x.levelRequired)||1}));
+  const customItems=granted.map(x=>({id:x.rewardId,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerGranted:true,expiresAt:Number(x.expiresAt)||0}));
+  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true).map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1}));
   reply(callback, {
     ok: true,
     items: [...BAG_ITEMS,...customItems],
