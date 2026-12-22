@@ -13,6 +13,7 @@ const crypto = require("crypto");
 const { Server } = require("socket.io");
 const admin = require("firebase-admin");
 let firebaseReady = false;
+let firebaseStorageBucketName = String(process.env.FIREBASE_STORAGE_BUCKET || "").trim();
 
 const app = express();
 const server = http.createServer(app);
@@ -32,9 +33,14 @@ try {
       process.env.FIREBASE_SERVICE_ACCOUNT
     );
 
+    if (!firebaseStorageBucketName && serviceAccount.project_id) {
+      firebaseStorageBucketName = serviceAccount.project_id + ".firebasestorage.app";
+    }
+
     if (!admin.apps.length) {
       admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
+        credential: admin.credential.cert(serviceAccount),
+        ...(firebaseStorageBucketName ? { storageBucket: firebaseStorageBucketName } : {})
       });
     }
 
@@ -1676,11 +1682,10 @@ app.post("/api/owner/cd-keys/toggle", requireHukaOwner, (req, res) => {
 });
 
 // OWNER REWARD ASSET UPLOAD — authenticated Owner only.
-const OWNER_REWARD_UPLOAD_DIR = path.join(PUBLIC_DIR, "uploads", "owner-rewards");
-fs.mkdirSync(OWNER_REWARD_UPLOAD_DIR, { recursive: true });
+// Assets are stored in Firebase Cloud Storage so Render restarts/redeploys do not erase them.
 app.post("/api/owner/rewards/upload", requireHukaOwner,
   express.raw({ type: () => true, limit: "25mb" }),
-  (req, res) => {
+  async (req, res) => {
     const format = String(req.headers["x-asset-format"] || "").toLowerCase();
     const bytes = req.body;
     if (!["png", "gif", "apng", "webp", "svga"].includes(format) || !Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
@@ -1691,10 +1696,29 @@ app.post("/api/owner/rewards/upload", requireHukaOwner,
     const isWebp = format === "webp" && bytes.length >= 12 && bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP";
     const isSvga = format === "svga" && bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
     if (!(isPngStatic || isGif || isApng || isWebp || isSvga)) return res.status(400).json({ok:false,message:"File content does not match the selected format."});
+    if (!firebaseReady) return res.status(503).json({ok:false,message:"Firebase Admin is not connected. Configure FIREBASE_SERVICE_ACCOUNT first."});
+    const bucketName = firebaseStorageBucketName || String(admin.app().options.storageBucket || "").trim();
+    if (!bucketName) return res.status(503).json({ok:false,message:"Set FIREBASE_STORAGE_BUCKET to your Firebase Storage bucket name."});
     const fileName = "reward_" + Date.now() + "_" + crypto.randomBytes(8).toString("hex") + "." + format;
-    try { fs.writeFileSync(path.join(OWNER_REWARD_UPLOAD_DIR, fileName), bytes, {flag:"wx"}); }
-    catch (error) { console.error("Owner reward upload failed:",error.message); return res.status(500).json({ok:false,message:"Could not save animation file."}); }
-    res.json({ok:true,assetUrl:"/uploads/owner-rewards/" + fileName,message:"Animation uploaded to Huka."});
+    const objectPath = "owner-rewards/" + fileName;
+    const token = crypto.randomBytes(24).toString("hex");
+    const contentType = ({png:"image/png",gif:"image/gif",apng:"image/apng",webp:"image/webp",svga:"application/zip"})[format];
+    try {
+      const bucket = admin.storage().bucket(bucketName);
+      await bucket.file(objectPath).save(bytes, {
+        resumable: false,
+        metadata: {
+          contentType,
+          cacheControl: "public, max-age=31536000, immutable",
+          metadata: { firebaseStorageDownloadTokens: token }
+        }
+      });
+      const assetUrl = "https://firebasestorage.googleapis.com/v0/b/" + bucket.name + "/o/" + encodeURIComponent(objectPath) + "?alt=media&token=" + token;
+      return res.json({ok:true,assetUrl,message:"Animation uploaded to permanent Firebase Cloud Storage."});
+    } catch (error) {
+      console.error("Owner reward cloud upload failed:", error.message);
+      return res.status(503).json({ok:false,message:"Firebase Storage is not ready. Enable Storage on the Blaze plan and verify FIREBASE_STORAGE_BUCKET."});
+    }
   }
 );
 
