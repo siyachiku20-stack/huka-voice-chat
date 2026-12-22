@@ -1723,7 +1723,10 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  if(!["png","gif","apng","webp","svga"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: PNG, GIF, APNG, animated WebP and SVGA."});
  if(!Number.isInteger(levelRequired)||levelRequired<1||levelRequired>100)return res.status(400).json({ok:false,message:"Required level must be 1 to 100."});
  const rewardId="owner_reward_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
- db.ownerRewardCatalog[rewardId]={id:rewardId,name,type,assetUrl,assetFormat,levelRequired,createdAt:Date.now(),enabled:true};
+ const distribution=String(req.body?.distribution||"free");const priceCoins=Number(req.body?.priceCoins||0);
+ if(!["free","paid"].includes(distribution))return res.status(400).json({ok:false,message:"Choose Free Grant or Paid Store."});
+ if(distribution==="paid"&&(!Number.isSafeInteger(priceCoins)||priceCoins<1||priceCoins>1000000000))return res.status(400).json({ok:false,message:"Paid Store price must be 1 to 1,000,000,000 Coins."});
+ db.ownerRewardCatalog[rewardId]={id:rewardId,name,type,assetUrl,assetFormat,levelRequired,distribution,priceCoins:distribution==="paid"?priceCoins:0,createdAt:Date.now(),enabled:true};
  recordOwnerActivity({type:"reward",action:"catalog_add",profileId:"100001",userName:"Huka Owner",details:"Added "+type+" "+name});
  saveDB();res.json({ok:true,item:db.ownerRewardCatalog[rewardId],message:"Reward added to Owner catalog."});
 });
@@ -1734,6 +1737,7 @@ app.post("/api/owner/rewards/grant", requireHukaOwner, (req,res) => {
  const profile=db.profiles?.[profileId],reward=db.ownerRewardCatalog?.[rewardId];
  if(!profile)return res.status(404).json({ok:false,message:"User not found."});
  if(!reward||reward.enabled!==true)return res.status(404).json({ok:false,message:"Reward not found or disabled."});
+ if(reward.distribution==="paid")return res.status(400).json({ok:false,message:"Paid Store items cannot be given through Free Grant."});
  if(!Number.isInteger(days)||days<0||days>3650)return res.status(400).json({ok:false,message:"Duration must be 0 (permanent) or 1 to 3650 days."});
  profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
  const existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
@@ -1749,6 +1753,7 @@ app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
  const days=Number(req.body?.days||0),reason=clean(req.body?.reason||"Owner reward grant to all users",200);
  const reward=db.ownerRewardCatalog?.[rewardId];
  if(!reward||reward.enabled!==true)return res.status(404).json({ok:false,message:"Reward not found or disabled."});
+ if(reward.distribution==="paid")return res.status(400).json({ok:false,message:"Paid Store items cannot be granted to all users."});
  if(!Number.isInteger(days)||days<0||days>3650)return res.status(400).json({ok:false,message:"Duration must be 0 (permanent) or 1 to 3650 days."});
  const now=Date.now(),expiresAt=days===0?0:now+days*86400000;
  let granted=0;
@@ -6786,7 +6791,7 @@ socket.on("get-bag", (data, callback) => {
   ];
 
   const customItems=granted.map(x=>({id:x.rewardId,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerGranted:true,expiresAt:Number(x.expiresAt)||0}));
-  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true).map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1}));
+  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true&&x.distribution==="paid").map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:Number(x.priceCoins)||0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1}));
   reply(callback, {
     ok: true,
     items: [...BAG_ITEMS,...customItems],
@@ -6818,13 +6823,21 @@ socket.on("buy-bag-item", (data, callback) => {
 
   const itemId = clean(data?.itemId, 80);
   const item = BAG_ITEMS.find(x => x.id === itemId);
-
-  if (!item) {
-    return reply(callback, {
-      ok: false,
-      message: "Item not found"
-    });
+  const custom = db.ownerRewardCatalog?.[itemId];
+  if (!item && custom && custom.enabled===true && custom.distribution==="paid") {
+    const price=Math.floor(Number(custom.priceCoins)||0);
+    profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
+    if(profile.ownerGrantedRewards.some(x=>x.rewardId===itemId&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now())))return reply(callback,{ok:false,message:"Item already owned."});
+    if(price<1||!Number.isSafeInteger(price))return reply(callback,{ok:false,message:"Store item price is invalid."});
+    if((Number(profile.coins)||0)<price)return reply(callback,{ok:false,message:"Not enough Coins."});
+    profile.coins-=price;
+    profile.ownerGrantedRewards.push({rewardId:itemId,name:custom.name,type:custom.type,assetUrl:custom.assetUrl,assetFormat:custom.assetFormat||"",levelRequired:custom.levelRequired,grantedAt:Date.now(),expiresAt:0,grantedBy:"store",reason:"Paid Store purchase"});
+    profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
+    addWalletHistory(profile,"purchase",-price,"Bought "+custom.name+" from Paid Store");
+    user.coins=profile.coins;saveDB();socket.emit("profile-update",{id:user.id,coins:profile.coins});
+    return reply(callback,{ok:true,message:custom.name+" purchased and added to My Bag.",item:{id:itemId,name:custom.name,category:custom.type==="frame"?"frame":"entryEffect",price,assetUrl:custom.assetUrl,assetFormat:custom.assetFormat||""},coins:profile.coins});
   }
+  if (!item) return reply(callback,{ok:false,message:"Item not found or unavailable."});
 
   profile.bagItems ||= [];
   profile.ownedFrames ||= ["frame_free"];
