@@ -5097,7 +5097,7 @@ function renderBagItems() {
             BAG_CATEGORY_NAMES[item.category] || item.category || "Item";
 
         const price = document.createElement("p");
-        price.textContent = item.ownerGranted ? (item.expiresAt ? "Owner Gift · Time-limited" : "Owner Gift · Permanent") : item.ownerCatalog ? "Owner reward available after Owner grant" :
+        price.textContent = item.ownerGranted ? (item.expiresAt ? "Owner Gift · Time-limited" : "Owner Gift · Permanent") : item.ownerCatalog ? "Paid Store Item" :
             Number(item.price || 0) === 0
                 ? "FREE"
                 : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins";
@@ -5120,7 +5120,7 @@ function renderBagItems() {
             button.onclick = () => equipBagItem(item.id);
 
         } else if(item.ownerCatalog){
-            button.className="secondary";button.textContent="Not Granted";button.disabled=true;
+            button.className="primary";button.textContent="Buy";button.onclick=()=>buyBagItem(item.id);
         } else {
             button.className = "primary";
             button.textContent = "Buy";
@@ -7103,7 +7103,7 @@ function renderDressItems() {
 
         const icon = document.createElement("div");
         icon.className = "bag-item-icon";
-        icon.textContent = item.icon || BAG_CATEGORY_ICONS[item.category] || "🎁";
+        if(item.assetUrl&&item.category==="frame"&&String(item.assetFormat||"").toLowerCase()!=="svga"){const image=document.createElement("img");image.src=item.assetUrl;image.alt=item.name||"Frame";image.style.cssText="width:100%;height:100%;object-fit:contain";icon.appendChild(image);}else{icon.textContent = item.icon || BAG_CATEGORY_ICONS[item.category] || "🎁";}
         const title = document.createElement("h4");
         title.textContent = item.name || "Huka Item";
         const category = document.createElement("p");
