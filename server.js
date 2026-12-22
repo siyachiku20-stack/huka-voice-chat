@@ -3996,6 +3996,7 @@ VEHICLE_LIST.forEach((vehicle, index) => {
     name: vehicle[0],
     category: "vehicle",
     icon: vehicle[1],
+    assetUrl: vehicle[0] === "Royal Wolf 🐺" ? "/assets/TA-2026-12-22-14-19-28-__Name___R.mp4" : "",
     price: vehicle[0] === "Royal Wolf 🐺" ? 170000 : (index + 1) * 1000,
     free: false
   });
@@ -4043,12 +4044,36 @@ function cleanExpiredRocketRewards(profile) {
   }
 }
 
+function cleanExpiredVehicleItems(profile) {
+  profile.temporaryVehicleItems ||= {};
+  profile.bagItems ||= [];
+  const now = Date.now();
+  // Migrate previously owned vehicles to a fresh 72-hour trial window.
+  for (const itemId of [...profile.bagItems]) {
+    const item = BAG_ITEMS.find(entry => entry.id === itemId && entry.category === "vehicle");
+    if (item) {
+      profile.temporaryVehicleItems[itemId] ||= now + 72 * 60 * 60 * 1000;
+      profile.bagItems = profile.bagItems.filter(id => id !== itemId);
+    }
+  }
+  for (const [itemId, expiresAt] of Object.entries(profile.temporaryVehicleItems)) {
+    if (Number(expiresAt) <= now) {
+      delete profile.temporaryVehicleItems[itemId];
+      if (profile.equippedCosmetics?.vehicle === itemId) profile.equippedCosmetics.vehicle = "";
+    }
+  }
+}
 function isProfileItemOwned(profile, item) {
   cleanExpiredRocketRewards(profile);
+  cleanExpiredVehicleItems(profile);
   const permanent = item.category === "frame"
     ? (profile.ownedFrames || []).includes(item.id)
-    : (profile.bagItems || []).includes(item.id);
-  return permanent || Number(profile.temporaryRocketRewards?.[item.id]) > Date.now();
+    : item.category === "vehicle"
+      ? false
+      : (profile.bagItems || []).includes(item.id);
+  return permanent ||
+    Number(profile.temporaryRocketRewards?.[item.id]) > Date.now() ||
+    (item.category === "vehicle" && Number(profile.temporaryVehicleItems?.[item.id]) > Date.now());
 }
 
 function grantTemporaryRocketItem(profile, itemId) {
@@ -6690,6 +6715,7 @@ socket.on("get-bag", (data, callback) => {
   profile.ownedFrames ||= ["frame_free"];
   profile.equippedCosmetics ||= {};
   cleanExpiredRocketRewards(profile);
+  cleanExpiredVehicleItems(profile);
 
   const now=Date.now();
   const granted=(profile.ownerGrantedRewards||[]).filter(x=>!Number(x.expiresAt)||Number(x.expiresAt)>now);
@@ -6697,6 +6723,7 @@ socket.on("get-bag", (data, callback) => {
   const ownedItems = [
     ...profile.ownedFrames,
     ...profile.bagItems,
+    ...Object.keys(profile.temporaryVehicleItems || {}).filter(itemId => Number(profile.temporaryVehicleItems[itemId]) > now),
     ...granted.map(x=>x.rewardId),
     ...Object.keys(profile.temporaryRocketRewards || {})
       .filter(itemId => Number(profile.temporaryRocketRewards[itemId]) > Date.now())
@@ -6710,7 +6737,8 @@ socket.on("get-bag", (data, callback) => {
     ownerCatalogItems: catalogItems,
     categories: BAG_CATEGORIES,
     ownedItems: [...new Set(ownedItems)],
-    temporaryItems: { ...profile.temporaryRocketRewards },
+    temporaryItems: { ...profile.temporaryRocketRewards, ...profile.temporaryVehicleItems },
+    vehicleExpiries: { ...profile.temporaryVehicleItems },
     equipped: {
       frame: profile.frame || "frame_free",
       ...profile.equippedCosmetics
@@ -6767,6 +6795,9 @@ socket.on("buy-bag-item", (data, callback) => {
 
   if (item.category === "frame") {
     profile.ownedFrames.push(item.id);
+  } else if (item.category === "vehicle") {
+    profile.temporaryVehicleItems ||= {};
+    profile.temporaryVehicleItems[item.id] = Date.now() + 72 * 60 * 60 * 1000;
   } else {
     profile.bagItems.push(item.id);
   }
@@ -6775,7 +6806,7 @@ socket.on("buy-bag-item", (data, callback) => {
     profile,
     "purchase",
     -price,
-    `Bought ${item.name}`
+    item.category === "vehicle" ? `Bought ${item.name} · 3 days` : `Bought ${item.name}`
   );
 
   user.coins = profile.coins;
@@ -6789,12 +6820,41 @@ socket.on("buy-bag-item", (data, callback) => {
 
   reply(callback, {
     ok: true,
-    message: "Item added to Bag",
+    message: item.category === "vehicle" ? "Vehicle added to My Bag for 3 days." : "Item added to Bag",
     item,
+    expiresAt: item.category === "vehicle" ? profile.temporaryVehicleItems[item.id] : 0,
     coins: profile.coins
   });
 });
 
+
+
+// SEND VEHICLE TO ANOTHER HUKA USER (72-hour access)
+socket.on("send-vehicle", (data, callback) => {
+  const sender = getUser(socket);
+  const senderProfile = getProfile(socket);
+  if (!sender || !senderProfile) return reply(callback, {ok:false,message:"Register first."});
+  const itemId = clean(data?.itemId, 80);
+  const targetId = clean(data?.targetId, 40);
+  const item = BAG_ITEMS.find(x => x.id === itemId && x.category === "vehicle");
+  if (!item || !/^\d{1,12}$/.test(targetId)) return reply(callback,{ok:false,message:"Vehicle or Huka ID is invalid."});
+  if (String(sender.id) === targetId) return reply(callback,{ok:false,message:"Apne aap ko vehicle send nahi kar sakte."});
+  const recipientProfile = db.profiles?.[targetId];
+  if (!recipientProfile) return reply(callback,{ok:false,message:"Huka ID nahi mila."});
+  const price = Math.max(0, Number(item.price) || 0);
+  if ((Number(senderProfile.coins) || 0) < price) return reply(callback,{ok:false,message:"Not enough Coins."});
+  senderProfile.coins = (Number(senderProfile.coins) || 0) - price;
+  sender.coins = senderProfile.coins;
+  recipientProfile.temporaryVehicleItems ||= {};
+  recipientProfile.temporaryVehicleItems[itemId] = Date.now() + 72 * 60 * 60 * 1000;
+  addWalletHistory(senderProfile,"vehicle-send",-price,`Sent ${item.name} to Huka ID ${targetId}`);
+  addWalletHistory(recipientProfile,"vehicle-received",0,`Received ${item.name} from Huka ID ${sender.id} · 3 days`);
+  saveDB();
+  socket.emit("profile-update",{id:sender.id,coins:senderProfile.coins});
+  const recipientSocket = [...online.entries()].find(([,onlineUser]) => String(onlineUser.id) === targetId)?.[0];
+  if (recipientSocket) io.to(recipientSocket).emit("profile-update",{id:targetId,coins:recipientProfile.coins});
+  reply(callback,{ok:true,message:`${item.name} sent to Huka ID ${targetId} for 3 days.`,coins:senderProfile.coins,expiresAt:recipientProfile.temporaryVehicleItems[itemId]});
+});
 
 // EQUIP BAG ITEM
 socket.on("equip-bag-item", (data, callback) => {
@@ -6829,6 +6889,7 @@ socket.on("equip-bag-item", (data, callback) => {
   profile.bagItems ||= [];
   profile.ownedFrames ||= ["frame_free"];
   profile.equippedCosmetics ||= {};
+  cleanExpiredVehicleItems(profile);
 
   const owned = isProfileItemOwned(profile, item);
 
