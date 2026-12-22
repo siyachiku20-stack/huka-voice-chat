@@ -2465,6 +2465,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
   <div class="modal-box" style="max-width:560px">
     <h2>🚗 Vehicle Preview</h2>
     <video id="vehiclePreviewVideo" controls playsinline style="width:100%;max-height:65vh;background:#080d1b;border-radius:14px"></video>
+    <div id="vehiclePreviewFallback" style="display:none;min-height:240px;place-items:center;align-content:center;gap:12px;background:linear-gradient(145deg,#071b48,#45216e);border-radius:14px;color:white"></div>
     <button class="secondary" style="width:100%;margin-top:12px" onclick="closeVehiclePreview()">Close</button>
   </div>
 </div>
@@ -7063,14 +7064,31 @@ function renderDressItems() {
 function openVehiclePreview(itemId) {
     const item = bagItems.find(entry => entry.id === itemId && entry.category === "vehicle");
     if (!item) return showToast("Vehicle nahi mila.");
-    if (!item.assetUrl) return showToast("Is vehicle ka preview video abhi available nahi hai.");
     const video = $("vehiclePreviewVideo");
-    if (!video) return showToast("Preview player nahi mila.");
-    video.pause();
-    video.src = item.assetUrl;
-    video.load();
+    const fallback = $("vehiclePreviewFallback");
+    if (!video || !fallback) return showToast("Preview player nahi mila.");
     showModal("vehiclePreviewModal");
-    video.play().catch(() => showToast("Video play karne ke liye Try dobara dabayein."));
+    if (item.assetUrl) {
+        fallback.style.display = "none";
+        video.style.display = "block";
+        video.pause();
+        video.src = item.assetUrl;
+        video.load();
+        video.play().catch(() => showToast("Video play karne ke liye Try dobara dabayein."));
+    } else {
+        video.pause();
+        video.removeAttribute("src");
+        video.style.display = "none";
+        fallback.style.display = "grid";
+        fallback.innerHTML = "";
+        const art = document.createElement("div");
+        art.style.cssText = "font-size:92px;line-height:1.3";
+        art.textContent = item.icon || "🚗";
+        const name = document.createElement("strong");
+        name.style.cssText = "font-size:20px;color:#fff";
+        name.textContent = item.name || "Vehicle";
+        fallback.append(art,name);
+    }
 }
 
 function closeVehiclePreview() {
