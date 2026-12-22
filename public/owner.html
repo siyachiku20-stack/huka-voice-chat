@@ -491,7 +491,7 @@ async function loadOwnerRewards(){
   const r=await fetch("/api/owner/rewards",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),d=await r.json();
   if(!r.ok)throw new Error(d.message||"Could not load reward catalog");
   select.innerHTML='<option value="">Select saved free reward</option>'+d.items.filter(x=>x.distribution!=="paid").map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+(x.type==="frame"?"Frame":"Entry")+"</option>").join("");
-  list.innerHTML=d.items.length?d.items.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">'+(x.type==="frame"?"Profile Frame":"Room Entry")+' · '+(x.distribution==="paid"?"Paid Store · "+Number(x.priceCoins||0).toLocaleString("en-IN")+" Coins":"Free Grant")+' · Required Level '+Number(x.levelRequired||1)+'</div><div class="muted" style="word-break:break-all">'+escapeHtml(x.assetUrl)+'</div><div class="muted">Format: '+escapeHtml(String(x.assetFormat||"url").toUpperCase())+'</div><button class="btn secondary" type="button" data-remove-owner-reward="'+escapeHtml(x.id)+'">Remove from Catalog</button></article>').join(""):'<p class="muted">No custom rewards added yet.</p>';
+  list.innerHTML=d.items.length?d.items.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">'+(x.type==="frame"?"Profile Frame":"Room Entry")+' · '+(x.distribution==="paid"?"Paid Store · "+Number(x.priceCoins||0).toLocaleString("en-IN")+" Coins":"Free Grant")+' · Required Level '+Number(x.levelRequired||1)+' · '+(x.enabled?"Visible":"Hidden")+"</div><div class=\"muted\" style=\"word-break:break-all\">"+escapeHtml(x.assetUrl)+"</div><div class=\"muted\">Format: "+escapeHtml(String(x.assetFormat||"url").toUpperCase())+"</div><button class=\"btn secondary\" type=\"button\" data-toggle-owner-reward=\""+escapeHtml(x.id)+"\">"+(x.enabled?"Hide from Store":"Show in Store")+"</button> <button class=\"btn secondary\" type=\"button\" data-remove-owner-reward=\""+escapeHtml(x.id)+"\">Remove from Catalog</button></article>').join(""):'<p class="muted">No custom rewards added yet.</p>';
  }catch(e){list.innerHTML='<p class="muted">'+escapeHtml(e.message)+'</p>';}
 }
 document.getElementById("ownerRewardAddForm").addEventListener("submit",async e=>{
@@ -521,8 +521,13 @@ document.getElementById("ownerRewardGrantAll").addEventListener("click",async()=
  try{const r=await fetch("/api/owner/rewards/grant-all",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not grant reward to all users");msg.textContent=d.message;}catch(err){msg.textContent=err.message;}
 });
 document.getElementById("ownerRewardCatalog").addEventListener("click",async e=>{
- const b=e.target.closest("[data-remove-owner-reward]");if(!b)return;const id=b.dataset.removeOwnerReward;if(!confirm("Remove this reward from the catalog? Existing user grants will remain."))return;
- try{const r=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"remove",id})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not remove reward");document.getElementById("ownerRewardAddMessage").textContent=d.message;await loadOwnerRewards();}catch(err){document.getElementById("ownerRewardAddMessage").textContent=err.message;}
+ const toggle=e.target.closest("[data-toggle-owner-reward]");
+ const remove=e.target.closest("[data-remove-owner-reward]");
+ if(!toggle&&!remove)return;
+ const id=toggle?toggle.dataset.toggleOwnerReward:remove.dataset.removeOwnerReward;
+ const action=toggle?"toggle":"remove";
+ if(!confirm(toggle?"Change this reward listing visibility? Existing owners keep their items.":"Remove this reward from the catalog? Existing user grants will remain."))return;
+ try{const r=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action,id})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not update reward");document.getElementById("ownerRewardAddMessage").textContent=d.message;await loadOwnerRewards();}catch(err){document.getElementById("ownerRewardAddMessage").textContent=err.message;}
 });
 async function loadOwnerUsers(){
  const message=document.getElementById('ownerUsersMessage'), list=document.getElementById('ownerUsersList');
