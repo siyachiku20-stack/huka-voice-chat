@@ -345,6 +345,7 @@ function joinRoom() {
     currentMembers.forEach(member=>hukaSeenRoomMemberIds.add(String(member?.id??member?.userId??"")));
     const ownLevelEntrance=currentMembers.find(member=>String(member?.id??member?.userId??"")===String(userId));
     if(ownLevelEntrance?.equippedLevelEntrance)window.setTimeout(()=>showHukaLevelEntrance(ownLevelEntrance),650);
+    if(ownLevelEntrance?.equippedVehicle)window.setTimeout(()=>showHukaVehicleEntry(ownLevelEntrance),900);
 
     // Reliable SVIP entry fallback: use the joined-room snapshot directly.
     // The separate socket event can arrive before the room UI is ready.
@@ -535,6 +536,38 @@ function showHukaLevelEntrance(member) {
   const line=document.createElement("div");line.className="huka-level-entry-line";
   card.append(label,name,badge,line);overlay.appendChild(card);document.body.appendChild(overlay);
   window.setTimeout(()=>overlay.remove(),3500);
+}
+
+function showHukaVehicleEntry(member) {
+  const vehicle = member?.equippedVehicle;
+  if (!vehicle?.id) return;
+  const root = document.querySelector(".room-app") || document.body;
+  const overlay = document.createElement("div");
+  overlay.className = "huka-vehicle-entry-overlay";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:99985;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#10244dcc,transparent 72%);animation:hukaVehicleEntryFade 3.2s ease forwards";
+  if (!document.getElementById("huka-vehicle-entry-style")) {
+    const style = document.createElement("style");
+    style.id = "huka-vehicle-entry-style";
+    style.textContent = "@keyframes hukaVehicleEntryFade{0%{opacity:0}12%,78%{opacity:1}100%{opacity:0}}@keyframes hukaVehicleDrive{0%{transform:translateX(-115vw) scale(.82)}72%{transform:translateX(0) scale(1)}100%{transform:translateX(115vw) scale(1.02)}}.huka-vehicle-entry-card{display:flex;align-items:center;gap:14px;padding:16px 24px;border:1px solid #f7d778;border-radius:20px;background:linear-gradient(135deg,#071b48ee,#56327bee);color:#fff;box-shadow:0 0 28px #e9b94988;animation:hukaVehicleDrive 3s ease-in-out forwards}.huka-vehicle-entry-icon{font-size:48px}.huka-vehicle-entry-name{font-size:17px;font-weight:900}.huka-vehicle-entry-user{font-size:12px;opacity:.85;margin-top:4px}";
+    document.head.appendChild(style);
+  }
+  const card = document.createElement("div");
+  card.className = "huka-vehicle-entry-card";
+  const icon = document.createElement("div");
+  icon.className = "huka-vehicle-entry-icon";
+  icon.textContent = String(vehicle.icon || "🚗");
+  const details = document.createElement("div");
+  const title = document.createElement("div");
+  title.className = "huka-vehicle-entry-name";
+  title.textContent = String(vehicle.name || "Vehicle");
+  const user = document.createElement("div");
+  user.className = "huka-vehicle-entry-user";
+  user.textContent = String(member.name || "Huka User") + " entered";
+  details.append(title, user);
+  card.append(icon, details);
+  overlay.appendChild(card);
+  root.appendChild(overlay);
+  window.setTimeout(() => overlay.remove(), 3300);
 }
 
 function getHukaLevelStyle(level,kind){
@@ -3384,6 +3417,7 @@ socket.on("members-update", data => {
     const memberId=String(member?.id??member?.userId??"");
     if(memberId && !hukaSeenRoomMemberIds.has(memberId)){
       if(Number(member?.equippedLevelEntrance)>0)showHukaLevelEntrance(member);
+      if(member?.equippedVehicle)showHukaVehicleEntry(member);
       if(member?.equippedOwnerEntry)showHukaOwnerEntry(member);
       playHukaVipEntryChime(member);
     }
