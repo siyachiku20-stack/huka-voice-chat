@@ -1683,13 +1683,14 @@ app.post("/api/owner/rewards/upload", requireHukaOwner,
   (req, res) => {
     const format = String(req.headers["x-asset-format"] || "").toLowerCase();
     const bytes = req.body;
-    if (!["gif", "apng", "webp", "svga"].includes(format) || !Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
+    if (!["png", "gif", "apng", "webp", "svga"].includes(format) || !Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
+    const isPngStatic = format === "png" && isPng;
     const isGif = format === "gif" && bytes.length >= 6 && ["GIF87a","GIF89a"].includes(bytes.subarray(0,6).toString("ascii"));
     const isPng = bytes.length >= 8 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
     const isApng = format === "apng" && isPng && bytes.includes(Buffer.from("acTL"));
     const isWebp = format === "webp" && bytes.length >= 12 && bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP";
     const isSvga = format === "svga" && bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
-    if (!(isGif || isApng || isWebp || isSvga)) return res.status(400).json({ok:false,message:"File content does not match the selected format."});
+    if (!(isPngStatic || isGif || isApng || isWebp || isSvga)) return res.status(400).json({ok:false,message:"File content does not match the selected format."});
     const fileName = "reward_" + Date.now() + "_" + crypto.randomBytes(8).toString("hex") + "." + format;
     try { fs.writeFileSync(path.join(OWNER_REWARD_UPLOAD_DIR, fileName), bytes, {flag:"wx"}); }
     catch (error) { console.error("Owner reward upload failed:",error.message); return res.status(500).json({ok:false,message:"Could not save animation file."}); }
@@ -1718,7 +1719,7 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  const assetFormat=String(req.body?.assetFormat||"").toLowerCase();
  const levelRequired=Number(req.body?.levelRequired||1);
  if(!name||!["frame","entry"].includes(type))return res.status(400).json({ok:false,message:"Enter a name and choose Frame or Entry."});
- if(!/^https:\/\//i.test(assetUrl) && !/^\/uploads\/owner-rewards\/[a-zA-Z0-9_.-]+\.(gif|apng|webp|svga)$/i.test(assetUrl))return res.status(400).json({ok:false,message:"Upload a supported animation file first."});
+ if(!/^https:\/\//i.test(assetUrl) && !/^\/uploads\/owner-rewards\/[a-zA-Z0-9_.-]+\.(png|gif|apng|webp|svga)$/i.test(assetUrl))return res.status(400).json({ok:false,message:"Upload a supported animation file first."});
  if(!["gif","apng","webp","svga"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: GIF, APNG, animated WebP and SVGA."});
  if(!Number.isInteger(levelRequired)||levelRequired<1||levelRequired>100)return res.status(400).json({ok:false,message:"Required level must be 1 to 100."});
  const rewardId="owner_reward_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
