@@ -2556,18 +2556,52 @@ $("moreButton").addEventListener("click", () => {
   $("emojiPanel").classList.add("hidden");
 });
 
-// These entries are visible in More; their full room features are not implemented yet.
-[
-  ["luckyPacketButton", "Lucky Packet"],
-  ["micPkButton", "MIC PK"],
-  ["pkButton", "PK"],
-  ["roomEffectButton", "Effect"]
-].forEach(([id, label]) => {
-  $(id)?.addEventListener("click", () => {
-    $("morePanel").classList.add("hidden");
-    toast(label + " feature abhi setup hona baaki hai.");
-  });
+
+/* HUKA ROOM SOCIAL FEATURES — client-side UI and session previews */
+let roomSocialTimer = null;
+let roomSocialEndAt = 0;
+let roomMicScores = {a:0,b:0};
+let roomPkScores = {ours:0,theirs:0};
+let roomActiveEffect = "";
+function openRoomSocial(section,title){
+  $("morePanel")?.classList.add("hidden");
+  ["luckyPacketSection","micPkSection","pkSection","roomEffectSection"].forEach(id=>$(id)?.classList.add("hidden"));
+  $(section)?.classList.remove("hidden");
+  $("roomSocialTitle").textContent=title;
+  showModal("roomSocialModal");
+}
+[["luckyPacketButton","luckyPacketSection","🧧 Lucky Packet"],["micPkButton","micPkSection","🎤 MIC PK"],["pkButton","pkSection","⚔️ PK"],["roomEffectButton","roomEffectSection","✨ Effect"]].forEach(([id,section,title])=>{
+  $(id)?.addEventListener("click",()=>openRoomSocial(section,title));
 });
+$("roomSocialClose")?.addEventListener("click",()=>hideModal("roomSocialModal"));
+function updatePacketPreview(){
+  const total=Math.floor(Number($("packetTotalCoins")?.value)||0), count=Math.floor(Number($("packetRecipients")?.value)||0);
+  const valid=total>0&&count>0&&count<=100&&total>=count;
+  $("packetPreview").textContent=valid?("Each recipient gets "+Math.floor(total/count).toLocaleString()+" Coins; "+(total%count).toLocaleString()+" remainder coin(s) stay undistributed. Preview only — no wallet transfer."): "Enter a total of at least 1 Coin per recipient (maximum 100 recipients).";
+}
+["packetTotalCoins","packetRecipients"].forEach(id=>$(id)?.addEventListener("input",updatePacketPreview));
+$("packetPreviewButton")?.addEventListener("click",()=>{updatePacketPreview();$("packetHistory").textContent="Equal split preview created. Actual sending, wallet deduction and recipient delivery need the secure server feature.";});
+function startRoomSocialTimer(duration, target, onEnd){
+  clearInterval(roomSocialTimer);roomSocialEndAt=Date.now()+duration*1000;
+  const tick=()=>{const left=Math.max(0,Math.ceil((roomSocialEndAt-Date.now())/1000));$(target).textContent="Time left: "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");if(!left){clearInterval(roomSocialTimer);roomSocialTimer=null;onEnd?.();}};
+  tick();roomSocialTimer=setInterval(tick,250);
+}
+function renderMicScores(){ $("micTeamAScore").textContent=roomMicScores.a;$("micTeamBScore").textContent=roomMicScores.b; }
+document.querySelectorAll("[data-mic-score]").forEach(btn=>btn.addEventListener("click",()=>{const side=btn.dataset.micScore;roomMicScores[side]++;renderMicScores();}));
+$("micPkStart")?.addEventListener("click",()=>{roomMicScores={a:0,b:0};renderMicScores();startRoomSocialTimer(Number($("micPkDuration").value),"micPkTimer",()=>{$("micPkHistory").textContent="Round ended — Team "+(roomMicScores.a===roomMicScores.b?"draw":roomMicScores.a>roomMicScores.b?"A":"B")+" leads. Session preview only.";});});
+function renderPkScores(){$("pkOurScore").textContent=roomPkScores.ours;$("pkTheirScore").textContent=roomPkScores.theirs;}
+document.querySelectorAll("[data-pk-score]").forEach(btn=>btn.addEventListener("click",()=>{roomPkScores[btn.dataset.pkScore]++;renderPkScores();}));
+$("pkInviteButton")?.addEventListener("click",()=>{const opponent=$("pkOpponent").value.trim();$("pkInviteStatus").textContent=opponent?"Invite details prepared for "+opponent+" ("+$("pkMode").value+"). Sending and accept/reject require server-side room matchmaking.":"Enter an opponent ID first.";});
+$("pkStart")?.addEventListener("click",()=>{roomPkScores={ours:0,theirs:0};renderPkScores();startRoomSocialTimer(Number($("pkDuration").value),"pkTimer",()=>{$("pkHistory").textContent="Friendly round ended — "+(roomPkScores.ours===roomPkScores.theirs?"Draw":roomPkScores.ours>roomPkScores.theirs?"Our side leads":"Opponent leads")+". Session preview only.";});});
+function applyRoomEffect(effect){
+  roomActiveEffect=effect;
+  const root=document.querySelector(".room-app");
+  if(root){root.classList.remove("huka-effect-golden","huka-effect-heart","huka-effect-star","huka-effect-butterfly","huka-effect-firework","huka-effect-snow");if(effect)root.classList.add("huka-effect-"+effect);}
+  $("roomEffectStatus").textContent=effect?effect[0].toUpperCase()+effect.slice(1)+" effect preview is on for this device.":"Effect preview is off.";
+}
+document.querySelectorAll("[data-room-effect]").forEach(btn=>btn.addEventListener("click",()=>applyRoomEffect(btn.dataset.roomEffect)));
+$("roomEffectOff")?.addEventListener("click",()=>applyRoomEffect(""));
+
 
 $("roomMusicButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
