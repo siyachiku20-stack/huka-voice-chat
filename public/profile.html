@@ -5032,7 +5032,25 @@ function renderBagItems() {
         const icon = document.createElement("div");
         icon.className = "bag-item-icon";
         if(item.assetUrl && item.category==="frame"){
-            const image=document.createElement("img");image.src=item.assetUrl;image.alt=item.name||"Custom Frame";image.style.cssText="width:100%;height:100%;object-fit:contain";icon.appendChild(image);
+            if(String(item.assetFormat||"").toLowerCase()==="svga"){
+                icon.style.position="relative";icon.style.overflow="hidden";
+                icon.style.minHeight="90px";
+                const loadSVGAFramePlayer=()=>new Promise((resolve,reject)=>{
+                    if(window.SVGA){resolve();return;}
+                    const script=document.createElement("script");
+                    script.src="https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js";
+                    script.onload=()=>window.SVGA?resolve():reject(new Error("SVGA player unavailable"));
+                    script.onerror=()=>reject(new Error("SVGA player failed to load"));
+                    document.head.appendChild(script);
+                });
+                loadSVGAFramePlayer().then(()=>{
+                    const player=new window.SVGA.Player(icon);
+                    const parser=new window.SVGA.Parser(icon);
+                    parser.load(item.assetUrl,videoItem=>{player.setVideoItem(videoItem);player.startAnimation();},()=>{icon.textContent="SVGA preview unavailable";});
+                }).catch(()=>{icon.textContent="SVGA player unavailable";});
+            }else{
+                const image=document.createElement("img");image.src=item.assetUrl;image.alt=item.name||"Custom Frame";image.style.cssText="width:100%;height:100%;object-fit:contain";icon.appendChild(image);
+            }
         } else { icon.textContent=item.icon||BAG_CATEGORY_ICONS[item.category]||"🎁"; }
 
         const title = document.createElement("h4");
