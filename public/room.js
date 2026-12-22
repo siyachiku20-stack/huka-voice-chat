@@ -3445,9 +3445,44 @@ socket.on("emoji-event", data => {
   showEmojiEvent(data);
 });
 
+function showRoomVisualEffect(effect, title, subtitle) {
+  const styles = {
+    golden: ["👑", "Golden Glow"],
+    heart: ["💖", "Love Effect"],
+    star: ["🌟", "Star Effect"],
+    butterfly: ["🦋", "Butterfly Effect"],
+    firework: ["🎆", "Firework Effect"]
+  };
+  const item = styles[String(effect || "")];
+  if (!item) return;
+  const root = document.querySelector(".room-app");
+  if (!root) return;
+  const overlay = document.createElement("div");
+  overlay.className = "huka-room-visual-effect";
+  const icon = document.createElement("div");
+  icon.className = "huka-room-visual-effect-icon";
+  icon.textContent = item[0];
+  const heading = document.createElement("strong");
+  heading.textContent = title || item[1];
+  const detail = document.createElement("span");
+  detail.textContent = subtitle || "";
+  overlay.append(icon, heading, detail);
+  root.appendChild(overlay);
+  window.setTimeout(() => overlay.remove(), 2600);
+}
+
+socket.on("room-entry-effect", data => {
+  if (!data || String(data.roomId) !== String(roomId)) return;
+  showRoomVisualEffect(data.effect, "Room Entry", String(data.userName || "User") + " entered the room");
+});
+
 socket.on("gift-event", event => {
-  // Show the full-screen live gift presentation (not the old emoji-only toast).
+  // The server emits to the sender's room only; keep a client-side room guard too.
+  if (event?.roomId && String(event.roomId) !== String(roomId)) return;
   showLiveGiftAnimation(event);
+  if (event?.roomGiftEffect && event.roomGiftEffect !== "none") {
+    showRoomVisualEffect(event.roomGiftEffect, "Gift Effect", String(event.senderName || "User") + " sent " + String(event.giftName || "a gift"));
+  }
 });
 
 socket.on("gift-ranking", ranking => {
