@@ -7113,6 +7113,21 @@ function renderDressItems() {
             return;
         }
 
+        if (item.category === "frame") {
+            const top = document.createElement("div");
+            top.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px";
+            const threeDLabel = document.createElement("span");
+            threeDLabel.textContent = "3D";
+            threeDLabel.setAttribute("aria-label", "3D label");
+            threeDLabel.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:8px;background:linear-gradient(135deg,#4b2678,#21113e);border:1px solid #c99cff;color:#fff0ff;font-size:12px;font-weight:800;letter-spacing:.5px";
+            const tryButton = document.createElement("button");
+            tryButton.className = "secondary";
+            tryButton.textContent = "Try";
+            tryButton.onclick = () => previewOwnerReward(item);
+            top.append(threeDLabel, tryButton);
+            card.appendChild(top);
+        }
+
         const icon = document.createElement("div");
         icon.className = "bag-item-icon";
         if(item.assetUrl && String(item.assetFormat||"").toLowerCase()!=="svga") { const image=document.createElement("img"); image.src=item.assetUrl; image.alt=item.name||"Reward preview"; image.style.cssText="width:100%;height:100%;object-fit:contain"; icon.appendChild(image); }
