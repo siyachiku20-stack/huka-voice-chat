@@ -8203,6 +8203,7 @@ if (bountyProfile) {
     packet.claimedIds.push(String(user.id)); packet.claimed.push({userId:String(user.id),name:user.name,amount:packet.perRecipient,at:Date.now()});
     if(packet.claimedIds.length>=packet.recipientCount) packet.status="claimed";
     addWalletHistory(profile,"lucky_packet_receive",packet.perRecipient,"Received equal-share Lucky Packet");
+    io.to(socket.id).emit("profile-update",{id:String(user.id),coins:profile.coins});
     updateRoom(room); io.to(room.id).emit("lucky-packet-update",{packet,recipient:{userId:String(user.id),name:user.name,amount:packet.perRecipient},coins:profile.coins});
     reply(callback,{ok:true,amount:packet.perRecipient,coins:profile.coins,packet});
   });
