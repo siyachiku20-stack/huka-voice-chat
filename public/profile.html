@@ -7288,7 +7288,7 @@ async function sendFrameToUser(itemId) {
     if (!/^\\d{1,12}$/.test(cleanId)) return showToast("Valid Huka ID likhein.");
     const item = bagItems.find(entry => entry.id === itemId && entry.category === "frame");
     if (!item) return showToast("Frame nahi mila.");
-    if (!confirm(item.name + " ko " + cleanId + " par " + Number(item.price||0).toLocaleString("en-IN") + " Coins mein permanently bhejein?")) return;
+    if (!confirm(item.name + " ko " + cleanId + " par " + Number(item.price||0).toLocaleString("en-IN") + " Coins mein 3 din ke liye bhejein?")) return;
     const result = await emitRequest("send-frame", { itemId, targetId: cleanId });
     if (isSuccess(result)) {
         showToast(result.message || "Frame sent.");
