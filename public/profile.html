@@ -2408,6 +2408,11 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
         🛍️ Store
       </button>
 
+      <button class="secondary" id="dressPaidTab"
+        onclick="switchDressView('paid')">
+        💎 Paid Store
+      </button>
+
       <button class="secondary" id="dressOwnedTab"
         onclick="switchDressView('owned')">
         👗 My Dress
@@ -2870,7 +2875,7 @@ function applySVIPProfileFrame() {
     if (!frame) return;
 
     const custom = profile?.equippedOwnerFrame;
-    if (custom?.assetUrl && String(custom.assetUrl).startsWith("https://")) {
+    if (custom?.assetUrl && (/^https:\/\//i.test(String(custom.assetUrl)) || String(custom.assetUrl).startsWith("/"))) {
         frame.style.display = "none";
         frame.removeAttribute("src");
         if (customStage) {
@@ -5189,9 +5194,11 @@ async function equipBagItem(itemId) {
 }
 
 async function unequipBagItem(itemId) {
+    const item = bagItems.find(entry => entry.id === itemId);
     const result = await emitRequest("unequip-bag-item", {
         userId: getUserId(),
-        itemId: itemId
+        itemId: itemId,
+        category: item?.category || ""
     });
 
     if (isSuccess(result)) {
@@ -6978,6 +6985,8 @@ function switchDressView(view) {
 
     $("dressOwnedTab").className =
         view === "owned" ? "primary" : "secondary";
+    $("dressPaidTab").className =
+        view === "paid" ? "primary" : "secondary";
 
     renderDressItems();
 }
@@ -7013,8 +7022,9 @@ function renderDressItems() {
 
     let items = bagItems.filter(item => {
         if (currentDressCategory !== "all" && item.category !== currentDressCategory) return false;
-        if (currentDressView === "owned" && !isBagItemOwned(item)) return false;
-        return true;
+        if (currentDressView === "owned") return isBagItemOwned(item);
+        if (currentDressView === "paid") return item.ownerCatalog === true;
+        return item.ownerCatalog !== true;
     });
     if (currentDressCategory === "vehicle") items.sort((a,b) => Number(a.price||0)-Number(b.price||0));
 
@@ -7103,7 +7113,8 @@ function renderDressItems() {
 
         const icon = document.createElement("div");
         icon.className = "bag-item-icon";
-        if(item.assetUrl&&item.category==="frame"&&String(item.assetFormat||"").toLowerCase()!=="svga"){const image=document.createElement("img");image.src=item.assetUrl;image.alt=item.name||"Frame";image.style.cssText="width:100%;height:100%;object-fit:contain";icon.appendChild(image);}else{icon.textContent = item.icon || BAG_CATEGORY_ICONS[item.category] || "🎁";}
+        if(item.assetUrl && String(item.assetFormat||"").toLowerCase()!=="svga") { const image=document.createElement("img"); image.src=item.assetUrl; image.alt=item.name||"Reward preview"; image.style.cssText="width:100%;height:100%;object-fit:contain"; icon.appendChild(image); }
+        else { icon.textContent = item.icon || BAG_CATEGORY_ICONS[item.category] || "🎁"; }
         const title = document.createElement("h4");
         title.textContent = item.name || "Huka Item";
         const category = document.createElement("p");
@@ -7111,6 +7122,20 @@ function renderDressItems() {
         const price = document.createElement("p");
         price.textContent = item.ownerCatalog ? "💰 " + Number(item.price||0).toLocaleString("en-IN") + " Coins · Paid Store" : (Number(item.price||0) === 0 ? "FREE" : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins");
         card.append(icon,title,category,price);
+        if (item.ownerCatalog || item.ownerGranted) {
+            const preview = document.createElement("button");
+            preview.className = "secondary";
+            preview.textContent = "Preview";
+            preview.style.cssText = "width:100%;margin:6px 0";
+            preview.onclick = () => previewOwnerReward(item);
+            card.appendChild(preview);
+        }
+        if (item.ownerCatalog && Number(item.levelRequired||1) > Math.max(1,Number(profile?.level)||1)) {
+            const levelNote = document.createElement("p");
+            levelNote.style.cssText = "font-size:12px;color:#d6b5ff";
+            levelNote.textContent = "Unlocks at Level " + Number(item.levelRequired);
+            card.appendChild(levelNote);
+        }
         const owned = isBagItemOwned(item);
         const equipped = isBagItemEquipped(item);
         const button = document.createElement("button");
@@ -7130,6 +7155,51 @@ function renderDressItems() {
 
     const coins = $("dressCoins");
     if (coins) coins.textContent = Number(profile?.coins||0).toLocaleString("en-IN");
+}
+
+
+function previewOwnerReward(item) {
+    if (!item?.assetUrl) return showToast("Preview file nahi mila.");
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:100500;background:#050817ee;display:grid;place-items:center;padding:18px";
+    const panel = document.createElement("div");
+    panel.style.cssText = "width:min(92vw,520px);max-height:88vh;overflow:auto;padding:16px;border-radius:18px;background:linear-gradient(145deg,#101b3b,#392052);border:1px solid #b78aff;color:white;text-align:center";
+    const title = document.createElement("h3");
+    title.textContent = item.name || "Huka Reward Preview";
+    const stage = document.createElement("div");
+    stage.style.cssText = "min-height:220px;max-height:62vh;display:grid;place-items:center;overflow:hidden";
+    const close = document.createElement("button");
+    close.className = "secondary";
+    close.textContent = "Close Preview";
+    close.style.cssText = "width:100%;margin-top:12px";
+    close.onclick = () => overlay.remove();
+    panel.append(title,stage,close);
+    overlay.appendChild(panel);
+    overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
+    if (String(item.assetFormat||"").toLowerCase() === "svga") {
+        const loadPlayer = () => new Promise((resolve,reject) => {
+            if (window.SVGA) return resolve();
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js";
+            script.onload = () => window.SVGA ? resolve() : reject(new Error("SVGA player unavailable"));
+            script.onerror = () => reject(new Error("SVGA player failed to load"));
+            document.head.appendChild(script);
+        });
+        loadPlayer().then(() => {
+            if (!stage.isConnected) return;
+            const player = new window.SVGA.Player(stage);
+            const parser = new window.SVGA.Parser(stage);
+            parser.load(item.assetUrl, data => { player.setVideoItem(data); player.startAnimation(); }, () => { stage.textContent = "Preview load nahi hua."; });
+        }).catch(() => { stage.textContent = "SVGA player load nahi hua."; });
+    } else {
+        const media = document.createElement("img");
+        media.src = item.assetUrl;
+        media.alt = item.name || "Reward";
+        media.style.cssText = "max-width:100%;max-height:60vh;object-fit:contain";
+        media.onerror = () => { stage.textContent = "Preview file load nahi hui."; };
+        stage.appendChild(media);
+    }
 }
 
 function openVehiclePreview(itemId) {
