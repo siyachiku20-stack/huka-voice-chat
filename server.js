@@ -6175,6 +6175,11 @@ socket.on("get-profile", (data, callback) => {
   }
 
   const result = { ...profile };
+  const activeOwnerFrameId = String(profile.frame || "");
+  result.equippedOwnerFrame = (profile.ownerGrantedRewards || []).find(x =>
+    x.rewardId === activeOwnerFrameId && x.type === "frame" &&
+    (!Number(x.expiresAt) || Number(x.expiresAt) > Date.now())
+  ) || null;
   // Public ID is display-only; lookups and permissions continue using internal IDs.
   const activeCustomId = profile.customId && Number(profile.customId.expiresAt || 0) > Date.now() ? String(profile.customId.value || "") : "";
   if (profile.customId && !activeCustomId) { profile.customId = null; saveDB(); }
