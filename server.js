@@ -5627,7 +5627,7 @@ function getMembers(room) {
       level: user.level || 1,
 
       frame: user.frame || "frame_free",
-      frameData: (()=>{const grant=(profile.ownerGrantedRewards||[]).find(x=>x.rewardId===String(user.frame||profile.frame||"")&&x.type==="frame"&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now()));return grant?{id:grant.rewardId,name:grant.name,gradient:"linear-gradient(135deg,#f6d365,#a855f7)",imageUrl:grant.assetUrl}:getFrameDesign(user.frame||"frame_free");})(),
+      frameData: (()=>{const grant=(profile.ownerGrantedRewards||[]).find(x=>x.rewardId===String(user.frame||profile.frame||"")&&x.type==="frame"&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now()));return grant?{id:grant.rewardId,name:grant.name,gradient:"linear-gradient(135deg,#f6d365,#a855f7)",imageUrl:grant.assetUrl,assetFormat:grant.assetFormat||""}:getFrameDesign(user.frame||"frame_free");})(),
       equippedOwnerEntry: (()=>{const id=String(profile.equippedCosmetics?.entryEffect||"");return (profile.ownerGrantedRewards||[]).find(x=>x.rewardId===id&&x.type==="entry"&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now()))||null;})(),
 
       svipLevel: svipActive
@@ -6227,6 +6227,11 @@ socket.on("get-profile", (data, callback) => {
   const activeOwnerFrameId = String(profile.frame || "");
   result.equippedOwnerFrame = (profile.ownerGrantedRewards || []).find(x =>
     x.rewardId === activeOwnerFrameId && x.type === "frame" &&
+    (!Number(x.expiresAt) || Number(x.expiresAt) > Date.now())
+  ) || null;
+  const activeOwnerEntryId = String(profile.equippedCosmetics?.entryEffect || "");
+  result.equippedOwnerEntry = (profile.ownerGrantedRewards || []).find(x =>
+    x.rewardId === activeOwnerEntryId && x.type === "entry" &&
     (!Number(x.expiresAt) || Number(x.expiresAt) > Date.now())
   ) || null;
   // Public ID is display-only; lookups and permissions continue using internal IDs.
@@ -6942,9 +6947,12 @@ socket.on("equip-bag-item", (data, callback) => {
   const itemId = clean(data?.itemId, 120);
   const customGrant=(profile.ownerGrantedRewards||[]).find(x=>x.rewardId===itemId&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now()));
   if(customGrant){
+    const requiredLevel=Math.max(1,Number(customGrant.levelRequired)||1);
+    if((Number(profile.level)||1)<requiredLevel)return reply(callback,{ok:false,message:"You need Level "+requiredLevel+" to equip this item."});
     profile.equippedCosmetics ||= {};
     if(customGrant.type==="frame"){profile.frame=itemId;user.frame=itemId;}
-    else profile.equippedCosmetics.entryEffect=itemId;
+    else if(customGrant.type==="entry")profile.equippedCosmetics.entryEffect=itemId;
+    else return reply(callback,{ok:false,message:"Unsupported reward type."});
     saveDB();const activeRoom=getRoom(socket);if(activeRoom)updateRoom(activeRoom);
     return reply(callback,{ok:true,message:"Owner reward equipped.",equipped:{frame:profile.frame||"frame_free",...profile.equippedCosmetics}});
   }
@@ -7009,7 +7017,9 @@ socket.on("unequip-bag-item", (data, callback) => {
     });
   }
 
-  const category = clean(data?.category, 40);
+  const requestedItemId = clean(data?.itemId, 120);
+  const ownedCustom = (profile.ownerGrantedRewards || []).find(x => x.rewardId === requestedItemId && (!Number(x.expiresAt) || Number(x.expiresAt) > Date.now()));
+  const category = clean(data?.category || (ownedCustom ? (ownedCustom.type === "frame" ? "frame" : "entryEffect") : ""), 40);
 
   if (category === "frame") {
     profile.frame = "frame_free";
