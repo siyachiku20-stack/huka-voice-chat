@@ -7584,6 +7584,14 @@ if (
   io.to(roomId).emit("svip-entry", joinedMember);
 }
 
+// ROOM-SCOPED ENTRY EFFECT: broadcast only to members of this room.
+const roomEntryEffect = String(room.social?.effect?.entry || "none");
+if (["golden","heart","star","butterfly"].includes(roomEntryEffect)) {
+  io.to(roomId).emit("room-entry-effect", {
+    roomId: String(room.id), userId: String(user.id), userName: String(user.name || "User"), effect: roomEntryEffect, at: Date.now()
+  });
+}
+
 saveDB();
   });
 
@@ -8492,6 +8500,8 @@ saveDB();
   recordUserActivity(user.id,{type:"gift",action:"gift_sent",details:"Sent "+String(gift.name||"gift")+" to "+String(receiver?.name||"Everyone"),roomId:room.id,roomName:room.name||"Huka Room",giftName:gift.name,amount:totalCost});
 
   const event = {
+  roomId: String(room.id),
+  roomGiftEffect: String(room.social?.effect?.gift || "none"),
   senderName: user.name,
   username: user.name,
   from: user.name,
