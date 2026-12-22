@@ -873,11 +873,31 @@ function showHukaOwnerEntry(member){
  const card=document.createElement("div");card.style.cssText="width:min(76vw,360px);padding:12px;border-radius:22px;border:1px solid #f6d365;background:linear-gradient(135deg,#26113fdd,#703c86dd);box-shadow:0 0 28px #d9a44188;text-align:center;color:white;font-weight:900";
  const title=document.createElement("div");title.textContent="✨ "+String(member.name||"Huka User")+" · "+String(reward.name||"Royal Entry");title.style.cssText="margin-bottom:8px;font-size:16px";
  let media;
- if(/\\.(mp4|webm|mov)(\\?|$)/i.test(url)){media=document.createElement("video");media.src=url;media.autoplay=true;media.muted=true;media.playsInline=true;media.loop=false;}
- else{media=document.createElement("img");media.src=url;media.alt=String(reward.name||"Entry Effect");}
- media.style.cssText="display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:14px";
- card.append(title,media);overlay.appendChild(card);document.body.appendChild(overlay);
- window.setTimeout(()=>overlay.remove(),3300);
+ const format=String(reward.assetFormat||"").toLowerCase();
+ if(format==="svga"){
+   media=document.createElement("div");
+   media.style.cssText="width:100%;height:min(42vh,420px);overflow:hidden;border-radius:14px";
+   card.append(title,media);overlay.appendChild(card);document.body.appendChild(overlay);
+   const loadPlayer=()=>new Promise((resolve,reject)=>{
+     if(window.SVGA){resolve();return;}
+     const script=document.createElement("script");
+     script.src="https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js";
+     script.onload=()=>window.SVGA?resolve():reject(new Error("SVGA player unavailable"));
+     script.onerror=()=>reject(new Error("SVGA player failed to load"));
+     document.head.appendChild(script);
+   });
+   loadPlayer().then(()=>{
+     const player=new SVGA.Player(media);
+     const parser=new SVGA.Parser(media);
+     parser.load(url,videoItem=>{player.setVideoItem(videoItem);player.startAnimation();},()=>{media.textContent="SVGA preview could not be loaded.";});
+   }).catch(()=>{media.textContent="SVGA player could not be loaded.";});
+ }else{
+   if(/\\.(mp4|webm|mov)(\\?|$)/i.test(url)){media=document.createElement("video");media.src=url;media.autoplay=true;media.muted=true;media.playsInline=true;media.loop=false;}
+   else{media=document.createElement("img");media.src=url;media.alt=String(reward.name||"Entry Effect");}
+   media.style.cssText="display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:14px";
+   card.append(title,media);overlay.appendChild(card);document.body.appendChild(overlay);
+ }
+ window.setTimeout(()=>overlay.remove(),5000);
 }
 function renderMembers() {
   // Header count must update even if the Members panel is not mounted.
