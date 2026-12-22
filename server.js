@@ -5727,6 +5727,7 @@ function updateRoom(room) {
     musicPlaylist: room.musicPlaylist || [],
     musicState: room.musicState || { status: "stopped", songId: "", currentTime: 0 },
     onlineMusicState: room.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 },
+    social: room.social || { packets: [], micPk: null, pk: null, effect: { background: "", entry: "none", gift: "none" }, pkHistory: [] },
      
     settings: room.settings,
     staffModeration: room.staffModeration || { locked: false },
@@ -7394,6 +7395,7 @@ socket.on("create-room", (data, callback) => {
         musicPlaylist: Array.isArray(savedRoom.musicPlaylist) ? savedRoom.musicPlaylist : [],
         musicState: savedRoom.musicState?.status === "playing" ? { ...savedRoom.musicState, status: "paused" } : (savedRoom.musicState || { status: "stopped", songId: "", currentTime: 0 }),
         onlineMusicState: savedRoom.onlineMusicState?.status === "playing" ? { ...savedRoom.onlineMusicState, status: "paused" } : (savedRoom.onlineMusicState || { status: "stopped", videoId: "", currentTime: 0 }),
+        social: savedRoom.social || { packets: [], micPk: null, pk: null, effect: { background: "", entry: "none", gift: "none" }, pkHistory: [] },
         settings: savedRoom.settings || { locked: false, allowYoutube: true, description: "" }
       };
       rooms.set(roomId, room);
