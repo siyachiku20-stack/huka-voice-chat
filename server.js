@@ -3882,7 +3882,8 @@ const VEHICLE_LIST = [
   ["Galaxy Vehicle", "🌌"],
   ["Diamond Vehicle", "💎"],
   ["Huka Royal Vehicle", "👑"],
-  ["Royal Wolf 🐺", "🐺"]
+  ["Royal Wolf 🐺", "🐺"],
+  ["Thunder Dragon 🐉⚡", "🐉"]
 ];
 
 const BAG_DESIGNS = {
@@ -3996,8 +3997,8 @@ VEHICLE_LIST.forEach((vehicle, index) => {
     name: vehicle[0],
     category: "vehicle",
     icon: vehicle[1],
-    assetUrl: vehicle[0] === "Royal Wolf 🐺" ? "/assets/TA-2026-12-22-14-19-28-__Name___R.mp4" : vehicle[0] === "Golden Phoenix 🔥" ? "/assets/TA-2026-12-22-14-49-08-Createastu.mp4" : "",
-    price: vehicle[0] === "Royal Wolf 🐺" ? 170000 : vehicle[0] === "Golden Phoenix 🔥" ? 1500000 : (index + 1) * 1000,
+    assetUrl: vehicle[0] === "Royal Wolf 🐺" ? "/assets/TA-2026-12-22-14-19-28-__Name___R.mp4" : vehicle[0] === "Golden Phoenix 🔥" ? "/assets/TA-2026-12-22-14-49-08-Createastu.mp4" : vehicle[0] === "Thunder Dragon 🐉⚡" ? "/assets/TA-2026-12-22-15-08-09-Createa10-.mp4" : "",
+    price: vehicle[0] === "Royal Wolf 🐺" ? 170000 : vehicle[0] === "Golden Phoenix 🔥" ? 1500000 : vehicle[0] === "Thunder Dragon 🐉⚡" ? 2000000 : (index + 1) * 1000,
     free: false
   });
 });
