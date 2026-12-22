@@ -671,6 +671,49 @@
   </div>
 </div>
 
+
+<!-- HUKA ROOM SOCIAL FEATURES -->
+<div class="modal hidden" id="roomSocialModal">
+  <div class="modal-box room-social-box">
+    <div class="modal-header"><h3 id="roomSocialTitle">Room Feature</h3><button type="button" id="roomSocialClose" aria-label="Close">✕</button></div>
+    <section id="luckyPacketSection" class="room-social-section hidden">
+      <p class="room-social-note">🧧 Share a fixed coin packet with room members. Equal split only; no random rewards.</p>
+      <label for="packetTotalCoins">Total Coins</label><input id="packetTotalCoins" type="number" min="1" max="1000000" value="1000">
+      <label for="packetRecipients">Number of recipients</label><input id="packetRecipients" type="number" min="1" max="100" value="5">
+      <label for="packetCountdown">Open window</label><select id="packetCountdown"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
+      <div id="packetPreview" class="room-social-result">Each recipient gets 200 Coins (preview).</div>
+      <button type="button" class="primary-button" id="packetPreviewButton">Preview Equal Split</button>
+      <div id="packetHistory" class="room-social-history">No packet activity in this session.</div>
+    </section>
+    <section id="micPkSection" class="room-social-section hidden">
+      <p class="room-social-note">🎤 Friendly microphone team challenge. Points only.</p>
+      <div class="room-pk-teams"><div><b>Team A</b><span id="micTeamAScore">0</span><button type="button" data-mic-score="a">＋ Point</button></div><div><b>Team B</b><span id="micTeamBScore">0</span><button type="button" data-mic-score="b">＋ Point</button></div></div>
+      <label for="micPkDuration">Round duration</label><select id="micPkDuration"><option value="60">1 minute</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+      <button type="button" class="primary-button" id="micPkStart">Start MIC PK</button><div id="micPkTimer" class="room-social-result">Not started</div><div id="micPkHistory" class="room-social-history">No MIC PK rounds in this session.</div>
+    </section>
+    <section id="pkSection" class="room-social-section hidden">
+      <p class="room-social-note">⚔️ Friendly room-versus-room or 1v1 points challenge. No coin wagers or cash prizes.</p>
+      <label for="pkOpponent">Opponent Room ID / User ID</label><input id="pkOpponent" maxlength="30" placeholder="Enter room or user ID">
+      <label for="pkMode">Challenge mode</label><select id="pkMode"><option value="1v1">1v1</option><option value="team">Team vs Team</option></select>
+      <label for="pkDuration">Round duration</label><select id="pkDuration"><option value="60">1 minute</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+      <button type="button" class="primary-button" id="pkInviteButton">Prepare Challenge Invite</button>
+      <div id="pkInviteStatus" class="room-social-result">No challenge prepared.</div>
+      <div class="room-pk-teams"><div><b>Our points</b><span id="pkOurScore">0</span><button type="button" data-pk-score="ours">＋ Point</button></div><div><b>Opponent points</b><span id="pkTheirScore">0</span><button type="button" data-pk-score="theirs">＋ Point</button></div></div>
+      <button type="button" class="primary-button" id="pkStart">Start Friendly PK Timer</button><div id="pkTimer" class="room-social-result">Not started</div><div id="pkHistory" class="room-social-history">No PK rounds in this session.</div>
+    </section>
+    <section id="roomEffectSection" class="room-social-section hidden">
+      <p class="room-social-note">✨ Cosmetic effects preview on this device.</p>
+      <div class="room-effect-grid">
+        <button type="button" data-room-effect="golden">🌟 Golden</button><button type="button" data-room-effect="heart">💗 Heart</button><button type="button" data-room-effect="star">⭐ Star</button><button type="button" data-room-effect="butterfly">🦋 Butterfly</button><button type="button" data-room-effect="firework">🎆 Firework</button><button type="button" data-room-effect="snow">❄️ Snow</button>
+      </div>
+      <label for="roomEntryEffect">Entry effect</label><select id="roomEntryEffect"><option value="none">Off</option><option value="golden">Golden</option><option value="heart">Heart</option><option value="star">Star</option><option value="butterfly">Butterfly</option></select>
+      <label for="roomGiftEffect">Gift effect</label><select id="roomGiftEffect"><option value="none">Off</option><option value="golden">Golden</option><option value="heart">Heart</option><option value="star">Star</option><option value="firework">Firework</option></select>
+      <button type="button" class="secondary-button" id="roomEffectOff">Turn Preview Off</button>
+      <div id="roomEffectStatus" class="room-social-result">Choose an effect to preview.</div>
+    </section>
+  </div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="/socket.io/socket.io.js"></script>
