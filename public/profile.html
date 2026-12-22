@@ -6979,6 +6979,8 @@ async function openDress() {
 
 function switchDressView(view) {
     currentDressView = view;
+    currentDressCategory = "all";
+    document.querySelectorAll("#dressModal .bag-category").forEach((item,index)=>item.classList.toggle("active",index===0));
 
     $("dressStoreTab").className =
         view === "store" ? "primary" : "secondary";
