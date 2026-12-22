@@ -865,7 +865,7 @@ async function handleSeatClick(index) {
 function showHukaOwnerEntry(member){
  const reward=member?.equippedOwnerEntry;
  const url=String(reward?.assetUrl||"");
- if(!url.startsWith("https://"))return;
+ if(!(/^https:\/\//i.test(url)||url.startsWith("/")))return;
  const overlay=document.createElement("div");
  overlay.style.cssText="position:fixed;inset:0;z-index:99980;display:grid;place-items:center;background:radial-gradient(ellipse at center,#160d28bb,transparent 75%);pointer-events:none;animation:hukaOwnerEntryFade 3.2s ease forwards";
  const styleId="huka-owner-entry-style";
@@ -892,7 +892,7 @@ function showHukaOwnerEntry(member){
      parser.load(url,videoItem=>{player.setVideoItem(videoItem);player.startAnimation();},()=>{media.textContent="SVGA preview could not be loaded.";});
    }).catch(()=>{media.textContent="SVGA player could not be loaded.";});
  }else{
-   if(/\\.(mp4|webm|mov)(\\?|$)/i.test(url)){media=document.createElement("video");media.src=url;media.autoplay=true;media.muted=true;media.playsInline=true;media.loop=false;}
+   if(/\.(mp4|webm|mov)(\?|$)/i.test(url)){media=document.createElement("video");media.src=url;media.autoplay=true;media.muted=true;media.playsInline=true;media.loop=false;}
    else{media=document.createElement("img");media.src=url;media.alt=String(reward.name||"Entry Effect");}
    media.style.cssText="display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:14px";
    card.append(title,media);overlay.appendChild(card);document.body.appendChild(overlay);
@@ -944,7 +944,36 @@ function renderMembers() {
     avatarFrame.style.background =
       frameData.gradient ||
       "linear-gradient(135deg,#9333ea,#ec4899)";
-    if(frameData.imageUrl){const customFrame=document.createElement("img");customFrame.src=frameData.imageUrl;customFrame.alt=frameData.name||"Owner Frame";customFrame.style.cssText="position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);object-fit:contain;pointer-events:none;z-index:4";customFrame.onerror=()=>customFrame.remove();avatarFrame.style.position="relative";avatarFrame.appendChild(customFrame);}
+    if(frameData.imageUrl){
+      avatarFrame.style.position="relative";
+      const format=String(frameData.assetFormat||"").toLowerCase();
+      if(format==="svga"){
+        const stage=document.createElement("div");
+        stage.style.cssText="position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);pointer-events:none;z-index:4;overflow:hidden";
+        avatarFrame.appendChild(stage);
+        const loadPlayer=()=>new Promise((resolve,reject)=>{
+          if(window.SVGA)return resolve();
+          const script=document.createElement("script");
+          script.src="https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js";
+          script.onload=()=>window.SVGA?resolve():reject(new Error("SVGA unavailable"));
+          script.onerror=()=>reject(new Error("SVGA load failed"));
+          document.head.appendChild(script);
+        });
+        loadPlayer().then(()=>{
+          if(!stage.isConnected)return;
+          const player=new window.SVGA.Player(stage);
+          const parser=new window.SVGA.Parser(stage);
+          parser.load(frameData.imageUrl,item=>{player.setVideoItem(item);player.startAnimation();},()=>stage.remove());
+        }).catch(()=>stage.remove());
+      }else{
+        const customFrame=document.createElement("img");
+        customFrame.src=frameData.imageUrl;
+        customFrame.alt=frameData.name||"Owner Frame";
+        customFrame.style.cssText="position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);object-fit:contain;pointer-events:none;z-index:4";
+        customFrame.onerror=()=>customFrame.remove();
+        avatarFrame.appendChild(customFrame);
+      }
+    }
     const memberLevelForFrame = Math.max(1, Math.min(100, Number(member.level) || 1));
     if (memberLevelForFrame >= 100) {
       avatarFrame.style.background="linear-gradient(135deg,#fff0a6,#d49a24,#fff7c9,#7b4ac1)";
