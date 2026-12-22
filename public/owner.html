@@ -130,8 +130,10 @@
  <select id="ownerRewardSelect" class="input" style="margin:0" required><option value="">Select saved reward</option></select>
  <input id="ownerRewardDays" class="input" style="margin:0" type="number" min="0" max="3650" value="0" placeholder="Days (0 = permanent)">
  <input id="ownerRewardReason" class="input" style="margin:0" maxlength="200" value="Owner reward grant" placeholder="Reason">
- <button class="btn" type="submit">Give Reward</button>
+ <button class="btn" type="submit">Give to One User</button>
 </form><div id="ownerRewardGrantMessage" class="error"></div>
+<button id="ownerRewardGrantAll" class="btn secondary" type="button" style="margin-top:8px">🎁 Give Selected Reward to All Users</button>
+<div class="muted">All Users option excludes the Owner account. A confirmation will appear before granting.</div>
 <h3 style="margin-top:16px">Saved Frame & Entry Catalog</h3><div id="ownerRewardCatalog" style="display:grid;gap:8px"><p class="muted">Login to load rewards.</p></div>
 </section>
 <section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
@@ -507,6 +509,14 @@ document.getElementById("ownerRewardGrantForm").addEventListener("submit",async 
  if(!confirm("Give selected reward to Huka ID "+payload.profileId+"?"))return;
  msg.textContent="Saving grant…";
  try{const r=await fetch("/api/owner/rewards/grant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not grant reward");msg.textContent=d.message;}catch(err){msg.textContent=err.message;}
+});
+document.getElementById("ownerRewardGrantAll").addEventListener("click",async()=>{
+ const msg=document.getElementById("ownerRewardGrantMessage");
+ const payload={rewardId:document.getElementById("ownerRewardSelect").value,days:Number(document.getElementById("ownerRewardDays").value),reason:document.getElementById("ownerRewardReason").value.trim()};
+ if(!payload.rewardId){msg.textContent="Select a saved Frame or Entry first.";return;}
+ if(!confirm("Give this reward to ALL registered users (excluding the Owner)? This action will grant it to every current user."))return;
+ msg.textContent="Granting to all users…";
+ try{const r=await fetch("/api/owner/rewards/grant-all",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not grant reward to all users");msg.textContent=d.message;}catch(err){msg.textContent=err.message;}
 });
 document.getElementById("ownerRewardCatalog").addEventListener("click",async e=>{
  const b=e.target.closest("[data-remove-owner-reward]");if(!b)return;const id=b.dataset.removeOwnerReward;if(!confirm("Remove this reward from the catalog? Existing user grants will remain."))return;
