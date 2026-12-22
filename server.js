@@ -6829,6 +6829,8 @@ socket.on("buy-bag-item", (data, callback) => {
     profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
     if(profile.ownerGrantedRewards.some(x=>x.rewardId===itemId&&(!Number(x.expiresAt)||Number(x.expiresAt)>Date.now())))return reply(callback,{ok:false,message:"Item already owned."});
     if(price<1||!Number.isSafeInteger(price))return reply(callback,{ok:false,message:"Store item price is invalid."});
+    const requiredLevel=Math.max(1,Number(custom.levelRequired)||1);
+    if((Number(profile.level)||1)<requiredLevel)return reply(callback,{ok:false,message:"You need Level "+requiredLevel+" to buy this item."});
     if((Number(profile.coins)||0)<price)return reply(callback,{ok:false,message:"Not enough Coins."});
     profile.coins-=price;
     profile.ownerGrantedRewards.push({rewardId:itemId,name:custom.name,type:custom.type,assetUrl:custom.assetUrl,assetFormat:custom.assetFormat||"",levelRequired:custom.levelRequired,grantedAt:Date.now(),expiresAt:0,grantedBy:"store",reason:"Paid Store purchase"});
