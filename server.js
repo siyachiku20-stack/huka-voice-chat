@@ -3878,7 +3878,7 @@ const VEHICLE_LIST = [
   ["Royal Carriage", "🐴"],
   ["Magic Carpet", "🪄"],
   ["Dragon Ride", "🐉"],
-  ["Phoenix Ride", "🔥"],
+  ["Golden Phoenix 🔥", "🔥"],
   ["Galaxy Vehicle", "🌌"],
   ["Diamond Vehicle", "💎"],
   ["Huka Royal Vehicle", "👑"],
@@ -3996,7 +3996,7 @@ VEHICLE_LIST.forEach((vehicle, index) => {
     name: vehicle[0],
     category: "vehicle",
     icon: vehicle[1],
-    assetUrl: vehicle[0] === "Royal Wolf 🐺" ? "/assets/TA-2026-12-22-14-19-28-__Name___R.mp4" : "",
+    assetUrl: vehicle[0] === "Royal Wolf 🐺" ? "/assets/TA-2026-12-22-14-19-28-__Name___R.mp4" : vehicle[0] === "Golden Phoenix 🔥" ? "/assets/TA-2026-12-22-14-49-08-Createastu.mp4" : "",
     price: vehicle[0] === "Royal Wolf 🐺" ? 170000 : (index + 1) * 1000,
     free: false
   });
