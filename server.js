@@ -4075,6 +4075,18 @@ for (const frame of FRAMES) {
   });
 }
 
+// Purple Royal Crown Frame — regular Dress & Bag Store listing.
+BAG_ITEMS.push({
+  id: "frame_purple_royal_crown",
+  name: "Purple Royal Crown Frame",
+  category: "frame",
+  icon: "👑",
+  assetUrl: "/assets/purple-royal-crown-frame.webp",
+  assetFormat: "webp",
+  price: 100999,
+  free: false
+});
+
 // Generate exactly 50 vehicles.
 VEHICLE_LIST.forEach((vehicle, index) => {
   BAG_ITEMS.push({
