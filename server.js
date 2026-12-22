@@ -5535,6 +5535,11 @@ function getMembers(room) {
       equippedLevelEntrance: Number(profile.equippedLevelEntrance) || 0,
       equippedLevelChatBubble: Number(profile.equippedLevelChatBubble) || 0,
       equippedLevelNameplate: Number(profile.equippedLevelNameplate) || 0,
+      equippedVehicle: (() => {
+        const vehicleId = String(profile.equippedCosmetics?.vehicle || "");
+        const vehicle = BAG_ITEMS.find(item => item.id === vehicleId && item.category === "vehicle");
+        return vehicle ? { id: vehicle.id, name: vehicle.name, icon: vehicle.icon } : null;
+      })(),
       level100Legend: Number(profile.level) >= 100,
       name: user.name,
       avatar: profile.avatar || user.avatar || "",
