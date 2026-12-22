@@ -3971,7 +3971,8 @@ const VEHICLE_LIST = [
   ["Imperial Golden Elephant 🐘👑", "🐘"],
   ["The Golden Emperor Lion 🦁👑", "🦁"],
   ["Golden Royal Tiger 🐅👑", "🐅"],
-  ["Diamond Ice Panther 🐆💎❄️", "🐆"]
+  ["Diamond Ice Panther 🐆💎❄️", "🐆"],
+  ["Royal Thunder Griffin 🦅⚡👑", "🦅"]
 ];
 
 const BAG_DESIGNS = {
@@ -4097,8 +4098,8 @@ VEHICLE_LIST.forEach((vehicle, index) => {
     name: vehicle[0],
     category: "vehicle",
     icon: vehicle[1],
-    assetUrl: vehicle[0] === "Royal Wolf 🐺" ? "/assets/TA-2026-12-22-14-19-28-__Name___R.mp4" : vehicle[0] === "Golden Phoenix 🔥" ? "/assets/TA-2026-12-22-14-49-08-Createastu.mp4" : vehicle[0] === "Thunder Dragon 🐉⚡" ? "/assets/TA-2026-12-22-15-08-09-Createa10-.mp4" : vehicle[0] === "Celestial Pegasus 🪽🐎" ? "/assets/taaft-video-c6516a16-f5d7-47cf-8653-f53b19e91a9c.mp4" : vehicle[0] === "Imperial Golden Elephant 🐘👑" ? "/assets/taaft-video-154208a1-2a3c-4471-93a2-c2de73d01289.mp4" : vehicle[0] === "The Golden Emperor Lion 🦁👑" ? "/assets/taaft-video-edb9b59c-97ca-41d4-a280-31b5ce404fc2.mp4" : vehicle[0] === "Golden Royal Tiger 🐅👑" ? "/assets/taaft-video-64740a2c-f2b0-4e13-93f7-d502c6dc7fde.mp4" : vehicle[0] === "Diamond Ice Panther 🐆💎❄️" ? "/assets/taaft-video-b93b189a-f36f-4e16-b94a-63db7fbdd027.mp4" : "",
-    price: vehicle[0] === "Royal Wolf 🐺" ? 170000 : vehicle[0] === "Golden Phoenix 🔥" ? 1500000 : vehicle[0] === "Thunder Dragon 🐉⚡" ? 2000000 : vehicle[0] === "Celestial Pegasus 🪽🐎" ? 2200000 : vehicle[0] === "Imperial Golden Elephant 🐘👑" ? 2800000 : vehicle[0] === "The Golden Emperor Lion 🦁👑" ? 3500000 : vehicle[0] === "Golden Royal Tiger 🐅👑" ? 3500000 : vehicle[0] === "Diamond Ice Panther 🐆💎❄️" ? 3800000 : (index + 1) * 1000,
+    assetUrl: vehicle[0] === "Royal Wolf 🐺" ? "/assets/TA-2026-12-22-14-19-28-__Name___R.mp4" : vehicle[0] === "Golden Phoenix 🔥" ? "/assets/TA-2026-12-22-14-49-08-Createastu.mp4" : vehicle[0] === "Thunder Dragon 🐉⚡" ? "/assets/TA-2026-12-22-15-08-09-Createa10-.mp4" : vehicle[0] === "Celestial Pegasus 🪽🐎" ? "/assets/taaft-video-c6516a16-f5d7-47cf-8653-f53b19e91a9c.mp4" : vehicle[0] === "Imperial Golden Elephant 🐘👑" ? "/assets/taaft-video-154208a1-2a3c-4471-93a2-c2de73d01289.mp4" : vehicle[0] === "The Golden Emperor Lion 🦁👑" ? "/assets/taaft-video-edb9b59c-97ca-41d4-a280-31b5ce404fc2.mp4" : vehicle[0] === "Golden Royal Tiger 🐅👑" ? "/assets/taaft-video-64740a2c-f2b0-4e13-93f7-d502c6dc7fde.mp4" : vehicle[0] === "Diamond Ice Panther 🐆💎❄️" ? "/assets/taaft-video-b93b189a-f36f-4e16-b94a-63db7fbdd027.mp4" : vehicle[0] === "Royal Thunder Griffin 🦅⚡👑" ? "/assets/taaft-video-ffe50e40-ff6f-421f-b41e-069aa2e2121a.mp4" : "",
+    price: vehicle[0] === "Royal Wolf 🐺" ? 170000 : vehicle[0] === "Golden Phoenix 🔥" ? 1500000 : vehicle[0] === "Thunder Dragon 🐉⚡" ? 2000000 : vehicle[0] === "Celestial Pegasus 🪽🐎" ? 2200000 : vehicle[0] === "Imperial Golden Elephant 🐘👑" ? 2800000 : vehicle[0] === "The Golden Emperor Lion 🦁👑" ? 3500000 : vehicle[0] === "Golden Royal Tiger 🐅👑" ? 3500000 : vehicle[0] === "Diamond Ice Panther 🐆💎❄️" ? 3800000 : vehicle[0] === "Royal Thunder Griffin 🦅⚡👑" ? 4500000 : (index + 1) * 1000,
     free: false
   });
 });
