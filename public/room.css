@@ -5048,3 +5048,25 @@ img.greedy-game-icon-floating {
   88% { opacity:1; }
   100% { opacity:0; }
 }
+
+/* HUKA ROOM SOCIAL FEATURES */
+.room-social-box{max-height:min(86vh,760px);overflow:auto}
+.room-social-section{display:flex;flex-direction:column;gap:10px}
+.room-social-section.hidden{display:none}
+.room-social-note{margin:0;padding:10px;border-radius:10px;background:#35204f;color:#f4eaff;font-size:13px;line-height:1.45}
+.room-social-section label{font-size:12px;font-weight:800;color:#d9c8ef;margin-top:4px}
+.room-social-section input,.room-social-section select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #76549a;border-radius:9px;background:#160d27;color:#fff}
+.room-social-result,.room-social-history{padding:11px;border-radius:10px;background:#211333;color:#f7edff;font-size:13px;line-height:1.5}
+.room-social-history{color:#cdb9e4}
+.room-pk-teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.room-pk-teams>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border:1px solid #7954a0;border-radius:12px;background:#2b1742;color:#fff}
+.room-pk-teams span{font-size:28px;font-weight:900;color:#ffd76a}
+.room-pk-teams button,.room-effect-grid button{border:0;border-radius:8px;padding:8px;background:#7040a0;color:#fff;font-weight:800}
+.room-effect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.room-effect-grid button{padding:12px}
+.room-app.huka-effect-golden{box-shadow:inset 0 0 0 5px #facc15,inset 0 0 40px #f59e0b88}
+.room-app.huka-effect-heart{box-shadow:inset 0 0 0 5px #fb7185,inset 0 0 40px #ec489988}
+.room-app.huka-effect-star{box-shadow:inset 0 0 0 5px #fde68a,inset 0 0 40px #fef08a88}
+.room-app.huka-effect-butterfly{box-shadow:inset 0 0 0 5px #c084fc,inset 0 0 40px #a855f788}
+.room-app.huka-effect-firework{box-shadow:inset 0 0 0 5px #fb923c,inset 0 0 40px #f9731688}
+.room-app.huka-effect-snow{box-shadow:inset 0 0 0 5px #bae6fd,inset 0 0 40px #7dd3fc88}
