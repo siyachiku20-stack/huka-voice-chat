@@ -6949,6 +6949,33 @@ socket.on("buy-bag-item", (data, callback) => {
 
 
 
+// SEND FRAME TO ANOTHER HUKA USER (permanent ownership)
+socket.on("send-frame", (data, callback) => {
+  const sender = getUser(socket);
+  const senderProfile = getProfile(socket);
+  if (!sender || !senderProfile) return reply(callback, {ok:false,message:"Register first."});
+  const itemId = clean(data?.itemId, 80);
+  const targetId = clean(data?.targetId, 40);
+  const item = BAG_ITEMS.find(x => x.id === itemId && x.category === "frame");
+  if (!item || !/^\\d{1,12}$/.test(targetId)) return reply(callback,{ok:false,message:"Frame or Huka ID is invalid."});
+  if (String(sender.id) === targetId) return reply(callback,{ok:false,message:"Apne aap ko Frame send nahi kar sakte."});
+  const recipientProfile = db.profiles?.[targetId];
+  if (!recipientProfile) return reply(callback,{ok:false,message:"Huka ID nahi mila."});
+  recipientProfile.ownedFrames ||= ["frame_free"];
+  if (recipientProfile.ownedFrames.includes(itemId)) return reply(callback,{ok:false,message:"Receiver ke paas ye Frame pehle se hai."});
+  const price = Math.max(0, Number(item.price) || 0);
+  if ((Number(senderProfile.coins) || 0) < price) return reply(callback,{ok:false,message:"Not enough Coins."});
+  senderProfile.coins = (Number(senderProfile.coins) || 0) - price;
+  sender.coins = senderProfile.coins;
+  recipientProfile.ownedFrames.push(itemId);
+  addWalletHistory(senderProfile,"frame-send",-price,"Sent " + item.name + " to Huka ID " + targetId);
+  addWalletHistory(recipientProfile,"frame-received",0,"Received " + item.name + " from Huka ID " + sender.id);
+  saveDB();
+  socket.emit("profile-update",{id:sender.id,coins:senderProfile.coins});
+  const recipientSocket = [...online.entries()].find(([,onlineUser]) => String(onlineUser.id) === targetId)?.[0];
+  if (recipientSocket) io.to(recipientSocket).emit("profile-update",{id:targetId,coins:recipientProfile.coins});
+  reply(callback,{ok:true,message:item.name + " sent to Huka ID " + targetId + ". Frame ownership is permanent.",coins:senderProfile.coins});
+});
 // SEND VEHICLE TO ANOTHER HUKA USER (72-hour access)
 socket.on("send-vehicle", (data, callback) => {
   const sender = getUser(socket);
