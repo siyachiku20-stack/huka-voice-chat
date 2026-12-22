@@ -5537,6 +5537,7 @@ function getMembers(room) {
 
     const profile = db.profiles[user.id] || {};
     cleanExpiredRocketRewards(profile);
+    cleanExpiredVehicleItems(profile);
     if (user.frame !== (profile.frame || "frame_free")) {
       user.frame = profile.frame || "frame_free";
     }
@@ -6716,6 +6717,7 @@ socket.on("get-bag", (data, callback) => {
   profile.equippedCosmetics ||= {};
   cleanExpiredRocketRewards(profile);
   cleanExpiredVehicleItems(profile);
+  saveDB();
 
   const now=Date.now();
   const granted=(profile.ownerGrantedRewards||[]).filter(x=>!Number(x.expiresAt)||Number(x.expiresAt)>now);
