@@ -1,0 +1,51 @@
+name: Huka Android Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check Huka PWA files
+        run: |
+          test -f public/manifest.webmanifest
+          test -f public/sw.js
+          test -f public/assets/launchericon-192x192.png
+          test -f public/assets/launchericon-512x512.png
+          echo "PWA manifest, service worker, and launcher icons are present."
+
+      - name: Check generated Bubblewrap project
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f android/twa-manifest.json ]; then
+            echo "::error::The interactive Bubblewrap init step has not generated the Android project yet. Do not create or upload a signing key in GitHub. Generate the project with Bubblewrap first, then rerun this workflow."
+            exit 1
+          fi
+
+      - name: Install Bubblewrap CLI
+        run: npm install --global @bubblewrap/cli
+
+      - name: Build unsigned Android App Bundle
+        working-directory: android
+        run: bubblewrap build --skipSigning --manifest=.
+
+      - name: Upload unsigned build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: huka-android-unsigned-build
+          path: |
+            android/app-release-bundle.aab
+            android/app-release-signed.apk
+          if-no-files-found: warn
+          retention-days: 7
