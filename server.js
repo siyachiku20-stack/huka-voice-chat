@@ -5683,7 +5683,7 @@ function getMembers(room) {
       equippedVehicle: (() => {
         const vehicleId = String(profile.equippedCosmetics?.vehicle || "");
         const vehicle = BAG_ITEMS.find(item => item.id === vehicleId && item.category === "vehicle");
-        return vehicle ? { id: vehicle.id, name: vehicle.name, icon: vehicle.icon } : null;
+        return vehicle ? { id: vehicle.id, name: vehicle.name, icon: vehicle.icon, assetUrl: vehicle.assetUrl || "" } : null;
       })(),
       level100Legend: Number(profile.level) >= 100,
       name: user.name,
