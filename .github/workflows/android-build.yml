@@ -2,6 +2,13 @@ name: Huka Android Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-build.yml'
+      - 'public/assets/launchericon-192x192.png'
 
 permissions:
   contents: read
