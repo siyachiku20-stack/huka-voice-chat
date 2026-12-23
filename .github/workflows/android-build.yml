@@ -13,11 +13,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -27,32 +22,40 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Check Huka PWA files
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Check Huka PWA and Android project files
         run: |
           test -f public/manifest.webmanifest
           test -f public/sw.js
           test -f public/assets/launchericon-192x192.png
           test -f public/assets/launchericon-512x512.png
-          echo "PWA manifest, service worker, and launcher icons are present."
+          test -f android/settings.gradle
+          test -f android/app/build.gradle
+          test -f android/app/src/main/AndroidManifest.xml
+          echo "Huka PWA and native Android project files are present."
 
-      - name: Check generated Bubblewrap project
+      - name: Prepare launcher icon
         run: |
-          if [ ! -f android/gradlew ] || [ ! -f android/twa-manifest.json ]; then
-            echo "::error::One-time interactive Bubblewrap initialization is still required. Generate the Android project in the android/ folder, commit the generated project files (never commit a keystore), then rerun this workflow."
-            exit 1
-          fi
-
-      - name: Install Bubblewrap CLI
-        run: npm install --global @bubblewrap/cli
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          cp public/assets/launchericon-192x192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
       - name: Build unsigned Android App Bundle
         working-directory: android
-        run: bubblewrap build --skipSigning --manifest=.
+        run: gradle --no-daemon :app:bundleRelease
 
-      - name: Upload unsigned build artifacts
+      - name: Upload unsigned Android App Bundle
         uses: actions/upload-artifact@v4
         with:
-          name: huka-android-unsigned-build
-          path: android/app-release-bundle.aab
+          name: huka-android-unsigned-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
