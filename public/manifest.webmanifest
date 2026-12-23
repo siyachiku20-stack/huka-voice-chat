@@ -1,0 +1,31 @@
+{
+  "name": "Huka Voice Chat",
+  "short_name": "Huka Voice Chat",
+  "id": "/",
+  "description": "Huka Voice Chat – Connect, Talk & Enjoy",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "ltr",
+  "lang": "en",
+  "background_color": "#071b48",
+  "theme_color": "#071b48",
+  "categories": [
+    "social"
+  ],
+  "icons": [
+    {
+      "src": "/assets/launchericon-192x192(1).webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/launchericon-512x512(1).webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}
