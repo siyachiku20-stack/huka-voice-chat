@@ -542,20 +542,37 @@ function showHukaVehicleEntry(member) {
   const vehicle = member?.equippedVehicle;
   if (!vehicle?.id) return;
   const root = document.querySelector(".room-app") || document.body;
+  document.querySelector(".huka-vehicle-entry-overlay")?.remove();
   const overlay = document.createElement("div");
   overlay.className = "huka-vehicle-entry-overlay";
-  overlay.style.cssText = "position:fixed;inset:0;z-index:99985;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#10244dcc,transparent 72%);animation:hukaVehicleEntryFade 3.2s ease forwards";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:99985;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#28105ddd,#080315cc 72%,transparent);animation:hukaVehicleEntryFade 8s ease forwards";
   if (!document.getElementById("huka-vehicle-entry-style")) {
     const style = document.createElement("style");
     style.id = "huka-vehicle-entry-style";
-    style.textContent = "@keyframes hukaVehicleEntryFade{0%{opacity:0}12%,78%{opacity:1}100%{opacity:0}}@keyframes hukaVehicleDrive{0%{transform:translateX(-115vw) scale(.82)}72%{transform:translateX(0) scale(1)}100%{transform:translateX(115vw) scale(1.02)}}.huka-vehicle-entry-card{display:flex;align-items:center;gap:14px;padding:16px 24px;border:1px solid #f7d778;border-radius:20px;background:linear-gradient(135deg,#071b48ee,#56327bee);color:#fff;box-shadow:0 0 28px #e9b94988;animation:hukaVehicleDrive 3s ease-in-out forwards}.huka-vehicle-entry-icon{font-size:48px}.huka-vehicle-entry-name{font-size:17px;font-weight:900}.huka-vehicle-entry-user{font-size:12px;opacity:.85;margin-top:4px}";
+    style.textContent = "@keyframes hukaVehicleEntryFade{0%{opacity:0}8%,88%{opacity:1}100%{opacity:0}}@keyframes hukaVehicleDrive{0%{transform:translateX(-115vw) scale(.78)}65%{transform:translateX(0) scale(1)}100%{transform:translateX(115vw) scale(1.02)}}.huka-vehicle-entry-card{width:min(92vw,620px);display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;border:1px solid #c49aff;border-radius:22px;background:linear-gradient(135deg,#090313ee,#35105eee);color:#fff;box-shadow:0 0 34px #9b4dff99;animation:hukaVehicleDrive 7.5s ease-in-out forwards;overflow:hidden}.huka-vehicle-entry-media{width:100%;max-height:48vh;object-fit:contain;border-radius:15px;background:#05020b}.huka-vehicle-entry-icon{font-size:40px}.huka-vehicle-entry-name{font-size:18px;font-weight:900;text-align:center}.huka-vehicle-entry-user{font-size:12px;opacity:.85;text-align:center}";
     document.head.appendChild(style);
   }
   const card = document.createElement("div");
   card.className = "huka-vehicle-entry-card";
-  const icon = document.createElement("div");
-  icon.className = "huka-vehicle-entry-icon";
-  icon.textContent = String(vehicle.icon || "🚗");
+  if (vehicle.assetUrl) {
+    const video = document.createElement("video");
+    video.className = "huka-vehicle-entry-media";
+    video.src = vehicle.assetUrl;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.controls = false;
+    video.preload = "auto";
+    video.muted = false;
+    video.addEventListener("error", () => { video.remove(); });
+    card.appendChild(video);
+    const playPromise = video.play();
+    if (playPromise?.catch) playPromise.catch(() => { video.muted = true; video.play().catch(() => {}); });
+  } else {
+    const icon = document.createElement("div");
+    icon.className = "huka-vehicle-entry-icon";
+    icon.textContent = String(vehicle.icon || "🚗");
+    card.appendChild(icon);
+  }
   const details = document.createElement("div");
   const title = document.createElement("div");
   title.className = "huka-vehicle-entry-name";
@@ -564,12 +581,11 @@ function showHukaVehicleEntry(member) {
   user.className = "huka-vehicle-entry-user";
   user.textContent = String(member.name || "Huka User") + " entered";
   details.append(title, user);
-  card.append(icon, details);
+  card.appendChild(details);
   overlay.appendChild(card);
   root.appendChild(overlay);
-  window.setTimeout(() => overlay.remove(), 3300);
+  window.setTimeout(() => overlay.remove(), 8100);
 }
-
 function getHukaLevelStyle(level,kind){
   const bubbles={5:["#24516c","#17304d"],15:["#087f91","#174c7b"],25:["#7848a7","#302052"],35:["#a94376","#4c285e"],50:["#a76c19","#49301b"],65:["#16845c","#153c36"],80:["#3588b4","#173b61"],100:["#d2a33c","#593b91"]};
   const plates={10:["#397c91","#18364b"],20:["#237ca0","#142d56"],30:["#8d5cc1","#35204e"],40:["#b75c7b","#55253c"],50:["#c58b2d","#54320c"],60:["#248a62","#17412e"],70:["#397ec6","#1b315e"],80:["#bd6336","#54263b"],90:["#62b6d1","#253d79"],100:["#f1d16b","#6a3aa0"]};
