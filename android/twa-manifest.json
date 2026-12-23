@@ -6,6 +6,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "themeColor": "#071b48",
+  "themeColorDark": "#071b48",
   "navigationColor": "#071b48",
   "navigationColorDark": "#071b48",
   "navigationDividerColor": "#071b48",
@@ -14,8 +15,13 @@
   "startUrl": "/",
   "iconUrl": "https://huka-voice-chat.onrender.com/assets/launchericon-512x512.png",
   "splashScreenFadeOutDuration": 300,
-  "appVersionName": "1.0.0",
+  "appVersion": "1.0.0",
   "appVersionCode": 1,
+  "minSdkVersion": 26,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://huka-voice-chat.onrender.com/manifest.webmanifest",
