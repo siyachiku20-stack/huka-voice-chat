@@ -23,11 +23,14 @@
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
                 android:value="https://huka-voice-chat.onrender.com/" />
             <meta-data
-                android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR"
-                android:value="#071b48" />
+                android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
+                android:resource="@color/huka_navy" />
             <meta-data
-                android:name="android.support.customtabs.trusted.TOOLBAR_COLOR"
-                android:value="#071b48" />
+                android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR"
+                android:resource="@color/huka_navy" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION"
+                android:value="300" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
