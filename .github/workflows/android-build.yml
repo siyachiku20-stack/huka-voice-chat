@@ -18,6 +18,15 @@ jobs:
         with:
           node-version: 20
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Check Huka PWA files
         run: |
           test -f public/manifest.webmanifest
@@ -29,7 +38,7 @@ jobs:
       - name: Check generated Bubblewrap project
         run: |
           if [ ! -f android/gradlew ] || [ ! -f android/twa-manifest.json ]; then
-            echo "::error::The interactive Bubblewrap init step has not generated the Android project yet. Do not create or upload a signing key in GitHub. Generate the project with Bubblewrap first, then rerun this workflow."
+            echo "::error::One-time interactive Bubblewrap initialization is still required. Generate the Android project in the android/ folder, commit the generated project files (never commit a keystore), then rerun this workflow."
             exit 1
           fi
 
@@ -44,8 +53,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: huka-android-unsigned-build
-          path: |
-            android/app-release-bundle.aab
-            android/app-release-signed.apk
-          if-no-files-found: warn
+          path: android/app-release-bundle.aab
+          if-no-files-found: error
           retention-days: 7
