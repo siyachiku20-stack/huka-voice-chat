@@ -16,15 +16,15 @@
   ],
   "icons": [
     {
-      "src": "/assets/launchericon-192x192(1).webp",
+      "src": "/assets/launchericon-192x192.png",
       "sizes": "192x192",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/launchericon-512x512(1).webp",
+      "src": "/assets/launchericon-512x512.png",
       "sizes": "512x512",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
