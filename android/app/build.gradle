@@ -14,9 +14,29 @@ android {
         versionName '1.0.0'
     }
 
+    // Release signing is enabled only when the guardian-managed CI secrets exist.
+    def releaseStoreFile = System.getenv('HUKA_RELEASE_STORE_FILE')
+    def releaseStorePassword = System.getenv('HUKA_RELEASE_STORE_PASSWORD')
+    def releaseKeyAlias = System.getenv('HUKA_RELEASE_KEY_ALIAS')
+    def releaseKeyPassword = System.getenv('HUKA_RELEASE_KEY_PASSWORD')
+
+    signingConfigs {
+        if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
