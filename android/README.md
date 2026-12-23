@@ -1,6 +1,6 @@
 # Huka Voice Chat — Android app project
 
-This folder now contains a native Android launcher project for the Huka Voice Chat website, using Google's Android Browser Helper to open the site as a Trusted Web Activity (TWA).
+This folder contains the Android launcher project for Huka Voice Chat, using Google's Android Browser Helper to open the website as a Trusted Web Activity (TWA).
 
 ## App settings
 
@@ -13,33 +13,66 @@ This folder now contains a native Android launcher project for the Huka Voice Ch
 - Theme and splash background: `#071b48`
 - Website: `https://huka-voice-chat.onrender.com/`
 
-## Cloud build
-
-The GitHub Actions workflow builds an **unsigned** Android App Bundle (AAB):
+## GitHub Actions build
 
 1. Open the repository's **Actions** tab.
-2. Select **Huka Android Build**.
-3. Choose **Run workflow** (or wait for an Android-project change to trigger the build).
-4. When the run succeeds, open that run's **Artifacts** section and download `huka-android-unsigned-aab`.
+2. Select **Huka Android Build** and choose **Run workflow** (or let an Android-project change trigger it).
+3. Open the completed run and download the AAB from **Artifacts**.
 
-The unsigned AAB is for build testing only. It is not ready to publish or install as a release. A release must be signed locally with a private release key. Keep the keystore and passwords private and outside GitHub; never send them in chat. A parent/guardian should help with signing and any store account or publishing steps.
+The workflow can build an unsigned test AAB until release-signing secrets are configured. An unsigned AAB is **not publishable on Google Play**.
 
-## Trusted Web Activity verification
+## Release signing — adult/guardian must do this
 
-A full-screen TWA requires Digital Asset Links. The website must publish `/.well-known/assetlinks.json` containing the SHA-256 fingerprint of the exact Android release signing certificate and this package name: `com.huka.voicechat`.
+A parent or guardian should create and safeguard the app's permanent release keystore on a trusted computer. Do not create, upload, commit, or share the keystore or its passwords in chat. Keep secure offline backups: losing the release key can prevent future updates to the same Play app.
 
-Do not guess the fingerprint or publish a placeholder. Until the matching Digital Asset Links file is deployed and verified, Android Browser Helper may open the website in a browser custom-tab fallback instead of the full-screen TWA experience.
+After the adult has created the keystore, they can add these four GitHub Actions repository secrets under **Settings → Secrets and variables → Actions → New repository secret**:
+
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded keystore file contents
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password
+- `ANDROID_KEY_ALIAS`: key alias
+- `ANDROID_KEY_PASSWORD`: key password
+
+Only the adult should handle these values. Never put the raw keystore or passwords in the repository. The workflow detects the secrets and signs the release AAB when all required values are present; without them it builds an unsigned AAB. If the secrets are incomplete, do not publish the resulting file.
+
+## Digital Asset Links for full-screen TWA
+
+Full-screen Trusted Web Activity mode needs a valid Digital Asset Links file served by the website at:
+
+`https://huka-voice-chat.onrender.com/.well-known/assetlinks.json`
+
+The JSON must name package `com.huka.voicechat` and contain the SHA-256 fingerprint of the **same release certificate used to sign the Play Store AAB**. The fingerprint must be obtained from the adult-managed release keystore/certificate; never guess it, use a debug fingerprint, or publish a placeholder.
+
+Once the adult has securely generated the release certificate fingerprint, create the website file in this format (replace the example text with the real fingerprint before publishing):
+
+```json
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.huka.voicechat",
+      "sha256_cert_fingerprints": [
+        "REPLACE_WITH_REAL_RELEASE_CERTIFICATE_SHA256"
+      ]
+    }
+  }
+]
+```
+
+Do not deploy this example while the placeholder remains. The file must be publicly reachable as JSON over HTTPS with no redirect or login wall. After deployment, verify it with Google's Digital Asset Links verification tool and test the installed signed app. If Play App Signing is enabled, use the **Play App Signing app-signing certificate** fingerprint for the published app's website association, not automatically the upload-key fingerprint.
+
+Until the exact matching Digital Asset Links statement is live and verified, the app may fall back to a browser custom tab instead of full-screen TWA mode.
 
 ## Before release
 
-- Wait until the Render deployment quota resets, deploy the latest website changes, and verify the live manifest, service worker, and both launcher icon URLs.
+- Wait until the Render deployment quota resets, then deploy website changes and verify the live manifest, service worker, and launcher icon URLs.
+- Have an adult/guardian manage the release key, Play Console account, and publishing steps.
 - Test login, room navigation, microphone permissions, voice chat, and Android back navigation on a real device.
-- Verify Digital Asset Links against the final release certificate.
-- Build and test a signed release AAB with adult/guardian help.
+- Verify Digital Asset Links against the certificate used by the published app.
+- Build and test the signed release AAB.
 
 ## Limitations
 
-- The website and network are still required for live rooms and voice chat.
+- The website and network are required for live rooms and voice chat.
 - The service worker caches only the web manifest and launcher icons; it does not cache account data, rooms, or messages.
-- This project does not contain a release signing key. No private signing material belongs in this repository.
-- `twa-manifest.json` is retained as the selected app configuration reference; the Gradle project and workflow are the active build path.
+- No release signing key or certificate fingerprint is currently stored in this repository.
