@@ -9,6 +9,8 @@ on:
       - 'android/**'
       - '.github/workflows/android-build.yml'
       - 'public/assets/launchericon-192x192.png'
+      - 'public/assets/launchericon-512x512.png'
+      - 'public/manifest.webmanifest'
 
 permissions:
   contents: read
