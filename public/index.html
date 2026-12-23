@@ -1403,5 +1403,15 @@ startHukaAuthSocket(socket);
 <footer style="padding:18px 12px;text-align:center;color:#b8a8ca;font-size:12px"><a href="/privacy.html" style="color:inherit;margin:0 10px">Privacy Policy</a><a href="/terms.html" style="color:inherit;margin:0 10px">Terms of Use</a></footer>
 
 <script src="/language.js" defer></script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(error => {
+          console.warn("Huka service worker registration failed:", error);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
