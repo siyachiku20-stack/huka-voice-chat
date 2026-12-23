@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,7 +33,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-          # The legacy "tools" SDK package is no longer published.
         with:
           packages: platform-tools
 
@@ -43,6 +45,25 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Check signing configuration
+        id: signing
+        shell: bash
+        run: |
+          values=("$ANDROID_KEYSTORE_BASE64" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD")
+          configured=0
+          for value in "${values[@]}"; do
+            if [[ -n "$value" ]]; then configured=$((configured + 1)); fi
+          done
+          if [[ "$configured" -ne 0 && "$configured" -ne 4 ]]; then
+            echo "Signing secrets are incomplete. Add all four secrets or leave all four empty." >&2
+            exit 1
+          fi
+          if [[ "$configured" -eq 4 ]]; then
+            echo "release_signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_signed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check Huka PWA and Android project files
         run: |
@@ -60,11 +81,12 @@ jobs:
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           cp public/assets/launchericon-192x192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
-      - name: Prepare optional release signing key
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Prepare release signing key
+        if: ${{ steps.signing.outputs.release_signed == 'true' }}
         run: |
           mkdir -p android/signing
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/signing/huka-release.keystore
+          chmod 600 android/signing/huka-release.keystore
 
       - name: Build Android App Bundle
         working-directory: android
@@ -78,7 +100,7 @@ jobs:
       - name: Upload Android App Bundle
         uses: actions/upload-artifact@v4
         with:
-          name: huka-android-aab
+          name: ${{ steps.signing.outputs.release_signed == 'true' && 'huka-android-signed-aab' || 'huka-android-unsigned-aab' }}
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
