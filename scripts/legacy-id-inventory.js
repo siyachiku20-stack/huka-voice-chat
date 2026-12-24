@@ -116,6 +116,13 @@ function buildInventory(data) {
   return {
     readOnly: true,
     profileCount: entries.length,
+    sourceCollectionPresence: {
+      profiles: Object.prototype.hasOwnProperty.call(data, "profiles"),
+      googleAccounts: Object.prototype.hasOwnProperty.call(data, "googleAccounts"),
+      googleLoginAccounts: Object.prototype.hasOwnProperty.call(data, "googleLoginAccounts"),
+      users: Object.prototype.hasOwnProperty.call(data, "users"),
+      accounts: Object.prototype.hasOwnProperty.call(data, "accounts")
+    },
     numericProfileIdCount: profileRows.length,
     malformedProfileIdCount,
     documentKeyMismatchCount,
