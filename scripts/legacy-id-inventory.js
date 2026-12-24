@@ -14,13 +14,33 @@ function buildInventory(data) {
   const reservedFloor = 100011;
   const occupiedNewRange = numericIds.filter(id => Number(id) >= reservedFloor);
   const uidCounts = new Map();
+  const uidToIds = new Map();
+  const legacyGoogleAccounts = data.googleAccounts && typeof data.googleAccounts === "object" && !Array.isArray(data.googleAccounts) ? data.googleAccounts : {};
+  const googleLoginAccounts = data.googleLoginAccounts && typeof data.googleLoginAccounts === "object" && !Array.isArray(data.googleLoginAccounts) ? data.googleLoginAccounts : {};
+
+  const addUidMapping = (uidValue, idValue) => {
+    const uid = typeof uidValue === "string" ? uidValue.trim() : "";
+    const hukaId = String(idValue || "").trim();
+    if (!uid || !hukaId) return;
+    if (!uidToIds.has(uid)) uidToIds.set(uid, new Set());
+    uidToIds.get(uid).add(hukaId);
+  };
 
   for (const id of ids) {
     const profile = profiles[id];
     if (!profile || typeof profile !== "object" || Array.isArray(profile)) continue;
     const uid = typeof profile.googleUid === "string" ? profile.googleUid.trim() : "";
-    if (uid) uidCounts.set(uid, (uidCounts.get(uid) || 0) + 1);
+    if (uid) {
+      uidCounts.set(uid, (uidCounts.get(uid) || 0) + 1);
+      addUidMapping(uid, id);
+    }
   }
+  for (const [uid, id] of Object.entries(legacyGoogleAccounts)) addUidMapping(uid, id);
+  for (const [uid, id] of Object.entries(googleLoginAccounts)) addUidMapping(uid, id);
+
+  const conflictingGoogleUidMappingCount = [...uidToIds.values()].filter(mappedIds => mappedIds.size > 1).length;
+  const orphanedGoogleUidMappingCount = [...Object.entries(legacyGoogleAccounts), ...Object.entries(googleLoginAccounts)]
+    .filter(([uid, id]) => typeof uid !== "string" || !uid.trim() || !profiles[String(id)]).length;
 
   const duplicateGoogleUidProfileCount = [...uidCounts.values()]
     .filter(count => count > 1).reduce((sum, count) => sum + count, 0);
@@ -36,10 +56,16 @@ function buildInventory(data) {
     legacyProfilesAtOrAboveReservedFloor: occupiedNewRange.length,
     reservedFloorSlotOccupied: occupied.has(reservedFloor),
     duplicateGoogleUidProfileCount,
+    legacyGoogleAccountMappingCount: Object.keys(legacyGoogleAccounts).length,
+    googleLoginAccountMappingCount: Object.keys(googleLoginAccounts).length,
+    conflictingGoogleUidMappingCount,
+    orphanedGoogleUidMappingCount,
     nextUserIdCounter: Number.isSafeInteger(Number(data.nextUserId)) ? Number(data.nextUserId) : null,
     firstUnoccupiedSequentialId,
     migrationRequiredBeforeGoogleLoginRollout:
-      occupiedNewRange.length > 0 || malformedIdCount > 0 || duplicateGoogleUidProfileCount > 0
+      occupiedNewRange.length > 0 || malformedIdCount > 0 || duplicateGoogleUidProfileCount > 0 ||
+      conflictingGoogleUidMappingCount > 0 || orphanedGoogleUidMappingCount > 0 ||
+      Object.keys(legacyGoogleAccounts).length > 0
   };
 }
 
