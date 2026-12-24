@@ -394,7 +394,7 @@ async function runAutomaticFirestoreBackup() {
       }
     }
     // Back up the authoritative Google UID mappings and allocator metadata too.
-    const authUsersSnapshot = await firestore.collection("huka_voice_chat_auth").collection("google_users").get();
+    const authUsersSnapshot = await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get();
     const authRecords = backupRef.collection("auth").doc("google_users").collection("records");
     for (let offset = 0; offset < authUsersSnapshot.docs.length; offset += 350) {
       const batch = firestore.batch();
@@ -2493,7 +2493,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     if (!backupSnapshot.exists || backupSnapshot.data()?.status !== "completed") return res.status(404).json({ ok:false, message:"A completed automatic backup with that ID was not found." });
     const backupData = backupSnapshot.data() || {};
     const recordsRef = backupRef.collection("auth").doc("google_users").collection("records");
-    const [recordsSnapshot, backupMetaSnapshot, liveSnapshot, liveMetaSnapshot] = await Promise.all([recordsRef.get(), backupRef.collection("auth").doc("meta").get(), firestore.collection("huka_voice_chat_auth").collection("google_users").get(), firestore.collection("huka_voice_chat_auth").doc("meta").get()]);
+    const [recordsSnapshot, backupMetaSnapshot, liveSnapshot, liveMetaSnapshot] = await Promise.all([recordsRef.get(), backupRef.collection("auth").doc("meta").get(), firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get(), firestore.collection("huka_voice_chat_auth").doc("meta").get()]);
     const expectedCount = Number(backupData.googleAuthMappingsBackedUp);
     if (!Number.isInteger(expectedCount) || expectedCount < 0 || recordsSnapshot.size !== expectedCount || !backupMetaSnapshot.exists) return res.status(409).json({ ok:false, message:"Backup identity records are incomplete or their count does not match. No changes were made." });
     const liveByUid = new Map();
@@ -2527,7 +2527,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     const nextGoogleUserId = Math.max(100011,Number(db.nextGoogleUserId)||100011,Number(liveMetaSnapshot.data()?.nextGoogleUserId)||100011,Number(backupMeta.nextGoogleUserId)||100011,highestRestoredId);
     const plan = {backupId,totalBackupMappings:recordsSnapshot.size,alreadyPresent:recordsSnapshot.size-ownerRecordsSkipped-missing.length,missingMappings:missing.length,ownerRecordsSkipped,nextGoogleUserId};
     if (dryRun) return res.json({ok:true,dryRun:true,message:"Preflight passed. No identity records were changed.",plan});
-    const batch = firestore.batch(), liveCollection = firestore.collection("huka_voice_chat_auth").collection("google_users");
+    const batch = firestore.batch(), liveCollection = firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users");
     for (const item of missing) batch.create(liveCollection.doc(item.docId),item.data);
     batch.set(firestore.collection("huka_voice_chat_auth").doc("meta"),{nextGoogleUserId,updatedAt:Date.now(),restoredFromBackup:backupId},{merge:true});
     await batch.commit();
@@ -4568,7 +4568,7 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
 
   db.googleLoginAccounts ||= {};
   const authRoot = firestore.collection("huka_voice_chat_auth");
-  const uidRef = authRoot.collection("google_users").doc(firestoreDocId(uid));
+  const uidRef = authRoot.doc("registry").collection("google_users").doc(firestoreDocId(uid));
   const metaRef = authRoot.doc("meta");
   const profileCollection = firestore.collection(FIRESTORE_ROOT).doc("state").collection("profiles");
 
