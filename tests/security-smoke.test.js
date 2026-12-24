@@ -170,3 +170,15 @@ test("Owner Panel inline JavaScript parses", () => {
   assert.ok(scripts.length > 0, "Owner Panel inline scripts must be present");
   scripts.forEach((script,index) => { try { new vm.Script(script,{filename:"owner-inline-"+index+".js"}); } catch (error) { assert.fail("Owner inline script "+index+" failed: "+error.stack); } });
 });
+
+test("Owner Google UID enrollment rejects conflicting legacy and profile mappings", () => {
+  const start = server.indexOf("if (uid === ownerUid)");
+  const end = server.indexOf("const transactionResult", start);
+  const ownerBranch = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Owner identity branch must be present");
+  assert.match(ownerBranch, /ownerProfile\.googleUid/);
+  assert.match(ownerBranch, /db\.googleAccounts\?\.\[uid\]/);
+  assert.match(ownerBranch, /db\.googleLoginAccounts\[uid\]/);
+  assert.match(ownerBranch, /duplicateUidProfile/);
+  assert.match(ownerBranch, /Owner Google identity conflicts with an existing profile mapping/);
+});
