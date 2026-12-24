@@ -120,8 +120,11 @@ test("Login page offers Google first and keeps staff login on the same Google fl
   assert.match(loginPage, /Continue with Google/);
   assert.match(loginPage, /auth\.signInWithPopup/);
   assert.match(loginPage, /fetch\(["']\/api\/auth\/google["']/);
-  assert.match(loginPage, /googleLogin\(["']\/staff["']\)/);
+  assert.match(loginPage, /function staffGoogleLogin\(\)\s*\{[\s\S]*?window\.location\.assign\(["']\/staff["']\)/);
+  assert.doesNotMatch(loginPage, /googleLogin\(["']\/staff["']\)/);
   assert.doesNotMatch(loginPage, /Mobile Number Login/);
+  const staffPage = fs.readFileSync(path.join(root, "public", "staff.html"), "utf8");
+  assert.match(staffPage, /fetch\(["']\/api\/staff\/google-login["']/);
 });
 
 
