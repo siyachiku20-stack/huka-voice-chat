@@ -86,42 +86,33 @@ app.get("/api/config", (req, res) => {
   res.json({ok:true,managerUrl:String(support.whatsappUrl||support.websiteUrl||process.env.MANAGER_URL||""),customerSupportUrl:String(support.websiteUrl||""),supportEmail:String(support.email||"")});
 });
 
-// GOOGLE LOGIN TOKEN VERIFY
+// GOOGLE LOGIN: verify Firebase token, then resolve exactly one Huka identity.
 app.post("/api/auth/google", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
-    if (db.appSettings?.googleLoginEnabled === false) return res.status(403).json({ ok:false, message:"Google Login is temporarily disabled by Huka Owner." });
-    if (!firebaseReady) {
-      return res.status(503).json({
-        ok: false,
-        message: "Google Login service unavailable"
-      });
+    if (db.appSettings?.googleLoginEnabled === false) {
+      return res.status(403).json({ ok:false, message:"Google Login is temporarily disabled by Huka Owner." });
     }
-
-    const idToken = req.body?.idToken;
-
-    if (!idToken) {
-      return res.status(400).json({
-        ok: false,
-        message: "Google token missing"
-      });
+    if (!firebaseReady || !firestore) {
+      return res.status(503).json({ ok:false, message:"Google Login service unavailable." });
     }
-
-    const decoded = await admin.auth().verifyIdToken(idToken);
-
-    res.json({
-      ok: true,
-      uid: decoded.uid,
-      email: decoded.email || "",
-      name: decoded.name || ""
+    const idToken = String(req.body?.idToken || "");
+    if (!idToken) return res.status(400).json({ ok:false, message:"Google token missing." });
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    if (decoded.firebase?.sign_in_provider !== "google.com" || decoded.email_verified !== true) {
+      return res.status(401).json({ ok:false, message:"Please sign in with a verified Google account." });
+    }
+    const result = await ensureGoogleLoginProfile(decoded, decoded.name || "Huka User");
+    return res.json({
+      ok:true,
+      hukaId:result.id === "100001" ? "100" : result.id,
+      isNewUser:result.isNewUser,
+      user:{id:result.id,displayId:result.profile.displayId || (result.id === "100001" ? "100" : result.id),name:result.profile.name || "Huka User"}
     });
-
   } catch (error) {
-    console.error("Google Login Error:", error.message);
-
-    res.status(401).json({
-      ok: false,
-      message: "Google verification failed"
-    });
+    const status = Number(error.statusCode) || 401;
+    if (status >= 500) console.error("Google Login Error:", error.message);
+    return res.status(status).json({ ok:false, message:error.publicMessage || "Google verification or account setup failed." });
   }
 });
 
@@ -140,6 +131,8 @@ let db = {
   coinSales: [],
   ownerRewardCatalog: {},
   googleAccounts: {},
+  googleLoginAccounts: {},
+  nextGoogleUserId: 100011,
   rooms: {},
   inbox: {},
   notifications: {},
@@ -208,6 +201,7 @@ const FIRESTORE_MAPS = [
   "cpRequests",
   "cdKeys",
   "googleAccounts",
+  "googleLoginAccounts",
   "adminCoinGrants",
   "giftOverrides",
   "giftTransactions",
@@ -277,6 +271,9 @@ async function loadFirestoreDB() {
     if (Number.isFinite(Number(metadata.nextRoomId))) {
       remote.nextRoomId = Number(metadata.nextRoomId);
     }
+    if (Number.isFinite(Number(metadata.nextGoogleUserId))) {
+      remote.nextGoogleUserId = Number(metadata.nextGoogleUserId);
+    }
   }
 
   const rootData = rootSnapshot.exists ? (rootSnapshot.data() || {}) : {};
@@ -313,6 +310,7 @@ async function persistFirestoreSnapshot(snapshot) {
   const metadata = {
     nextUserId: Number(snapshot.nextUserId) || 100001,
     nextRoomId: Number(snapshot.nextRoomId) || 100001,
+    nextGoogleUserId: Math.max(100011, Number(snapshot.nextGoogleUserId) || 100011),
     updatedAt: Date.now(),
     schemaVersion: 1,
     initialized: false
@@ -382,7 +380,7 @@ async function runAutomaticFirestoreBackup() {
       lastAutomaticBackup = { at: latestAt, ok: true, error: "" };
       return;
     }
-    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: 7 });
+    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: 7, identitySnapshotConsistent: false, identitySnapshotNote: "Application maps and authoritative UID registry are currently captured in separate reads; identity restore Apply is disabled until a coordinated snapshot protocol is validated." });
     for (const mapName of FIRESTORE_MAPS) {
       const source = db[mapName] && typeof db[mapName] === "object" ? db[mapName] : {};
       const records = backupRef.collection("maps").doc(mapName).collection("records");
@@ -395,7 +393,19 @@ async function runAutomaticFirestoreBackup() {
         await batch.commit();
       }
     }
-    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(db.nextUserId) || 100001, nextRoomId: Number(db.nextRoomId) || 100001 }, { merge: true });
+    // Back up the authoritative Google UID mappings and allocator metadata too.
+    const authUsersSnapshot = await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get();
+    const authRecords = backupRef.collection("auth").doc("google_users").collection("records");
+    for (let offset = 0; offset < authUsersSnapshot.docs.length; offset += 350) {
+      const batch = firestore.batch();
+      for (const doc of authUsersSnapshot.docs.slice(offset, offset + 350)) {
+        batch.set(authRecords.doc(doc.id), doc.data());
+      }
+      await batch.commit();
+    }
+    const authMetaSnapshot = await firestore.collection("huka_voice_chat_auth").doc("meta").get();
+    await backupRef.collection("auth").doc("meta").set(authMetaSnapshot.exists ? authMetaSnapshot.data() : { nextGoogleUserId: 100011 });
+    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(db.nextUserId) || 100001, nextRoomId: Number(db.nextRoomId) || 100001, googleAuthMappingsBackedUp: authUsersSnapshot.size }, { merge: true });
     const old = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").get();
     const expired = old.docs.slice(7);
     for (const doc of expired) await firestore.recursiveDelete(doc.ref);
@@ -520,29 +530,44 @@ function recordSecurityEvent(entry) {
   db.securityEvents = Object.fromEntries(ordered.map(item => [String(item.id), item]));
 }
 app.post("/api/owner/login", (req, res) => {
+  res.set("Cache-Control","no-store");
+  recordSecurityEvent({type:"security_alert",source:"owner",action:"blocked_legacy_key_login",details:"Legacy key-only Owner login is disabled; verified Owner Google identity is required."});
+  saveDB();
+  return res.status(403).json({ok:false,message:"Key-only Owner login is disabled. Use the verified Google account linked to Owner ID 100001."});
+});
+app.post("/api/owner/google-login", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   const ip = String(req.ip || req.socket.remoteAddress || "unknown");
   const attempt = hukaOwnerLoginAttempts.get(ip) || { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
   if (attempt.resetAt <= Date.now()) { attempt.count = 0; attempt.resetAt = Date.now() + 15 * 60 * 1000; }
-  if (attempt.count >= 8) { recordSecurityEvent({type:"security_alert",source:"owner",action:"login_rate_limited",details:"Owner login rate limit reached"}); saveDB(); return res.status(429).json({ ok: false, message: "Too many attempts. Try again later." }); }
-  attempt.count += 1;
-  hukaOwnerLoginAttempts.set(ip, attempt);
-
-  if (!process.env.HUKA_OWNER_KEY) {
-    return res.status(503).json({ ok: false, message: "Owner key is not configured on the server yet." });
+  if (attempt.count >= 8) return res.status(429).json({ok:false,message:"Too many Owner login attempts. Try again later."});
+  attempt.count += 1; hukaOwnerLoginAttempts.set(ip,attempt);
+  try {
+    if (!firebaseReady || !admin || !firestore) return res.status(503).json({ok:false,message:"Owner Google verification is not configured on the server."});
+    const idToken = String(req.body?.idToken || "");
+    if (!idToken) return res.status(400).json({ok:false,message:"Google token missing."});
+    const decoded = await admin.auth().verifyIdToken(idToken,true);
+    if (decoded.firebase?.sign_in_provider !== "google.com" || decoded.email_verified !== true) {
+      return res.status(401).json({ok:false,message:"Use the verified Google account linked to Owner ID 100001."});
+    }
+    const ownerUid = String(process.env.HUKA_OWNER_GOOGLE_UID || "").trim();
+    if (!ownerUid) return res.status(503).json({ok:false,message:"Owner Google account has not been configured by the authorized project administrator."});
+    if (String(decoded.uid) !== ownerUid) return res.status(403).json({ok:false,message:"This Google account is not authorized for Owner ID 100001."});
+    const identity = await ensureGoogleLoginProfile(decoded,"Huka Owner");
+    if (String(identity.id) !== "100001") return res.status(403).json({ok:false,message:"Verified Google account is not linked to Owner ID 100001."});
+    hukaOwnerLoginAttempts.delete(ip);
+    const token = crypto.randomBytes(32).toString("hex");
+    hukaOwnerSessions.set(token,{expiresAt:Date.now()+4*60*60*1000,createdAt:Date.now(),authMethod:"google",uid:String(decoded.uid),profileId:"100001"});
+    recordSecurityEvent({type:"login",source:"owner",action:"owner_google_login_success",profileId:"100",userName:"Huka Owner",details:"Owner Panel accessed using verified linked Google identity."});
+    saveDB();
+    return res.json({ok:true,token,expiresIn:14400,authMethod:"google",hukaId:"100001"});
+  } catch (error) {
+    const status = Number(error.statusCode) || 401;
+    if (status >= 500) console.error("Owner Google Login Error:",error.message);
+    recordSecurityEvent({type:"security_alert",source:"owner",action:"owner_google_login_failed",details:"Owner Google verification failed."});
+    saveDB();
+    return res.status(status).json({ok:false,message:error.publicMessage || "Owner Google verification failed."});
   }
-  const recoveryLogin = ownerRecoveryKeyMatches(req.body?.key);
-  if (!ownerKeyMatches(req.body?.key) && !recoveryLogin) {
-    recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_login",details:"Incorrect Owner login key"}); saveDB();
-    return res.status(401).json({ ok: false, message: "Incorrect owner key." });
-  }
-
-  hukaOwnerLoginAttempts.delete(ip);
-  const token = crypto.randomBytes(32).toString("hex");
-  hukaOwnerSessions.set(token, { expiresAt: Date.now() + 4 * 60 * 60 * 1000, createdAt:Date.now() });
-  recordSecurityEvent({type:"login",source:"owner",action:recoveryLogin?"owner_recovery_login":"owner_login_success",profileId:"100",userName:"Huka Owner",details:recoveryLogin?"Owner Panel accessed using configured recovery key":"Owner Panel login successful"});
-  saveDB();
-  res.set("Cache-Control", "no-store");
-  res.json({ ok: true, token, expiresIn: 14400 });
 });
 
 app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
@@ -985,7 +1010,10 @@ app.post("/api/staff/google-login", async (req, res) => {
     const idToken = String(req.body?.idToken || "");
     if (!idToken) return res.status(400).json({ ok: false, message: "Google token missing." });
 
-    const decoded = await admin.auth().verifyIdToken(idToken);
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    if (decoded.firebase?.sign_in_provider !== "google.com" || decoded.email_verified !== true) {
+      return res.status(401).json({ ok: false, message: "Please sign in with a verified Google account." });
+    }
     const googleUid = String(decoded.uid || "");
     const match = Object.entries(db.profiles || {}).find(([, profile]) =>
       String(profile.googleUid || "") === googleUid
@@ -2435,6 +2463,10 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   const restored = {
     ...db, nextUserId: Math.max(100001, Number(incoming.nextUserId) || 100001, Number(db.nextUserId) || 100001, ...currentNumericProfileIds.map(id => id + 1)), nextRoomId: Math.max(100001, Number(incoming.nextRoomId) || 100001),
     profiles: restoredProfiles, rooms: incoming.rooms, inbox: incoming.inbox, blockedUsers: incoming.blockedUsers,
+    // The dedicated Firestore UID registry is authoritative. Preserve the live mirror and
+    // never roll its allocator backward when restoring an older JSON backup.
+    googleLoginAccounts: objectOrEmpty(db.googleLoginAccounts),
+    nextGoogleUserId: Math.max(100011, Number(db.nextGoogleUserId) || 100011, Number(incoming.nextGoogleUserId) || 100011),
     families: incoming.families, events: incoming.events, supportTickets: incoming.supportTickets, contentItems: incoming.contentItems,
     staffRoles: objectOrEmpty(incoming.staffRoles), giftOverrides: objectOrEmpty(incoming.giftOverrides), googleAccounts: objectOrEmpty(incoming.googleAccounts),
     appSettings: { ...(db.appSettings || {}), ...(objectOrEmpty(incoming.appSettings)), maintenanceMode: incoming.appSettings?.maintenanceMode === true, registrationEnabled: incoming.appSettings?.registrationEnabled !== false, googleLoginEnabled: incoming.appSettings?.googleLoginEnabled !== false, minAppVersion: String(incoming.appSettings?.minAppVersion || "").slice(0,30) },
@@ -2451,6 +2483,152 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   recordOwnerActivity({ type: "backup", action: "backup_restore", profileId: "100", userName: "Huka Owner", details: "Database restored from uploaded backup" });
   saveDB();
   res.json({ ok: true, message: "Backup restored. Database save has been started.", restoredAt: Date.now(), users: Object.keys(db.profiles).length, rooms: Object.keys(db.rooms).length });
+});
+app.get("/api/owner/google-identities/backups", requireHukaOwner, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!firestore) return res.status(503).json({ok:false,message:"Firestore is unavailable."});
+  try {
+    const snapshot = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt","desc").limit(7).get();
+    const items = snapshot.docs.filter(doc => doc.data()?.status === "completed").map(doc => ({id:doc.id,createdAt:Number(doc.data()?.createdAt)||0,completedAt:Number(doc.data()?.completedAt)||0,mappings:Number(doc.data()?.googleAuthMappingsBackedUp)||0}));
+    return res.json({ok:true,items});
+  } catch (error) {
+    recordRuntimeError("google_identity_backup_list_failed",error,"Owner Google identity backup list");
+    return res.status(500).json({ok:false,message:"Could not load automatic Google identity backups."});
+  }
+});
+// Restore only missing, conflict-free Google UID mappings from a completed automatic backup.
+// This is a merge-only operation: it never overwrites or deletes live identity records.
+app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!firestore) return res.status(503).json({ ok:false, message:"Firestore is unavailable; no identity records were changed." });
+  const backupId = String(req.body?.backupId || "").trim();
+  const dryRun = req.body?.dryRun !== false;
+  if (!/^[A-Za-z0-9_-]{8,120}$/.test(backupId)) return res.status(400).json({ ok:false, message:"Choose a valid automatic backup ID." });
+  if (!dryRun && String(req.body?.confirmText || "").trim() !== "RESTORE GOOGLE IDENTITIES") return res.status(400).json({ ok:false, message:"Type RESTORE GOOGLE IDENTITIES to apply the merge." });
+  try {
+    const backupRef = firestore.collection("huka_voice_chat_backups").doc(backupId);
+    const backupSnapshot = await backupRef.get();
+    if (!backupSnapshot.exists || backupSnapshot.data()?.status !== "completed") return res.status(404).json({ ok:false, message:"A completed automatic backup with that ID was not found." });
+    const backupData = backupSnapshot.data() || {};
+    if (!dryRun && backupData.identitySnapshotConsistent !== true) return res.status(409).json({ ok:false, message:"Apply is disabled because this backup is not a verified consistent snapshot. Preview remains read-only; no identity records were changed." });
+    const recordsRef = backupRef.collection("auth").doc("google_users").collection("records");
+    const [recordsSnapshot, backupMetaSnapshot] = await Promise.all([
+      recordsRef.get(),
+      backupRef.collection("auth").doc("meta").get()
+    ]);
+    const expectedCount = Number(backupData.googleAuthMappingsBackedUp);
+    if (!Number.isInteger(expectedCount) || expectedCount < 0 || recordsSnapshot.size !== expectedCount || !backupMetaSnapshot.exists) {
+      return res.status(409).json({ ok:false, message:"Backup identity records are incomplete or their count does not match. No changes were made." });
+    }
+    const backupMeta = backupMetaSnapshot.data() || {};
+    const backupByUid = new Map(), backupByHukaId = new Map();
+    let ownerRecordsSkipped = 0;
+    for (const doc of recordsSnapshot.docs) {
+      const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
+      if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) {
+        return res.status(409).json({ ok:false, message:"Backup contains an invalid identity record. No changes were made." });
+      }
+      if (backupByUid.has(uid) || backupByHukaId.has(hukaId)) {
+        return res.status(409).json({ ok:false, message:"Backup contains duplicate identity ownership. No changes were made." });
+      }
+      backupByUid.set(uid,hukaId);
+      backupByHukaId.set(hukaId,uid);
+      if (hukaId === "100001") { ownerRecordsSkipped++; continue; }
+      if (Number(hukaId) < 100011) {
+        return res.status(409).json({ ok:false, message:"Backup contains a non-Owner ID below the reserved range. No changes were made." });
+      }
+    }
+    const liveCollection = firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users");
+    const liveMetaRef = firestore.collection("huka_voice_chat_auth").doc("meta");
+    const plan = await firestore.runTransaction(async tx => {
+      // Read the live registry and allocator inside the same transaction that
+      // creates missing records. Concurrent logins/restores force a retry.
+      const [liveSnapshot, liveMetaSnapshot] = await Promise.all([
+        tx.get(liveCollection),
+        tx.get(liveMetaRef)
+      ]);
+      const liveByUid = new Map(), liveByHukaId = new Map();
+      for (const doc of liveSnapshot.docs) {
+        const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
+        if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) {
+          const error = new Error("Live identity registry contains an invalid record.");
+          error.statusCode = 409; throw error;
+        }
+        if (liveByUid.has(uid) || liveByHukaId.has(hukaId)) {
+          const error = new Error("Live identity registry contains duplicate ownership.");
+          error.statusCode = 409; throw error;
+        }
+        liveByUid.set(uid,hukaId); liveByHukaId.set(hukaId,uid);
+      }
+      const missing = [];
+      for (const [uid,hukaId] of backupByUid) {
+        if (hukaId === "100001") continue;
+        const currentUidId = liveByUid.get(uid), currentIdUid = liveByHukaId.get(hukaId);
+        if (currentUidId && currentUidId !== hukaId) {
+          const error = new Error("A Google UID maps to different Huka IDs in the live registry and backup.");
+          error.statusCode = 409; throw error;
+        }
+        if (currentIdUid && currentIdUid !== uid) {
+          const error = new Error("A Huka ID belongs to a different Google UID in the live registry.");
+          error.statusCode = 409; throw error;
+        }
+        if (currentUidId === hukaId) continue;
+        missing.push({uid,hukaId,docId:firestoreDocId(uid)});
+      }
+      if (missing.length > 400) {
+        const error = new Error("Too many missing mappings for one atomic restore.");
+        error.statusCode = 413; throw error;
+      }
+      // Verify every matching live profile inside the same transaction too.
+      const profileRefs = missing.map(item => firestore.collection(FIRESTORE_ROOT).doc("state").collection("profiles").doc(firestoreDocId(item.hukaId)));
+      const profileSnapshots = await Promise.all(profileRefs.map(ref => tx.get(ref)));
+      for (let i=0;i<missing.length;i++) {
+        const profile = profileSnapshots[i].data() || {};
+        if (!profileSnapshots[i].exists || String(profile.id || "") !== missing[i].hukaId || String(profile.googleUid || "") !== missing[i].uid) {
+          const error = new Error("A matching live Huka profile is missing or belongs to another Google account.");
+          error.statusCode = 409; throw error;
+        }
+      }
+      const highestRestoredId = missing.reduce((max,item)=>Math.max(max,Number(item.hukaId)+1),100011);
+      const nextGoogleUserId = Math.max(
+        100011,
+        Number(db.nextGoogleUserId)||100011,
+        Number(liveMetaSnapshot.data()?.nextGoogleUserId)||100011,
+        Number(backupMeta.nextGoogleUserId)||100011,
+        highestRestoredId
+      );
+      // Dry-run is strictly read-only. Apply mode writes only after every
+      // conflict and matching-profile check has completed successfully.
+      if (!dryRun) {
+        for (const item of missing) {
+          const backupItem = recordsSnapshot.docs.find(doc => doc.id === item.docId)?.data();
+          tx.create(liveCollection.doc(item.docId),backupItem);
+        }
+        tx.set(liveMetaRef,{nextGoogleUserId,updatedAt:Date.now(),restoredFromBackup:backupId},{merge:true});
+      }
+      return {
+        backupId,
+        totalBackupMappings:recordsSnapshot.size,
+        alreadyPresent:recordsSnapshot.size-ownerRecordsSkipped-missing.length,
+        missingMappings:missing.length,
+        ownerRecordsSkipped,
+        nextGoogleUserId,
+        restoredItems:missing
+      };
+    });
+    const responsePlan = {...plan};
+    delete responsePlan.restoredItems;
+    if (dryRun) return res.json({ok:true,dryRun:true,message:"Preflight passed. No identity records were changed.",plan:responsePlan});
+    const missing = plan.restoredItems;
+    db.googleLoginAccounts ||= {}; for (const item of missing) db.googleLoginAccounts[item.uid]=item.hukaId;
+    db.nextGoogleUserId=Math.max(Number(db.nextGoogleUserId)||100011,nextGoogleUserId);
+    saveDB();
+    recordOwnerActivity({type:"backup",action:"google_identity_restore",profileId:"100",userName:"Huka Owner",details:"Merged "+missing.length+" missing Google identity mapping(s) from backup "+backupId});
+    return res.json({ok:true,dryRun:false,message:"Conflict-free missing mappings were restored. Existing mappings were not overwritten or deleted.",plan,restoredMappings:missing.length,restoredAt:Date.now()});
+  } catch (error) {
+    recordRuntimeError("google_identity_restore_failed",error,"Owner Google identity restore");
+    return res.status(500).json({ok:false,message:"Google identity restore could not be completed. Check server logs; verify the result before retrying."});
+  }
 });
 app.get("/api/owner/complaints", requireHukaOwner, (req,res)=>{
  const search=String(req.query.search||"").trim().toLowerCase().slice(0,80);
@@ -4437,6 +4615,233 @@ function reply(callback, data) {
   }
 }
 
+/* GOOGLE IDENTITY PROVISIONING
+   Uses a dedicated UID map and a Firestore transaction. A legacy googleAccounts
+   mapping may be adopted only when its existing profile and all UID/ID links agree.
+   HUKA_OWNER_GOOGLE_UID must be explicitly configured before login is enabled. */
+function createFreshGoogleProfile(id, decoded, requestedName) {
+  return {
+    id,
+    displayId:id,
+    name:clean(decoded.name || requestedName,20) || "Huka User",
+    avatar:decoded.picture || "/assets/huka-default-dp.svg",
+    bio:"",country:"",gender:"",
+    coins:WELCOME_REWARD_COINS,diamonds:0,level:1,totalGifts:0,totalExperience:0,
+    claimedLevelRewards:[],levelRewardItems:[],walletHistory:[],svipUntil:0,medals:[],
+    familyId:"",redeemedKeys:[],feedback:[],frame:"frame_free",ownedFrames:["frame_free"],
+    bagItems:[],
+    equippedCosmetics:{vehicle:"",chatBubble:"",profileCard:"",rgbName:"",entryEffect:"",micEffect:"",nameDecoration:"",specialEffect:""},
+    following:[],taskProgress:{},claimedTasks:[],dailyRewardDate:"",
+    createdAt:Date.now(),googleUid:String(decoded.uid),googleEmail:String(decoded.email || "").toLowerCase()
+  };
+}
+
+async function ensureGoogleLoginProfile(decoded, requestedName) {
+  if (!firebaseReady || !firestore) {
+    const error = new Error("Google Login service is not configured.");
+    error.statusCode = 503; error.publicMessage = "Google Login service is not configured yet.";
+    throw error;
+  }
+  const uid = String(decoded?.uid || "");
+  const ownerUid = String(process.env.HUKA_OWNER_GOOGLE_UID || "").trim();
+  if (!uid) {
+    const error = new Error("Verified Firebase UID missing.");
+    error.statusCode = 401; error.publicMessage = "Google identity could not be verified.";
+    throw error;
+  }
+  if (!ownerUid) {
+    const error = new Error("HUKA_OWNER_GOOGLE_UID is not configured.");
+    error.statusCode = 503; error.publicMessage = "Owner Google account setup is still required. Login is not enabled yet.";
+    throw error;
+  }
+
+  db.googleLoginAccounts ||= {};
+  const authRoot = firestore.collection("huka_voice_chat_auth");
+  const uidRef = authRoot.doc("registry").collection("google_users").doc(firestoreDocId(uid));
+  const metaRef = authRoot.doc("meta");
+  const profileCollection = firestore.collection(FIRESTORE_ROOT).doc("state").collection("profiles");
+
+  if (uid === ownerUid) {
+    const ownerProfile = db.profiles?.["100001"];
+    if (!ownerProfile || String(ownerProfile.id) !== "100001") {
+      const error = new Error("Protected Owner profile 100001 is missing.");
+      error.statusCode = 503; error.publicMessage = "Owner account is not ready. Please contact support.";
+      throw error;
+    }
+
+    // Never silently reassign the Owner identity if an older profile or mapping
+    // already associates this UID (or the Owner profile) with another account.
+    db.googleLoginAccounts ||= {};
+    const ownerProfileUid = String(ownerProfile.googleUid || "");
+    const legacyMappedId = String(db.googleAccounts?.[uid] || "");
+    const mirroredMappedId = String(db.googleLoginAccounts[uid] || "");
+    const duplicateUidProfile = Object.entries(db.profiles || {}).find(
+      ([profileId, profile]) => profileId !== "100001" && String(profile?.googleUid || "") === uid
+    );
+    if (
+      (ownerProfileUid && ownerProfileUid !== uid) ||
+      (legacyMappedId && legacyMappedId !== "100001") ||
+      (mirroredMappedId && mirroredMappedId !== "100001") ||
+      duplicateUidProfile
+    ) {
+      const error = new Error("Owner Google identity conflicts with an existing profile mapping.");
+      error.statusCode = 409;
+      error.publicMessage = "Owner Google account has a conflicting existing link. Please have the Owner verify the account mapping before login.";
+      throw error;
+    }
+
+    await firestore.runTransaction(async tx => {
+      const registry = authRoot.doc("registry").collection("google_users");
+      const [snapshot, ownerMappings] = await Promise.all([
+        tx.get(uidRef),
+        tx.get(registry.where("hukaId", "==", "100001"))
+      ]);
+      if (ownerMappings.docs.some(doc => doc.id !== firestoreDocId(uid))) {
+        const error = new Error("Owner Huka ID is already mapped to another Google UID.");
+        error.statusCode = 409;
+        error.publicMessage = "Owner account has a conflicting Google link. Please have the Owner verify the account mapping before login.";
+        throw error;
+      }
+      if (snapshot.exists && String(snapshot.data()?.hukaId) !== "100001") {
+        const error = new Error("Owner UID mapping conflict.");
+        error.statusCode = 409; error.publicMessage = "This Google account cannot open the Owner account.";
+        throw error;
+      }
+      if (!snapshot.exists) tx.create(uidRef,{uid,hukaId:"100001",kind:"owner",createdAt:Date.now()});
+    });
+    db.googleLoginAccounts[uid] = "100001";
+    saveDB();
+    return {id:"100001",profile:ownerProfile,isNewUser:false};
+  }
+
+  const transactionResult = await firestore.runTransaction(async tx => {
+    const existing = await tx.get(uidRef);
+    if (existing.exists) {
+      const mappedId = String(existing.data()?.hukaId || "");
+      if (!/^\d{6,}$/.test(mappedId) || Number(mappedId) < 100011 || mappedId === "100001") {
+        const error = new Error("Invalid Google identity mapping.");
+        error.statusCode = 409; error.publicMessage = "This Google account mapping needs support review.";
+        throw error;
+      }
+      return {id:mappedId,isNewUser:false};
+    }
+
+    // Adopt a legacy UID mapping only when the old profile and every reverse
+    // link agree. Any ambiguity stops login without changing account data.
+    const legacyMappedId = String(db.googleAccounts?.[uid] || "");
+    if (legacyMappedId) {
+      const legacyProfile = db.profiles?.[legacyMappedId];
+      const duplicateUidProfile = Object.entries(db.profiles || {}).find(
+        ([profileId, item]) => profileId !== legacyMappedId && String(item?.googleUid || "") === uid
+      );
+      const duplicateLegacyId = Object.entries(db.googleAccounts || {}).find(
+        ([otherUid, otherId]) => otherUid !== uid && String(otherId) === legacyMappedId
+      );
+      if (!/^\d{4,20}$/.test(legacyMappedId) || legacyMappedId === "100001" ||
+          !legacyProfile || String(legacyProfile.id) !== legacyMappedId ||
+          (legacyProfile.googleUid && String(legacyProfile.googleUid) !== uid) ||
+          duplicateUidProfile || duplicateLegacyId) {
+        const error = new Error("Legacy Google identity mapping is ambiguous or conflicting.");
+        error.statusCode = 409;
+        error.publicMessage = "Your old Huka account link needs a safe review. No account data was changed.";
+        throw error;
+      }
+      const legacyProfileRef = profileCollection.doc(firestoreDocId(legacyMappedId));
+      const registry = authRoot.doc("registry").collection("google_users");
+      const [profileSnapshot, idMappings, metaSnapshot] = await Promise.all([
+        tx.get(legacyProfileRef),
+        tx.get(registry.where("hukaId", "==", legacyMappedId)),
+        tx.get(metaRef)
+      ]);
+      if (!profileSnapshot.exists ||
+          String(profileSnapshot.data()?.id || "") !== legacyMappedId ||
+          (profileSnapshot.data()?.googleUid && String(profileSnapshot.data()?.googleUid) !== uid) ||
+          !idMappings.empty) {
+        const error = new Error("Legacy profile or Huka ID conflicts with Firestore identity data.");
+        error.statusCode = 409;
+        error.publicMessage = "Your old Huka account link conflicts with saved account data. No changes were made.";
+        throw error;
+      }
+      const nextGoogleUserId = Math.max(100011, Number(metaSnapshot.data()?.nextGoogleUserId) || 100011);
+      tx.create(uidRef,{uid,hukaId:legacyMappedId,kind:"legacy_migration",createdAt:Date.now()});
+      tx.set(metaRef,{nextGoogleUserId,updatedAt:Date.now()},{merge:true});
+      return {id:legacyMappedId,isNewUser:false,isLegacyMigration:true};
+    }
+
+    if (db.appSettings?.registrationEnabled === false) {
+      const error = new Error("New registration is disabled.");
+      error.statusCode = 403; error.publicMessage = "New account registration is temporarily disabled.";
+      throw error;
+    }
+    if (db.appSettings?.maintenanceMode === true) {
+      const error = new Error("Huka is in maintenance mode.");
+      error.statusCode = 503; error.publicMessage = "Huka Voice Chat is temporarily under maintenance.";
+      throw error;
+    }
+    const metaSnapshot = await tx.get(metaRef);
+    const candidate = Math.max(100011,Number(metaSnapshot.data()?.nextGoogleUserId) || 100011);
+    const candidateMappings = await tx.get(
+      authRoot.doc("registry").collection("google_users").where("hukaId", "==", String(candidate))
+    );
+    if (!candidateMappings.empty) {
+      const error = new Error("The next Google Huka ID is already assigned in the UID registry.");
+      error.statusCode = 503;
+      error.publicMessage = "New account setup is waiting for the safe identity-registry review. No existing account was changed.";
+      throw error;
+    }
+    if (db.profiles?.[String(candidate)]) {
+      const error = new Error("The next reserved Google Huka ID is occupied by legacy data.");
+      error.statusCode = 503; error.publicMessage = "New account setup is waiting for the safe legacy-data migration. No existing account was changed.";
+      throw error;
+    }
+    const reservedProfileRef = profileCollection.doc(firestoreDocId(String(candidate)));
+    const reservedProfileSnapshot = await tx.get(reservedProfileRef);
+    if (reservedProfileSnapshot.exists) {
+      const error = new Error("The next reserved Google Huka ID already exists in Firestore.");
+      error.statusCode = 503; error.publicMessage = "New account setup is waiting for the safe legacy-data migration. No existing account was changed.";
+      throw error;
+    }
+    tx.create(uidRef,{uid,hukaId:String(candidate),kind:"user",createdAt:Date.now()});
+    tx.create(reservedProfileRef,{__hukaKey:String(candidate),__authReservation:true,id:String(candidate),createdAt:Date.now()});
+    tx.set(metaRef,{nextGoogleUserId:candidate+1,updatedAt:Date.now()},{merge:true});
+    return {id:String(candidate),isNewUser:true};
+  });
+
+  const id = String(transactionResult.id);
+  let profile = db.profiles?.[id];
+  const wasReservation = Boolean(profile?.__authReservation);
+  if (transactionResult.isNewUser || wasReservation) {
+    if (db.appSettings?.registrationEnabled === false) {
+      const error = new Error("New registration is disabled.");
+      error.statusCode = 403; error.publicMessage = "New account registration is temporarily disabled.";
+      throw error;
+    }
+    if (db.appSettings?.maintenanceMode === true) {
+      const error = new Error("Huka is in maintenance mode.");
+      error.statusCode = 503; error.publicMessage = "Huka Voice Chat is temporarily under maintenance.";
+      throw error;
+    }
+    profile = createFreshGoogleProfile(id,decoded,requestedName);
+    db.profiles[id] = profile;
+    db.nextGoogleUserId = Math.max(100011,Number(id)+1);
+  } else if (!profile) {
+    const error = new Error("Google UID mapping points to a missing profile.");
+    error.statusCode = 503; error.publicMessage = "Account data is still syncing. Please try again later.";
+    throw error;
+  }
+
+  if (String(profile.googleUid || uid) !== uid) {
+    const error = new Error("Google UID/profile mapping mismatch.");
+    error.statusCode = 409; error.publicMessage = "This Huka account is assigned to a different Google account.";
+    throw error;
+  }
+  profile.googleUid = uid;
+  profile.googleEmail = String(decoded.email || profile.googleEmail || "").toLowerCase();
+  db.googleLoginAccounts[uid] = id;
+  saveDB();
+  return {id,profile,isNewUser:transactionResult.isNewUser || wasReservation};
+}
+
 function getUser(socket) {
   return online.get(socket.id) || null;
 }
@@ -6123,38 +6528,25 @@ io.on("connection", socket => {
 
   socket.on("register", async (data, callback) => {
     const requestedName=clean(data?.name,20)||"Huka User";
-    let decoded;
+    let decoded,identity;
     try{
       if(!firebaseReady||!data?.idToken)return reply(callback,{ok:false,error:"Please login with Google first."});
-      decoded=await admin.auth().verifyIdToken(String(data.idToken));
-    }catch(error){return reply(callback,{ok:false,error:"Google session expired. Please login again."});}
-    const googleUid=String(decoded.uid||"");
-    db.googleAccounts||={};
-    let id=String(db.googleAccounts[googleUid]||"");
-    let profile=id?db.profiles[id]:null;
-    if(!profile){
-      const legacy=Object.entries(db.profiles||{}).find(([,p])=>String(p.googleUid||"")===googleUid);
-      if(legacy){id=String(legacy[0]);profile=legacy[1];}
+      decoded=await admin.auth().verifyIdToken(String(data.idToken),true);
+      if(decoded.firebase?.sign_in_provider!=="google.com"||decoded.email_verified!==true) {
+        return reply(callback,{ok:false,error:"Please sign in with a verified Google account."});
+      }
+      if(db.appSettings?.googleLoginEnabled===false) return reply(callback,{ok:false,error:"Google Login is temporarily disabled by Huka Owner."});
+      identity=await ensureGoogleLoginProfile(decoded,requestedName);
+    }catch(error){
+      return reply(callback,{ok:false,error:error.publicMessage||"Google session expired or account setup is unavailable. Please try again later."});
     }
-    db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
-    if (db.appSettings.googleLoginEnabled === false) return reply(callback,{ok:false,error:"Google Login is temporarily disabled by Huka Owner."});
-    if (db.appSettings.maintenanceMode === true && (!profile || String(profile.id || id) !== "100001")) {
+    const googleUid=String(decoded.uid||"");
+    const id=String(identity.id);
+    const profile=identity.profile;
+    const isNewUser=identity.isNewUser;
+    if (db.appSettings?.maintenanceMode === true && id !== "100001") {
       return reply(callback,{ok:false,error:"Huka Voice Chat is temporarily under maintenance. Please try again later."});
     }
-    if (!profile && db.appSettings.registrationEnabled === false) {
-      return reply(callback,{ok:false,error:"New account registration is temporarily disabled."});
-    }
-    let isNewUser=false;
-    if(!profile){
-      id=allocateSequentialId("profiles","nextUserId");isNewUser=true;
-      profile={id,name:clean(decoded.name||requestedName,20)||requestedName,avatar:decoded.picture||"/assets/huka-default-dp.svg",bio:"",country:"",gender:"",coins:WELCOME_REWARD_COINS,diamonds:0,level:1,totalGifts:0,totalExperience:0,claimedLevelRewards:[],levelRewardItems:[],walletHistory:[],svipUntil:0,medals:[],familyId:"",redeemedKeys:[],feedback:[],frame:"frame_free",ownedFrames:["frame_free"],bagItems:[],equippedCosmetics:{vehicle:"",chatBubble:"",profileCard:"",rgbName:"",entryEffect:"",micEffect:"",nameDecoration:"",specialEffect:""},following:[],taskProgress:{},claimedTasks:[],dailyRewardDate:"",createdAt:Date.now(),googleUid,googleEmail:String(decoded.email||"").toLowerCase()};
-      db.profiles[id]=profile;
-    }else{
-      if(profile.googleUid&&String(profile.googleUid)!==googleUid)return reply(callback,{ok:false,error:"This Huka ID belongs to a different Google account."});
-      profile.googleUid=googleUid;profile.googleEmail=String(decoded.email||profile.googleEmail||"").toLowerCase();
-      if(!profile.name)profile.name=requestedName;
-    }
-    db.googleAccounts[googleUid]=id;
     // Enforce Owner/Staff moderation before opening a user session.
     if (profile.moderation?.blocked === true && (!Number(profile.moderation.blockedUntil) || Number(profile.moderation.blockedUntil) > Date.now())) {
       return reply(callback, { ok:false, error:"This Huka account is blocked until " + (profile.moderation.blockedUntil ? new Date(profile.moderation.blockedUntil).toLocaleString() : "further notice") + ". Contact Huka Support." });
@@ -6165,7 +6557,8 @@ io.on("connection", socket => {
       saveDB();
     }
     // Keep 100001 as the stable internal key; show 100 as the owner's public Huka ID.
-    profile.displayId = id === "100001" ? "100" : id;
+    if (id !== "100001") profile.displayId = id;
+    else profile.displayId = "100";
     profile.coins=Number(profile.coins)||0;profile.diamonds=Number(profile.diamonds)||0;
     profile.ownedFrames||=["frame_free"];profile.bagItems||=[];
     profile.equippedCosmetics||={vehicle:"",chatBubble:"",profileCard:"",rgbName:"",entryEffect:"",micEffect:"",nameDecoration:"",specialEffect:""};

@@ -86,10 +86,6 @@ body {
         Login to your Huka Voice Chat account
     </div>
 
-    <button class="login-btn mobile" onclick="mobileLogin()">
-        📱 Mobile Number Login
-    </button>
-
     <button class="login-btn google" onclick="googleLogin()">
         🔵 Continue with Google
     </button>
@@ -121,14 +117,9 @@ firebase.initializeApp(firebaseConfig);
 
 const auth = firebase.auth();
 
-function mobileLogin() {
-    alert("Mobile OTP Login abhi setup hona baaki hai.");
-}
-
-
 // GOOGLE POPUP LOGIN
 
-async function googleLogin() {
+async function googleLogin(redirectPath = "/index.html") {
 
     try {
 
@@ -140,7 +131,7 @@ async function googleLogin() {
 
         const result = await auth.signInWithPopup(provider);
 
-        await verifyGoogleUser(result.user);
+        await verifyGoogleUser(result.user, redirectPath);
 
     } catch (error) {
 
@@ -158,12 +149,14 @@ async function googleLogin() {
 
 // STAFF LOGIN: same Google account already linked to the Huka profile and assigned by Owner.
 function staffGoogleLogin() {
-    window.location.href = "/staff";
+    // The Staff Panel owns its separate Google verification and role check.
+    // Do not run general user registration before staff authentication.
+    window.location.assign("/staff");
 }
 
 // GOOGLE TOKEN VERIFICATION
 
-async function verifyGoogleUser(user) {
+async function verifyGoogleUser(user, redirectPath = "/index.html") {
 
     if (!user) {
         alert("Google session nahi mili!");
@@ -198,7 +191,8 @@ async function verifyGoogleUser(user) {
         }
 
         localStorage.removeItem("hukaLoggedOut");
-        window.location.replace("/index.html");
+        const safePath = redirectPath === "/staff" ? "/staff" : "/index.html";
+        window.location.replace(safePath);
 
     } catch (error) {
 

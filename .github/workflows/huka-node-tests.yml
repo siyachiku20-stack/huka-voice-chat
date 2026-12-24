@@ -1,0 +1,30 @@
+name: Huka Node security tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feature/google-login-identity-v1
+
+permissions:
+  contents: read
+
+jobs:
+  node-security-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run syntax and security smoke tests
+        run: npm test

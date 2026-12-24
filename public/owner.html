@@ -12,7 +12,7 @@
 </head>
 <body><main class="wrap">
 <header class="head"><div><div class="brand">👑 Huka <span>Owner Panel</span></div><div class="muted">Secure app management</div></div><button id="logout" class="btn secondary hidden">Logout</button></header>
-<section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Enter your Owner key. If the main key is lost, use a separate HUKA_OWNER_RECOVERY_KEY configured in the hosting environment.</p><form id="loginForm"><input id="ownerKey" class="input" type="password" autocomplete="current-password" placeholder="Owner key" required><button class="btn" type="submit">Secure Login</button></form><div id="loginError" class="error"></div></section>
+<section id="loginView" class="panel login"><h2>Owner Verification</h2><p class="muted">Only the verified Google account linked to protected Huka ID 100001 can open this panel.</p><button id="ownerGoogleLogin" class="btn" type="button" style="width:100%;background:#fff;color:#222">Continue with Google</button><div id="loginError" class="error"></div></section>
 <section id="dashboard" class="hidden">
 <div class="owner-identity">
  <div class="owner-avatar">👑</div>
@@ -78,6 +78,19 @@
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px"><h3>Backup History</h3><button id="refreshOwnerBackupHistory" class="btn secondary" type="button">Refresh History</button></div>
  <p class="muted">Manual exports are downloaded to your device. Automatic Firestore snapshots are retained separately for up to seven daily copies when Firestore is configured and the server is running.</p>
  <div id="ownerBackupHistory" style="display:grid;gap:8px"><p class="muted">Login to load backup history.</p></div>
+ <div class="module" style="margin-top:14px">
+  <h3>Google Login Identity Recovery</h3>
+  <p class="muted">Advanced recovery for missing Google UID mappings from automatic Firestore backups. Always run Preview first. This does not restore missing profiles or resolve conflicts.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+   <select id="googleIdentityBackupSelect" class="input" style="min-width:220px;flex:1"><option value="">Loading automatic backups…</option></select>
+   <button id="refreshGoogleIdentityBackups" class="btn secondary" type="button">Refresh backups</button>
+   <button id="previewGoogleIdentityRestore" class="btn secondary" type="button">Preview restore</button>
+  </div>
+  <label for="googleIdentityRestoreConfirm" style="display:block;margin-top:10px"><b>Apply confirmation</b></label>
+  <input id="googleIdentityRestoreConfirm" class="input" style="display:block;width:100%;margin-top:6px" type="text" placeholder="Type RESTORE GOOGLE IDENTITIES">
+  <button id="applyGoogleIdentityRestore" class="btn" type="button" disabled style="margin-top:10px">Apply missing mappings</button>
+  <div id="googleIdentityRestoreStatus" class="muted" style="margin-top:10px">Preview is required before applying.</div>
+ </div>
 </section>
 <section class="panel" style="margin-top:14px">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>User Reports & Analytics</h2><button id="refreshOwnerAnalytics" class="btn secondary" type="button">Refresh Reports</button></div>
@@ -245,6 +258,13 @@
 <section class="panel" style="margin-top:14px"><h2>Owner Policy Pages</h2><p class="muted">Review the current public policy pages. Editing from Owner Panel is not connected yet.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn secondary" href="/privacy.html" target="_blank" rel="noopener">Preview Privacy Policy</a><a class="btn secondary" href="/terms.html" target="_blank" rel="noopener">Preview Terms &amp; Conditions</a></div><span class="tag" style="display:inline-block;margin-top:10px">Review and edit workflow pending</span></section>
 
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+const ownerFirebaseConfig = { apiKey: "AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w", authDomain: "huka-voice-chat.firebaseapp.com", projectId: "huka-voice-chat", storageBucket: "huka-voice-chat.firebasestorage.app", messagingSenderId: "99109803783", appId: "1:99109803783:web:d31f5232066e107399d7a2", measurementId: "G-PCHP3ZMLXB" };
+if (!firebase.apps.length) firebase.initializeApp(ownerFirebaseConfig);
+const ownerFirebaseAuth = firebase.auth();
+</script>
 <script>
 const loginView=document.getElementById('loginView'),dashboard=document.getElementById('dashboard'),logoutButton=document.getElementById('logout');
 let token='';
@@ -298,7 +318,7 @@ async function loadLiveActivity(){
  }catch(e){message.textContent=e.message;users.innerHTML="";roomsList.innerHTML="";activity.innerHTML="";}
 }
 document.getElementById("refreshLiveActivity").addEventListener("click",loadLiveActivity);
-async function loadDashboard(){await loadLiveActivity();await loadAppHealth();await loadRuntimeErrors();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadStaffPermissionEditor();await loadStaffGovernance();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerRewards();await loadOwnerCDKeys();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadDashboard(){await loadLiveActivity();await loadAppHealth();await loadRuntimeErrors();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadGoogleIdentityBackups();await loadStaff();await loadStaffPermissionEditor();await loadStaffGovernance();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerRewards();await loadOwnerCDKeys();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
 
 
 async function loadDataProtection(){
@@ -327,6 +347,39 @@ async function loadOwnerBackupHistory(){
  }catch(e){list.innerHTML="<p class='error'>"+escapeHtml(e.message)+"</p>";}
 }
 document.getElementById("refreshOwnerBackupHistory").addEventListener("click",loadOwnerBackupHistory);
+let googleIdentityRestorePreview = null;
+async function loadGoogleIdentityBackups(){
+ const select=document.getElementById("googleIdentityBackupSelect"),status=document.getElementById("googleIdentityRestoreStatus");
+ if(!select)return;
+ select.innerHTML="<option value=\"\">Loading automatic backups…</option>";
+ try{
+  const r=await fetch("/api/owner/google-identities/backups",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load automatic backups");
+  select.innerHTML=d.items.length?d.items.map(x=>"<option value=\""+escapeHtml(x.id)+"\">"+escapeHtml(new Date(x.createdAt).toLocaleString("en-IN"))+" · "+Number(x.mappings||0)+" identity records</option>").join(""):"<option value=\"\">No completed automatic backups</option>";
+  googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;
+  status.textContent=d.items.length?"Select a backup and run Preview first.":"No completed automatic backups are available."; 
+ }catch(e){select.innerHTML="<option value=\"\">Could not load backups</option>";status.textContent=e.message;}
+}
+async function runGoogleIdentityRestorePreview(apply){
+ const select=document.getElementById("googleIdentityBackupSelect"),status=document.getElementById("googleIdentityRestoreStatus"),backupId=select.value;
+ if(!backupId){status.textContent="Select a completed automatic backup first.";return;}
+ const body={backupId,dryRun:!apply};
+ if(apply){body.confirmText=document.getElementById("googleIdentityRestoreConfirm").value;if(body.confirmText!=="RESTORE GOOGLE IDENTITIES"){status.textContent="Confirmation text does not match.";return;}if(!googleIdentityRestorePreview||googleIdentityRestorePreview.backupId!==backupId){status.textContent="Run Preview again for this backup before applying.";return;}}
+ status.textContent=apply?"Applying conflict-free missing mappings…":"Checking backup and mapping conflicts…";
+ try{
+  const r=await fetch("/api/owner/google-identities/restore",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Identity restore failed");
+  const p=d.plan||{};
+  status.textContent=(d.message||"Complete.")+" Total: "+Number(p.totalBackupMappings||0)+" · Already present: "+Number(p.alreadyPresent||0)+" · Missing: "+Number(p.missingMappings||0)+" · Owner skipped: "+Number(p.ownerRecordsSkipped||0)+" · Next ID: "+Number(p.nextGoogleUserId||100011);
+  if(apply){googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;document.getElementById("googleIdentityRestoreConfirm").value="";await loadGoogleIdentityBackups();await loadDashboard();}
+  else{googleIdentityRestorePreview={backupId,plan:p};document.getElementById("applyGoogleIdentityRestore").disabled=Number(p.missingMappings||0)===0;}
+ }catch(e){status.textContent=e.message;if(apply){googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;}}
+}
+document.getElementById("refreshGoogleIdentityBackups").addEventListener("click",loadGoogleIdentityBackups);
+document.getElementById("previewGoogleIdentityRestore").addEventListener("click",()=>runGoogleIdentityRestorePreview(false));
+document.getElementById("applyGoogleIdentityRestore").addEventListener("click",()=>runGoogleIdentityRestorePreview(true));
+document.getElementById("googleIdentityBackupSelect").addEventListener("change",()=>{googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;document.getElementById("googleIdentityRestoreStatus").textContent="Backup changed. Run Preview again.";});
+
 document.getElementById("downloadOwnerBackup").addEventListener("click",async()=>{
  const status=document.getElementById("ownerBackupMessage");status.textContent="Preparing backup…";
  try{
@@ -491,7 +544,7 @@ async function loadOwnerRewards(){
   const r=await fetch("/api/owner/rewards",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),d=await r.json();
   if(!r.ok)throw new Error(d.message||"Could not load reward catalog");
   select.innerHTML='<option value="">Select saved free reward</option>'+d.items.filter(x=>x.distribution!=="paid").map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+(x.type==="frame"?"Frame":"Entry")+"</option>").join("");
-  list.innerHTML=d.items.length?d.items.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">'+(x.type==="frame"?"Profile Frame":"Room Entry")+' · '+(x.distribution==="paid"?"Paid Store · "+Number(x.priceCoins||0).toLocaleString("en-IN")+" Coins":"Free Grant")+' · Required Level '+Number(x.levelRequired||1)+' · '+(x.enabled?"Visible":"Hidden")+"</div><div class=\"muted\" style=\"word-break:break-all\">"+escapeHtml(x.assetUrl)+"</div><div class=\"muted\">Format: "+escapeHtml(String(x.assetFormat||"url").toUpperCase())+"</div><button class=\"btn secondary\" type=\"button\" data-toggle-owner-reward=\""+escapeHtml(x.id)+"\">"+(x.enabled?"Hide from Store":"Show in Store")+"</button> <button class=\"btn secondary\" type=\"button\" data-remove-owner-reward=\""+escapeHtml(x.id)+"\">Remove from Catalog</button></article>').join(""):'<p class="muted">No custom rewards added yet.</p>';
+  list.innerHTML=d.items.length?d.items.map(x=>'<article class="module"><b>'+escapeHtml(x.name)+'</b><div class="muted">'+(x.type==="frame"?"Profile Frame":"Room Entry")+' · '+(x.distribution==="paid"?"Paid Store · "+Number(x.priceCoins||0).toLocaleString("en-IN")+" Coins":"Free Grant")+' · Required Level '+Number(x.levelRequired||1)+' · '+(x.enabled?"Visible":"Hidden")+"</div><div class=\"muted\" style=\"word-break:break-all\">"+escapeHtml(x.assetUrl)+"</div><div class=\"muted\">Format: "+escapeHtml(String(x.assetFormat||"url").toUpperCase())+"</div><button class=\"btn secondary\" type=\"button\" data-toggle-owner-reward=\""+escapeHtml(x.id)+"\">"+(x.enabled?"Hide from Store":"Show in Store")+"</button> <button class=\"btn secondary\" type=\"button\" data-remove-owner-reward=\""+escapeHtml(x.id)+"\">Remove from Catalog</button></article>").join(""):'<p class="muted">No custom rewards added yet.</p>';
  }catch(e){list.innerHTML='<p class="muted">'+escapeHtml(e.message)+'</p>';}
 }
 document.getElementById("ownerRewardAddForm").addEventListener("submit",async e=>{
@@ -817,8 +870,19 @@ document.getElementById("resetStaffPermissions").addEventListener("click",async(
 async function loadStaffGovernance(){const msg=document.getElementById("staffGovernanceMessage");msg.textContent="Loading governance records…";try{const r=await fetch("/api/owner/staff/governance",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load records");const sel=document.getElementById("emergencyStaffSelect");sel.innerHTML='<option value="">Choose staff</option>'+d.staff.map(x=>'<option value="'+escapeHtml(x.profileId)+'">'+escapeHtml(x.role)+' · '+escapeHtml(x.profileId)+(x.blocked?' · BLOCKED':'')+'</option>').join("");document.getElementById("staffPermissionHistory").innerHTML=d.permissionHistory.length?d.permissionHistory.slice(0,40).map(x=>'<article class="module"><b>Huka ID '+escapeHtml(x.profileId)+'</b><div class="muted">'+escapeHtml(new Date(x.at).toLocaleString("en-IN"))+' · Allowed: '+escapeHtml((x.allow||[]).join(", ")||"None")+' · Denied: '+escapeHtml((x.deny||[]).join(", ")||"None")+(x.expiresAt?' · Expires: '+escapeHtml(new Date(x.expiresAt).toLocaleString("en-IN")):' · No expiry')+'</div></article>').join(""):'<p class="muted">No permission changes yet.</p>';document.getElementById("staffActivityReport").innerHTML=d.activity.length?d.activity.slice(0,80).map(x=>'<article class="module"><b>'+escapeHtml(x.role)+' · Huka ID '+escapeHtml(x.profileId)+'</b><div class="muted">'+escapeHtml(x.method)+' '+escapeHtml(x.path)+' · '+escapeHtml(x.module)+' · '+escapeHtml(new Date(x.at).toLocaleString("en-IN"))+'</div></article>').join(""):'<p class="muted">No staff activity recorded yet.</p>';const pending=d.approvals.filter(x=>x.status==="pending");document.getElementById("staffApprovalQueue").innerHTML=pending.length?pending.map(x=>'<article class="module"><b>'+escapeHtml(x.action)+' · Huka ID '+escapeHtml(x.profileId)+'</b><div class="muted">'+escapeHtml(x.details)+'</div><div class="muted">'+escapeHtml(new Date(x.createdAt).toLocaleString("en-IN"))+'</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" type="button" data-approval="'+escapeHtml(x.id)+'" data-decision="approved">Approve</button><button class="btn secondary" type="button" data-approval="'+escapeHtml(x.id)+'" data-decision="rejected">Reject</button></div></article>').join(""):'<p class="muted">No pending requests.</p>';document.getElementById("staffApprovalQueue").querySelectorAll("[data-approval]").forEach(btn=>btn.addEventListener("click",async()=>{const rr=await fetch("/api/owner/staff/approval-decision",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({id:btn.dataset.approval,decision:btn.dataset.decision})});const dd=await rr.json();if(!rr.ok){msg.textContent=dd.message||"Could not review request";return;}await loadStaffGovernance();}));msg.textContent="Logs updated. Work report tracks Staff Panel module/API activity.";}catch(e){msg.textContent=e.message;}}
 document.getElementById("refreshStaffGovernance").addEventListener("click",loadStaffGovernance);document.getElementById("blockStaffAccess").addEventListener("click",()=>setEmergencyStaffAccess(true));document.getElementById("restoreStaffAccess").addEventListener("click",()=>setEmergencyStaffAccess(false));async function setEmergencyStaffAccess(blocked){const id=document.getElementById("emergencyStaffSelect").value,msg=document.getElementById("staffGovernanceMessage");if(!id){msg.textContent="Choose a staff member first.";return;}if(!confirm((blocked?"Block":"Restore")+" Staff Panel access for Huka ID "+id+"?"))return;try{const r=await fetch("/api/owner/staff/emergency-access",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId:id,blocked})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not update access");msg.textContent=d.message||("Access "+(blocked?"blocked":"restored"));await loadStaffGovernance();}catch(e){msg.textContent=e.message;}}document.getElementById("previewStaffPermissions").addEventListener("click",()=>{const id=document.getElementById("permissionStaffSelect").value;if(!id){document.getElementById("staffGovernanceMessage").textContent="Select a staff member in Custom Staff Permissions first.";return;}const selected=[...document.querySelectorAll("#permissionModules input[data-permission]:checked")].map(x=>x.closest("label").innerText.trim());document.getElementById("staffGovernanceMessage").textContent="Preview for Huka ID "+id+": "+(selected.join(" · ")||"No modules enabled");});
 document.querySelectorAll("[data-owner-find]").forEach(button=>button.addEventListener("click",()=>{const term=button.dataset.ownerFind;const headings=[...document.querySelectorAll("#dashboard h2,#dashboard h3")];const target=headings.find(h=>h.textContent.toLowerCase().includes(term.toLowerCase()))||headings.find(h=>term.toLowerCase().includes(h.textContent.toLowerCase()));if(target){target.scrollIntoView({behavior:"smooth",block:"start"});target.setAttribute("tabindex","-1");target.focus({preventScroll:true});}}));
+async function ownerGoogleLogin(){
+ const err=document.getElementById("loginError"); err.textContent="Verifying linked Owner Google account…";
+ try {
+  const provider=new firebase.auth.GoogleAuthProvider(); provider.setCustomParameters({prompt:"select_account"});
+  const result=await ownerFirebaseAuth.signInWithPopup(provider); const idToken=await result.user.getIdToken(true);
+  const response=await fetch("/api/owner/google-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})});
+  const data=await response.json(); if(!response.ok) throw new Error(data.message||"Owner Google verification failed.");
+  token=data.token; showDashboard(); await loadDashboard();
+ } catch(error) { err.textContent=error.message||"Owner Google login failed."; }
+}
+document.getElementById("ownerGoogleLogin").addEventListener("click",ownerGoogleLogin);
 function showDashboard(){loginView.classList.add('hidden');dashboard.classList.remove('hidden');logoutButton.classList.remove('hidden');loadOwnerPrivacySettings();}
-document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('loginError');err.textContent='Checking…';try{const r=await fetch('/api/owner/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:document.getElementById('ownerKey').value})});const d=await r.json();if(!r.ok)throw new Error(d.message||'Login failed');token=d.token;document.getElementById('ownerKey').value='';showDashboard();await loadDashboard();}catch(x){err.textContent=x.message;}});
+
 logoutButton.addEventListener('click',async()=>{try{await fetch('/api/owner/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}finally{token='';dashboard.classList.add('hidden');loginView.classList.remove('hidden');logoutButton.classList.add('hidden')}});
 
 async function loadOwnerPrivacySettings(){
