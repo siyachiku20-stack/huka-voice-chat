@@ -33,7 +33,6 @@ test("invalid export shape is rejected", () => {
   assert.throws(() => buildInventory({}), /profiles object/);
 });
 
-
 test("legacy Google UID maps are counted without exposing UIDs and conflicts require review", () => {
   const report = buildInventory({
     profiles: {
@@ -52,7 +51,27 @@ test("legacy Google UID maps are counted without exposing UIDs and conflicts req
   assert.equal(report.legacyGoogleAccountMappingCount, 3);
   assert.equal(report.googleLoginAccountMappingCount, 1);
   assert.equal(report.conflictingGoogleUidMappingCount, 1);
+  assert.equal(report.conflictingHukaIdMappingCount, 0);
   assert.equal(report.orphanedGoogleUidMappingCount, 2);
+  assert.equal(report.migrationRequiredBeforeGoogleLoginRollout, true);
+  assert.equal(JSON.stringify(report).includes("PRIVATE_UID"), false);
+});
+
+test("one Huka ID mapped to multiple different Google UIDs is detected without exposing UIDs", () => {
+  const report = buildInventory({
+    profiles: {
+      "100011": { googleUid: "PRIVATE_UID_A" }
+    },
+    googleAccounts: {
+      "PRIVATE_UID_B": "100011"
+    },
+    googleLoginAccounts: {
+      "PRIVATE_UID_A": "100011"
+    }
+  });
+  assert.equal(report.conflictingGoogleUidMappingCount, 0);
+  assert.equal(report.conflictingHukaIdMappingCount, 1);
+  assert.equal(report.orphanedGoogleUidMappingCount, 0);
   assert.equal(report.migrationRequiredBeforeGoogleLoginRollout, true);
   assert.equal(JSON.stringify(report).includes("PRIVATE_UID"), false);
 });
