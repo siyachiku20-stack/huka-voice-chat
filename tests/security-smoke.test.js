@@ -146,6 +146,8 @@ test("Automatic backups include authoritative Google UID mappings", () => {
   assert.match(server, /googleAuthMappingsBackedUp/);
   assert.match(server, /identitySnapshotConsistent: false/);
   assert.match(server, /identitySnapshotNote/);
+  assert.match(server, /identitySnapshotConsistent: false/);
+  assert.match(server, /identitySnapshotNote/);
 });
 
 test("Login page offers Google first and keeps staff login on the same Google flow", () => {
@@ -185,7 +187,11 @@ test("Google identity backup restore is Owner-only, dry-run first, and merge-onl
   assert.ok(start >= 0 && end > start, "Google identity restore route must be present");
   assert.match(handler, /dryRun/);
   assert.match(handler, /RESTORE GOOGLE IDENTITIES/);
-  assert.match(handler, /batch\.create/);
+  assert.match(handler, /firestore\.runTransaction/);
+  assert.match(handler, /tx\.create/);
+  assert.match(handler, /if \(!dryRun\)/);
+  assert.match(handler, /identitySnapshotConsistent !== true/);
+  assert.doesNotMatch(handler, /batch\.set/);
   assert.match(handler, /liveByUid/);
   assert.match(handler, /liveByHukaId/);
   assert.match(handler, /profile\.googleUid/);
