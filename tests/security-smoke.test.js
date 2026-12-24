@@ -96,7 +96,7 @@ test("Google login does not reuse legacy googleAccounts mappings", () => {
 });
 
 test("Automatic backups include authoritative Google UID mappings", () => {
-  assert.match(server, /googleUsersSnapshot\s*=\s*await firestore\.collection\(["']huka_voice_chat_auth["']\)/);
+  assert.match(server, /authUsersSnapshot\s*=\s*await firestore\.collection\(["']huka_voice_chat_auth["']\)/);
   assert.match(server, /googleAuthMappingsBackedUp/);
 });
 
