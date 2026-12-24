@@ -54,6 +54,8 @@ test("legacy Google UID maps are counted without exposing UIDs and conflicts req
   assert.equal(report.conflictingHukaIdMappingCount, 0);
   assert.equal(report.orphanedGoogleUidMappingCount, 2);
   assert.equal(report.migrationRequiredBeforeGoogleLoginRollout, true);
+  assert.equal(report.confirmedLegacyMatchCount, 0);
+  assert.ok(report.conflictReportCount >= 1);
   assert.equal(JSON.stringify(report).includes("PRIVATE_UID"), false);
 });
 
@@ -73,5 +75,36 @@ test("one Huka ID mapped to multiple different Google UIDs is detected without e
   assert.equal(report.conflictingHukaIdMappingCount, 1);
   assert.equal(report.orphanedGoogleUidMappingCount, 0);
   assert.equal(report.migrationRequiredBeforeGoogleLoginRollout, true);
+  assert.ok(report.conflictReport.some(item => item.conflictType === "one_huka_id_multiple_google_uids"));
   assert.equal(JSON.stringify(report).includes("PRIVATE_UID"), false);
+});
+
+
+test("only a single fully agreeing UID-to-profile mapping is listed as confirmed", () => {
+  const report = buildInventory({
+    profiles: {
+      "100006": { id: "100006", googleUid: "PRIVATE_MATCH_UID" },
+      "100007": { id: "100007", googleUid: "PRIVATE_CONFLICT_UID" }
+    },
+    googleAccounts: {
+      "PRIVATE_MATCH_UID": "100006",
+      "PRIVATE_CONFLICT_UID": "100008",
+      "PRIVATE_ORPHAN_UID": "100099"
+    },
+    googleLoginAccounts: {
+      "PRIVATE_MATCH_UID": "100006"
+    }
+  });
+  assert.equal(report.confirmedLegacyMatchCount, 1);
+  assert.deepEqual(report.confirmedLegacyMatches[0], {
+    hukaId: "100006",
+    uidFingerprint: report.confirmedLegacyMatches[0].uidFingerprint
+  });
+  assert.match(report.confirmedLegacyMatches[0].uidFingerprint, /^[a-f0-9]{16}$/);
+  assert.ok(report.conflictReport.some(item => item.conflictType === "mapping_sources_disagree"));
+  assert.ok(report.conflictReport.some(item => item.conflictType === "missing_or_duplicate_profile_match"));
+  const serialized = JSON.stringify(report);
+  assert.equal(serialized.includes("PRIVATE_MATCH_UID"), false);
+  assert.equal(serialized.includes("PRIVATE_CONFLICT_UID"), false);
+  assert.equal(serialized.includes("PRIVATE_ORPHAN_UID"), false);
 });
