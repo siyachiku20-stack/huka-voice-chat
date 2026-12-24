@@ -8,7 +8,7 @@ This implementation is on feature/google-login-identity-v1. It is not merged int
 
 - The Google Login API verifies Firebase ID tokens with revocation checking enabled.
 - The API requires the Firebase sign-in provider to be google.com and the email claim to be verified.
-- A dedicated Firestore identity registry at huka_voice_chat_auth/google_users maps each verified Firebase UID to one Huka ID.
+- A dedicated Firestore identity registry at huka_voice_chat_auth/registry/google_users maps each verified Firebase UID to one Huka ID; its allocator document is at huka_voice_chat_auth/meta.
 - New ID allocation is protected by a Firestore transaction and a counter document at huka_voice_chat_auth/meta.
 - New non-Owner IDs start at 100011.
 - The Owner UID is accepted only when it exactly matches the server environment variable HUKA_OWNER_GOOGLE_UID, and it can only resolve to protected Huka ID 100001.
@@ -34,15 +34,13 @@ Old non-Owner records remain stored but are not used as the new Google identity.
 
 ## Validation status
 
-- GitHub Actions run #38 completed successfully on Node 18 and Node 20, including server syntax checks, source-level security tests, and parsing the Owner Panel inline JavaScript.
-- These source-level checks do not replace Firebase Emulator or isolated-project tests, browser/Android tests, Firestore concurrency checks, or a backup restore rehearsal.
-- The merge-only authoritative-registry restore endpoint, Owner Panel Preview/Apply controls, and source-level tests have been added, but no Firebase Emulator or isolated-project rehearsal has been run yet.
+- PR #5 Automated Tests and Node.js 18/20 security checks passed on commit 5f7b22d5038be8ff8841a11775725dc2797e0680.
+- Dependent PR #8 Firestore Emulator provisioning, automatic-backup, and restore tests passed on commit d0636bac96b624b4252f4a5000ff9d35032b9b9a; Node.js 18/20 security and client-flow checks also passed.
+- These emulator and source-level checks do not replace an isolated non-production Firebase project rehearsal or real browser/Android interaction tests.
 
 ## Not done
 
-- The new identity restore endpoint has not yet been rehearsed against a non-production Firestore project.
-- No conflict, timeout, or partial-failure integration tests have been run against Firestore.
-
+- The identity restore flow has passed the automated Firestore Emulator tests, but has not been rehearsed against a separate non-production Firebase project.
 - No production account was linked or reset.
 - No Google UID was enrolled.
 - No Firebase/Render environment variable or secret was changed.
