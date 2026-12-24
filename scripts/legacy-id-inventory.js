@@ -9,12 +9,13 @@ function buildInventory(data) {
   if (!profiles || typeof profiles !== "object" || Array.isArray(profiles)) throw new Error("Input must contain a profiles object.");
 
   const ids = Object.keys(profiles);
-  const numericIds = ids.filter(id => /^\d+$/.test(id));
+  const numericIds = ids.filter(id => /^\\d+$/.test(id));
   const malformedIdCount = ids.length - numericIds.length;
   const reservedFloor = 100011;
   const occupiedNewRange = numericIds.filter(id => Number(id) >= reservedFloor);
   const uidCounts = new Map();
   const uidToIds = new Map();
+  const hukaIdToUids = new Map();
   const legacyGoogleAccounts = data.googleAccounts && typeof data.googleAccounts === "object" && !Array.isArray(data.googleAccounts) ? data.googleAccounts : {};
   const googleLoginAccounts = data.googleLoginAccounts && typeof data.googleLoginAccounts === "object" && !Array.isArray(data.googleLoginAccounts) ? data.googleLoginAccounts : {};
 
@@ -24,6 +25,8 @@ function buildInventory(data) {
     if (!uid || !hukaId) return;
     if (!uidToIds.has(uid)) uidToIds.set(uid, new Set());
     uidToIds.get(uid).add(hukaId);
+    if (!hukaIdToUids.has(hukaId)) hukaIdToUids.set(hukaId, new Set());
+    hukaIdToUids.get(hukaId).add(uid);
   };
 
   for (const id of ids) {
@@ -39,6 +42,7 @@ function buildInventory(data) {
   for (const [uid, id] of Object.entries(googleLoginAccounts)) addUidMapping(uid, id);
 
   const conflictingGoogleUidMappingCount = [...uidToIds.values()].filter(mappedIds => mappedIds.size > 1).length;
+  const conflictingHukaIdMappingCount = [...hukaIdToUids.values()].filter(mappedUids => mappedUids.size > 1).length;
   const orphanedGoogleUidMappingCount = [...Object.entries(legacyGoogleAccounts), ...Object.entries(googleLoginAccounts)]
     .filter(([uid, id]) => typeof uid !== "string" || !uid.trim() || !profiles[String(id)]).length;
 
@@ -59,28 +63,29 @@ function buildInventory(data) {
     legacyGoogleAccountMappingCount: Object.keys(legacyGoogleAccounts).length,
     googleLoginAccountMappingCount: Object.keys(googleLoginAccounts).length,
     conflictingGoogleUidMappingCount,
+    conflictingHukaIdMappingCount,
     orphanedGoogleUidMappingCount,
     nextUserIdCounter: Number.isSafeInteger(Number(data.nextUserId)) ? Number(data.nextUserId) : null,
     firstUnoccupiedSequentialId,
     migrationRequiredBeforeGoogleLoginRollout:
       occupiedNewRange.length > 0 || malformedIdCount > 0 || duplicateGoogleUidProfileCount > 0 ||
-      conflictingGoogleUidMappingCount > 0 || orphanedGoogleUidMappingCount > 0 ||
-      Object.keys(legacyGoogleAccounts).length > 0
+      conflictingGoogleUidMappingCount > 0 || conflictingHukaIdMappingCount > 0 ||
+      orphanedGoogleUidMappingCount > 0 || Object.keys(legacyGoogleAccounts).length > 0
   };
 }
 
 function main() {
   const inputPath = process.argv[2];
   if (!inputPath) {
-    process.stderr.write("Usage: node scripts/legacy-id-inventory.js <sanitized-export.json>\n");
+    process.stderr.write("Usage: node scripts/legacy-id-inventory.js <sanitized-export.json>\\n");
     process.exitCode = 2;
     return;
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(inputPath, "utf8"));
-    process.stdout.write(JSON.stringify(buildInventory(parsed), null, 2) + "\n");
+    process.stdout.write(JSON.stringify(buildInventory(parsed), null, 2) + "\\n");
   } catch (error) {
-    process.stderr.write("Inventory failed: " + error.message + "\n");
+    process.stderr.write("Inventory failed: " + error.message + "\\n");
     process.exitCode = 1;
   }
 }
