@@ -9,9 +9,9 @@ This runbook covers the separate Google UID registry introduced by Google Login 
 There are two related stores:
 
 - The ordinary Huka application data and the googleLoginAccounts mirror, stored with the normal Huka state.
-- The authoritative identity registry in Firestore at huka_voice_chat_auth/google_users, plus the allocator document at huka_voice_chat_auth/meta.
+- The authoritative identity registry in Firestore at huka_voice_chat_auth/registry/google_users, plus the allocator document at huka_voice_chat_auth/meta.
 
-Automatic Firestore backups capture both the ordinary application maps and the authoritative Google UID registry. The manual JSON restore endpoint restores ordinary application data, but deliberately preserves the live googleLoginAccounts mirror and does not restore the authoritative Firestore UID registry. A successful manual JSON restore is not, by itself, a complete Google identity restore.
+Automatic Firestore backups capture both the ordinary application maps and the authoritative Google UID registry. The UID mapping records are stored under each backup at auth/google_users/records, with the allocator metadata at auth/meta. The manual JSON restore endpoint restores ordinary application data, but deliberately preserves the live googleLoginAccounts mirror and does not restore the authoritative Firestore UID registry. A successful manual JSON restore is not, by itself, a complete Google identity restore.
 
 ## New Owner-only identity restore endpoint
 
@@ -40,7 +40,7 @@ This endpoint does not restore missing Huka profiles, does not resolve conflicti
 - Never lower nextGoogleUserId; keep it above all allocated/reserved numeric Huka IDs.
 - Restore only into the same isolated test project after checking project identity and backup provenance.
 - If a UID maps to different Huka IDs in the live store and backup, stop; do not choose one automatically.
-- If a Huka ID is already owned by a different UID, stop and investigate.
+- If a Huka ID is already owned by a different Google UID, stop and investigate.
 - Keep Owner ID 100001 separate. Do not infer or enroll an Owner UID from an email address or an old backup.
 
 ## Rehearsal acceptance checklist
@@ -58,4 +58,4 @@ This endpoint does not restore missing Huka profiles, does not resolve conflicti
 
 ## Current implementation boundary
 
-The merge-only endpoint is implemented in the draft branch, but it has not been exercised against Firebase Emulator or an isolated Firebase project. Do not call the restore feature production-validated until the full rehearsal checklist passes. Legacy-ID inventory/migration, browser/Android validation, Firestore concurrency testing, and Owner UID configuration review remain release gates.
+The merge-only endpoint and automatic backup logic have passed the automated Firestore Emulator tests on the dependent PR branch, but have not been exercised against a separate non-production Firebase project. Do not call the restore feature production-validated until the full rehearsal checklist passes. Legacy-ID inventory/migration, browser/Android validation, and Owner UID configuration review remain release gates.
