@@ -95,6 +95,15 @@ test("Google login does not reuse legacy googleAccounts mappings", () => {
   assert.doesNotMatch(registerHandler, /Object\.entries\(db\.profiles/);
 });
 
+test("Manual backup restore preserves live Google identity mappings and never rolls back the allocator", () => {
+  const start = server.indexOf('app.post("/api/owner/backup/restore"');
+  const end = server.indexOf('app.get("/api/owner/complaints"', start);
+  const restoreHandler = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "backup restore handler must be present");
+  assert.match(restoreHandler, /googleLoginAccounts:\s*objectOrEmpty\(db\.googleLoginAccounts\)/);
+  assert.match(restoreHandler, /nextGoogleUserId:\s*Math\.max\(100011,\s*Number\(db\.nextGoogleUserId\)/);
+});
+
 test("Automatic backups include authoritative Google UID mappings", () => {
   assert.match(server, /authUsersSnapshot\s*=\s*await firestore\.collection\(["']huka_voice_chat_auth["']\)/);
   assert.match(server, /googleAuthMappingsBackedUp/);
