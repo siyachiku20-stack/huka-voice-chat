@@ -2488,7 +2488,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     const liveByHukaId = new Map();
     for (const doc of liveSnapshot.docs) {
       const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
-      if (!uid || doc.id !== firestoreDocId(uid) || !/^\\d{6,}$/.test(hukaId)) return res.status(409).json({ ok:false, message:"Live identity registry contains an invalid record. No changes were made." });
+      if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) return res.status(409).json({ ok:false, message:"Live identity registry contains an invalid record. No changes were made." });
       if (liveByUid.has(uid) || liveByHukaId.has(hukaId)) return res.status(409).json({ ok:false, message:"Live identity registry contains duplicate ownership. No changes were made." });
       liveByUid.set(uid,hukaId); liveByHukaId.set(hukaId,uid);
     }
@@ -2496,7 +2496,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     let ownerRecordsSkipped = 0;
     for (const doc of recordsSnapshot.docs) {
       const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
-      if (!uid || doc.id !== firestoreDocId(uid) || !/^\\d{6,}$/.test(hukaId)) return res.status(409).json({ ok:false, message:"Backup contains an invalid identity record. No changes were made." });
+      if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) return res.status(409).json({ ok:false, message:"Backup contains an invalid identity record. No changes were made." });
       if (backupByUid.has(uid) || backupByHukaId.has(hukaId)) return res.status(409).json({ ok:false, message:"Backup contains duplicate identity ownership. No changes were made." });
       backupByUid.set(uid,hukaId); backupByHukaId.set(hukaId,uid);
       if (hukaId === "100001") { ownerRecordsSkipped++; continue; }
