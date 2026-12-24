@@ -4476,7 +4476,6 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
   }
 
   db.googleLoginAccounts ||= {};
-  const knownId = String(db.googleLoginAccounts[uid] || "");
   const authRoot = firestore.collection("huka_voice_chat_auth");
   const uidRef = authRoot.collection("google_users").doc(firestoreDocId(uid));
   const metaRef = authRoot.doc("meta");
@@ -4487,11 +4486,6 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
     if (!ownerProfile || String(ownerProfile.id) !== "100001") {
       const error = new Error("Protected Owner profile 100001 is missing.");
       error.statusCode = 503; error.publicMessage = "Owner account is not ready. Please contact support.";
-      throw error;
-    }
-    if (knownId && knownId !== "100001") {
-      const error = new Error("Owner UID is already mapped to another Huka ID.");
-      error.statusCode = 409; error.publicMessage = "This Google account is already assigned to a different Huka account.";
       throw error;
     }
     await firestore.runTransaction(async tx => {
@@ -4508,12 +4502,6 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
     return {id:"100001",profile:ownerProfile,isNewUser:false};
   }
 
-  if (knownId === "100001") {
-    const error = new Error("Non-Owner UID is mapped to protected Owner ID.");
-    error.statusCode = 409; error.publicMessage = "This Google account is not authorized for the Owner account.";
-    throw error;
-  }
-
   const transactionResult = await firestore.runTransaction(async tx => {
     const existing = await tx.get(uidRef);
     if (existing.exists) {
@@ -4524,23 +4512,6 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
         throw error;
       }
       return {id:mappedId,isNewUser:false};
-    }
-
-    if (knownId) {
-      if (!db.profiles?.[knownId] || knownId === "100001") {
-        const error = new Error("Existing Google mapping points to a missing or protected profile.");
-        error.statusCode = 409; error.publicMessage = "This Google account mapping needs support review.";
-        throw error;
-      }
-      const legacyProfileRef = profileCollection.doc(firestoreDocId(knownId));
-      const legacyProfileSnapshot = await tx.get(legacyProfileRef);
-      if (!legacyProfileSnapshot.exists) {
-        const error = new Error("Mapped profile is not present in Firestore.");
-        error.statusCode = 503; error.publicMessage = "Account data is still syncing. Please try again later.";
-        throw error;
-      }
-      tx.create(uidRef,{uid,hukaId:knownId,kind:"user",createdAt:Date.now()});
-      return {id:knownId,isNewUser:false};
     }
 
     const metaSnapshot = await tx.get(metaRef);
@@ -4565,7 +4536,8 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
 
   const id = String(transactionResult.id);
   let profile = db.profiles?.[id];
-  if (transactionResult.isNewUser || profile?.__authReservation) {
+  const wasReservation = Boolean(profile?.__authReservation);
+  if (transactionResult.isNewUser || wasReservation) {
     if (db.appSettings?.registrationEnabled === false) {
       const error = new Error("New registration is disabled.");
       error.statusCode = 403; error.publicMessage = "New account registration is temporarily disabled.";
@@ -4594,7 +4566,7 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
   profile.googleEmail = String(decoded.email || profile.googleEmail || "").toLowerCase();
   db.googleLoginAccounts[uid] = id;
   saveDB();
-  return {id,profile,isNewUser:transactionResult.isNewUser || Boolean(profile.__authReservation)};
+  return {id,profile,isNewUser:transactionResult.isNewUser || wasReservation};
 }
 
 function getUser(socket) {
