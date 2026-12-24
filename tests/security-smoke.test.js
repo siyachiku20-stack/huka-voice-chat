@@ -50,6 +50,16 @@ test("Staff approval request endpoint requires a staff session", () => {
   assert.match(server, /app\.post\(["']\/api\/staff\/approval-requests["'],\s*requireHukaStaff/);
 });
 
+test("Staff Google login requires a non-revoked verified Google provider token", () => {
+  const start = server.indexOf('app.post("/api/staff/google-login"');
+  const end = server.indexOf("function requireHukaCoinSeller", start);
+  const handler = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Staff Google login route must be present");
+  assert.match(handler, /verifyIdToken\(idToken, true\)/);
+  assert.match(handler, /sign_in_provider\?\.sign_in_provider/);
+  assert.match(handler, /email_verified !== true/);
+});
+
 test("Google account link and change endpoints require Owner", () => {
   assert.match(server, /app\.post\(["']\/api\/owner\/accounts\/link-google["'],\s*requireHukaOwner/);
   assert.match(server, /app\.post\(["']\/api\/owner\/accounts\/change-google["'],\s*requireHukaOwner/);
