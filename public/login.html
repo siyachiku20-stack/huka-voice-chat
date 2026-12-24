@@ -149,7 +149,9 @@ async function googleLogin(redirectPath = "/index.html") {
 
 // STAFF LOGIN: same Google account already linked to the Huka profile and assigned by Owner.
 function staffGoogleLogin() {
-    googleLogin("/staff");
+    // The Staff Panel owns its separate Google verification and role check.
+    // Do not run general user registration before staff authentication.
+    window.location.assign("/staff");
 }
 
 // GOOGLE TOKEN VERIFICATION
