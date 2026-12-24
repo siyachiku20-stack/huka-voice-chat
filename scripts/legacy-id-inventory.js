@@ -63,18 +63,20 @@ function buildInventory(data) {
   for (const [uid, mappings] of uidSources.entries()) {
     const idsForUid = [...new Set(mappings.map(item => item.hukaId))].sort();
     const profileIds = [...new Set(mappings.filter(item => item.source === "profile").map(item => item.hukaId))];
-    const mappingSourcesAgree = idsForUid.length === 1;
     const hasProfile = profileIds.length === 1 && Boolean(profiles[profileIds[0]]);
-    const allSourcesAgree = mappings.every(item => item.hukaId === profileIds[0]);
+    const allSourcesAgree = hasProfile && mappings.every(item => item.hukaId === profileIds[0]);
     const fingerprint = uidFingerprint(uid);
-    if (mappingSourcesAgree && hasProfile && allSourcesAgree) {
+    if (hasProfile && allSourcesAgree) {
       confirmedLegacyMatches.push({hukaId:profileIds[0],uidFingerprint:fingerprint});
     } else {
+      const hasExternalDisagreement = hasProfile && mappings.some(
+        item => item.source !== "profile" && item.hukaId !== profileIds[0]
+      );
       conflictReport.push({
         uidFingerprint:fingerprint,
         hukaIds:idsForUid,
         conflictType:!hasProfile ? "missing_or_duplicate_profile_match" :
-          !mappingSourcesAgree ? "one_uid_multiple_huka_ids" : "mapping_sources_disagree"
+          hasExternalDisagreement ? "mapping_sources_disagree" : "one_uid_multiple_huka_ids"
       });
     }
   }
