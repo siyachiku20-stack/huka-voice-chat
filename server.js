@@ -393,7 +393,19 @@ async function runAutomaticFirestoreBackup() {
         await batch.commit();
       }
     }
-    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(db.nextUserId) || 100001, nextRoomId: Number(db.nextRoomId) || 100001 }, { merge: true });
+    // Back up the authoritative Google UID mappings and allocator metadata too.
+    const authUsersSnapshot = await firestore.collection("huka_voice_chat_auth").collection("google_users").get();
+    const authRecords = backupRef.collection("auth").doc("google_users").collection("records");
+    for (let offset = 0; offset < authUsersSnapshot.docs.length; offset += 350) {
+      const batch = firestore.batch();
+      for (const doc of authUsersSnapshot.docs.slice(offset, offset + 350)) {
+        batch.set(authRecords.doc(doc.id), doc.data());
+      }
+      await batch.commit();
+    }
+    const authMetaSnapshot = await firestore.collection("huka_voice_chat_auth").doc("meta").get();
+    await backupRef.collection("auth").doc("meta").set(authMetaSnapshot.exists ? authMetaSnapshot.data() : { nextGoogleUserId: 100011 });
+    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(db.nextUserId) || 100001, nextRoomId: Number(db.nextRoomId) || 100001, googleAuthMappingsBackedUp: authUsersSnapshot.size }, { merge: true });
     const old = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").get();
     const expired = old.docs.slice(7);
     for (const doc of expired) await firestore.recursiveDelete(doc.ref);
