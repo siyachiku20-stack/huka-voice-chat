@@ -32,7 +32,7 @@ function buildInventory(data) {
     readOnly: true,
     profileCount: ids.length,
     numericProfileIdCount: numericIds.length,
-    malformedProfileIdCount,
+    malformedProfileIdCount: malformedIdCount,
     legacyProfilesAtOrAboveReservedFloor: occupiedNewRange.length,
     reservedFloorSlotOccupied: occupied.has(reservedFloor),
     duplicateGoogleUidProfileCount,
