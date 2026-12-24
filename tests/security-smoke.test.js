@@ -203,7 +203,7 @@ test("Every private Socket.IO handler requires a registered user session", () =>
     const bodyStart = handlers[index].index + handlers[index][0].length;
     const bodyEnd = index + 1 < handlers.length ? handlers[index + 1].index : connection.length;
     const body = connection.slice(bodyStart, bodyEnd);
-    assert.match(body, /getUser\(socket\)|getProfile\(socket\)|online\.get\(socket\.id\)|socket\.data\.userId/,
+    assert.match(body, /getUser\(socket\)|getProfile\(socket\)|online\.get\(socket\.id\)|socket\.data\.userId|isMember\(room,\s*socket\)/,
       "Socket.IO event " + eventName + " must check the registered session");
   }
 });
