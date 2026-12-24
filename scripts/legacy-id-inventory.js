@@ -9,7 +9,7 @@ function buildInventory(data) {
   if (!profiles || typeof profiles !== "object" || Array.isArray(profiles)) throw new Error("Input must contain a profiles object.");
 
   const ids = Object.keys(profiles);
-  const numericIds = ids.filter(id => /^\\d+$/.test(id));
+  const numericIds = ids.filter(id => /^\d+$/.test(id));
   const malformedIdCount = ids.length - numericIds.length;
   const reservedFloor = 100011;
   const occupiedNewRange = numericIds.filter(id => Number(id) >= reservedFloor);
@@ -77,15 +77,15 @@ function buildInventory(data) {
 function main() {
   const inputPath = process.argv[2];
   if (!inputPath) {
-    process.stderr.write("Usage: node scripts/legacy-id-inventory.js <sanitized-export.json>\\n");
+    process.stderr.write("Usage: node scripts/legacy-id-inventory.js <sanitized-export.json>\n");
     process.exitCode = 2;
     return;
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(inputPath, "utf8"));
-    process.stdout.write(JSON.stringify(buildInventory(parsed), null, 2) + "\\n");
+    process.stdout.write(JSON.stringify(buildInventory(parsed), null, 2) + "\n");
   } catch (error) {
-    process.stderr.write("Inventory failed: " + error.message + "\\n");
+    process.stderr.write("Inventory failed: " + error.message + "\n");
     process.exitCode = 1;
   }
 }
