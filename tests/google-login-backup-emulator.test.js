@@ -12,7 +12,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const admin = require("firebase-admin");
 
-const PROJECT_ID = "demo-huka-voice-chat";
+const PROJECT_ID = "demo-huka-backup-tests";
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST, "Refusing to run without FIRESTORE_EMULATOR_HOST");
 assert.match(String(process.env.GCLOUD_PROJECT || PROJECT_ID), /^demo-/,
   "Refusing to run unless the Firebase project is an isolated demo project");
