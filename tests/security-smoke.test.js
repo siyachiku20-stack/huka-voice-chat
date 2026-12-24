@@ -122,6 +122,6 @@ test("Home and room registration do not trust client-stored Huka IDs", () => {
 });
 
 test("Huka ID mapping validator accepts six-digit and longer sequential IDs", () => {
-  assert.match(server, /!\/^\\d\{6,\}\$\/.test\(mappedId\)/);
-  assert.match(server, /Number\(mappedId\) < 100011/);
+  assert.ok(server.includes('if (!/^\\d{6,}$/.test(mappedId) || Number(mappedId) < 100011'));
+
 });
