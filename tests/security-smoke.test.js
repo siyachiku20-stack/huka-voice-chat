@@ -134,3 +134,20 @@ test("Huka ID mapping validator accepts six-digit and longer sequential IDs", ()
   assert.ok(server.includes('if (!/^\\d{6,}$/.test(mappedId) || Number(mappedId) < 100011'));
 
 });
+
+test("Google identity backup restore is Owner-only, dry-run first, and merge-only", () => {
+  assert.match(server, /app\.post\(["']\/api\/owner\/google-identities\/restore["'],\s*requireHukaOwner/);
+  const start = server.indexOf('app.post("/api/owner/google-identities/restore"');
+  const end = server.indexOf('app.get("/api/owner/complaints"', start);
+  const handler = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Google identity restore route must be present");
+  assert.match(handler, /dryRun/);
+  assert.match(handler, /RESTORE GOOGLE IDENTITIES/);
+  assert.match(handler, /batch\.create/);
+  assert.match(handler, /liveByUid/);
+  assert.match(handler, /liveByHukaId/);
+  assert.match(handler, /profile\.googleUid/);
+  assert.match(handler, /missing\.length > 400/);
+  assert.match(handler, /hukaId === "100001"/);
+  assert.doesNotMatch(handler, /batch\.delete|\.delete\(/);
+});
