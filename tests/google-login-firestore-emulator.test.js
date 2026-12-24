@@ -33,6 +33,7 @@ const context = {
   Math,
   Number,
   Object,
+  Promise,
   String,
   Boolean,
   process: { env: { HUKA_OWNER_GOOGLE_UID: "verified-owner-test-uid" } },
