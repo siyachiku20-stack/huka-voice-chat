@@ -54,7 +54,8 @@ test("legacy Google UID maps are counted without exposing UIDs and conflicts req
   assert.equal(report.conflictingHukaIdMappingCount, 0);
   assert.equal(report.orphanedGoogleUidMappingCount, 2);
   assert.equal(report.migrationRequiredBeforeGoogleLoginRollout, true);
-  assert.equal(report.confirmedLegacyMatchCount, 0);
+  assert.equal(report.confirmedLegacyMatchCount, 1);
+  assert.equal(report.confirmedLegacyMatches[0].hukaId, "100011");
   assert.ok(report.conflictReportCount >= 1);
   assert.equal(JSON.stringify(report).includes("PRIVATE_UID"), false);
 });
