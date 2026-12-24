@@ -92,6 +92,22 @@ test("Google UID registry uses a valid Firestore document subcollection path", (
   assert.doesNotMatch(server, /collection\(["']huka_voice_chat_auth["']\)\.collection\(["']google_users["']\)/);
 });
 
+test("Owner Huka ID cannot be mapped to a second Google UID", () => {
+  const start = server.indexOf("async function ensureGoogleLoginProfile");
+  const end = server.indexOf("function getUser(socket)", start);
+  const handler = server.slice(start, end);
+  assert.match(handler, /where\(["']hukaId["'],\s*["']==["'],\s*["']100001["']\)/);
+  assert.match(handler, /ownerMappings\.docs\.some\(doc => doc\.id !== firestoreDocId\(uid\)\)/);
+});
+
+test("New Google ID allocation checks the authoritative UID registry before reservation", () => {
+  const start = server.indexOf("async function ensureGoogleLoginProfile");
+  const end = server.indexOf("function getUser(socket)", start);
+  const handler = server.slice(start, end);
+  assert.match(handler, /where\(["']hukaId["'],\s*["']==["'],\s*String\(candidate\)\)/);
+  assert.match(handler, /candidateMappings\.empty/);
+});
+
 test("New Google identities use a dedicated Firestore mapping and transactional ID reservation", () => {
   assert.match(server, /collection\(["']huka_voice_chat_auth["']\)/);
   assert.match(server, /collection\(["']google_users["']\)/);
