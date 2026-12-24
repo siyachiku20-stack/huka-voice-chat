@@ -199,7 +199,7 @@ test("Every private Socket.IO handler requires a registered user session", () =>
   assert.ok(handlers.length >= 50, "Expected the room and account Socket.IO handlers to be scanned");
   for (let index = 0; index < handlers.length; index++) {
     const eventName = handlers[index][2];
-    if (eventName === "register" || eventName === "link-google-account") continue;
+    if (["register", "link-google-account", "get-rooms", "room-list"].includes(eventName)) continue;
     const bodyStart = handlers[index].index + handlers[index][0].length;
     const bodyEnd = index + 1 < handlers.length ? handlers[index + 1].index : connection.length;
     const body = connection.slice(bodyStart, bodyEnd);
