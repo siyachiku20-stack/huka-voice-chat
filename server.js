@@ -555,6 +555,41 @@ app.post("/api/owner/login", (req, res) => {
   res.json({ ok: true, token, expiresIn: 14400 });
 });
 
+app.post("/api/owner/google-login", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const ip = String(req.ip || req.socket.remoteAddress || "unknown");
+  const attempt = hukaOwnerLoginAttempts.get(ip) || { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
+  if (attempt.resetAt <= Date.now()) { attempt.count = 0; attempt.resetAt = Date.now() + 15 * 60 * 1000; }
+  if (attempt.count >= 8) return res.status(429).json({ok:false,message:"Too many Owner login attempts. Try again later."});
+  attempt.count += 1; hukaOwnerLoginAttempts.set(ip,attempt);
+  try {
+    if (!firebaseReady || !admin || !firestore) return res.status(503).json({ok:false,message:"Owner Google verification is not configured on the server."});
+    const idToken = String(req.body?.idToken || "");
+    if (!idToken) return res.status(400).json({ok:false,message:"Google token missing."});
+    const decoded = await admin.auth().verifyIdToken(idToken,true);
+    if (decoded.firebase?.sign_in_provider !== "google.com" || decoded.email_verified !== true) {
+      return res.status(401).json({ok:false,message:"Use the verified Google account linked to Owner ID 100001."});
+    }
+    const ownerUid = String(process.env.HUKA_OWNER_GOOGLE_UID || "").trim();
+    if (!ownerUid) return res.status(503).json({ok:false,message:"Owner Google account has not been configured by the authorized project administrator."});
+    if (String(decoded.uid) !== ownerUid) return res.status(403).json({ok:false,message:"This Google account is not authorized for Owner ID 100001."});
+    const identity = await ensureGoogleLoginProfile(decoded,"Huka Owner");
+    if (String(identity.id) !== "100001") return res.status(403).json({ok:false,message:"Verified Google account is not linked to Owner ID 100001."});
+    hukaOwnerLoginAttempts.delete(ip);
+    const token = crypto.randomBytes(32).toString("hex");
+    hukaOwnerSessions.set(token,{expiresAt:Date.now()+4*60*60*1000,createdAt:Date.now(),authMethod:"google",uid:String(decoded.uid),profileId:"100001"});
+    recordSecurityEvent({type:"login",source:"owner",action:"owner_google_login_success",profileId:"100",userName:"Huka Owner",details:"Owner Panel accessed using verified linked Google identity."});
+    saveDB();
+    return res.json({ok:true,token,expiresIn:14400,authMethod:"google",hukaId:"100001"});
+  } catch (error) {
+    const status = Number(error.statusCode) || 401;
+    if (status >= 500) console.error("Owner Google Login Error:",error.message);
+    recordSecurityEvent({type:"security_alert",source:"owner",action:"owner_google_login_failed",details:"Owner Google verification failed."});
+    saveDB();
+    return res.status(status).json({ok:false,message:error.publicMessage || "Owner Google verification failed."});
+  }
+});
+
 app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   hukaOwnerSessions.delete(token);
