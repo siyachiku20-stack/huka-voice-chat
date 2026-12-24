@@ -66,3 +66,15 @@ test("Owner and Staff panels include their expected security workflows", () => {
   assert.match(ownerPage, /Permission/i);
   assert.match(staffPage, /approval/i);
 });
+
+
+test("account deletion stays disabled until a reviewed implementation is ready", () => {
+  assert.match(server, /accountDeletion:\s*["']disabled["']/);
+  assert.doesNotMatch(server, /app\.(?:post|delete)\(\s*["']\/api\/account\/delete["']/);
+  assert.doesNotMatch(server, /app\.(?:post|delete)\(\s*["']\/api\/user\/delete-account["']/);
+});
+
+test("protected Owner profile remains required by backup restore", () => {
+  assert.match(server, /incoming\.profiles\[["']100001["']\]/);
+  assert.match(server, /protectedOwnerProfile\s*=\s*db\.profiles\?\.\[["']100001["']\]/);
+});
