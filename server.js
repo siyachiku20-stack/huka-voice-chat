@@ -2496,44 +2496,112 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     if (!backupSnapshot.exists || backupSnapshot.data()?.status !== "completed") return res.status(404).json({ ok:false, message:"A completed automatic backup with that ID was not found." });
     const backupData = backupSnapshot.data() || {};
     const recordsRef = backupRef.collection("auth").doc("google_users").collection("records");
-    const [recordsSnapshot, backupMetaSnapshot, liveSnapshot, liveMetaSnapshot] = await Promise.all([recordsRef.get(), backupRef.collection("auth").doc("meta").get(), firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get(), firestore.collection("huka_voice_chat_auth").doc("meta").get()]);
+    const [recordsSnapshot, backupMetaSnapshot] = await Promise.all([
+      recordsRef.get(),
+      backupRef.collection("auth").doc("meta").get()
+    ]);
     const expectedCount = Number(backupData.googleAuthMappingsBackedUp);
-    if (!Number.isInteger(expectedCount) || expectedCount < 0 || recordsSnapshot.size !== expectedCount || !backupMetaSnapshot.exists) return res.status(409).json({ ok:false, message:"Backup identity records are incomplete or their count does not match. No changes were made." });
-    const liveByUid = new Map();
-    const liveByHukaId = new Map();
-    for (const doc of liveSnapshot.docs) {
-      const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
-      if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) return res.status(409).json({ ok:false, message:"Live identity registry contains an invalid record. No changes were made." });
-      if (liveByUid.has(uid) || liveByHukaId.has(hukaId)) return res.status(409).json({ ok:false, message:"Live identity registry contains duplicate ownership. No changes were made." });
-      liveByUid.set(uid,hukaId); liveByHukaId.set(hukaId,uid);
+    if (!Number.isInteger(expectedCount) || expectedCount < 0 || recordsSnapshot.size !== expectedCount || !backupMetaSnapshot.exists) {
+      return res.status(409).json({ ok:false, message:"Backup identity records are incomplete or their count does not match. No changes were made." });
     }
-    const backupByUid = new Map(), backupByHukaId = new Map(), missing = [];
+    const backupMeta = backupMetaSnapshot.data() || {};
+    const backupByUid = new Map(), backupByHukaId = new Map();
     let ownerRecordsSkipped = 0;
     for (const doc of recordsSnapshot.docs) {
       const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
-      if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) return res.status(409).json({ ok:false, message:"Backup contains an invalid identity record. No changes were made." });
-      if (backupByUid.has(uid) || backupByHukaId.has(hukaId)) return res.status(409).json({ ok:false, message:"Backup contains duplicate identity ownership. No changes were made." });
-      backupByUid.set(uid,hukaId); backupByHukaId.set(hukaId,uid);
+      if (!uid || doc.id !== firestoreDocId(uid) || !/^\\d{6,}$/.test(hukaId)) {
+        return res.status(409).json({ ok:false, message:"Backup contains an invalid identity record. No changes were made." });
+      }
+      if (backupByUid.has(uid) || backupByHukaId.has(hukaId)) {
+        return res.status(409).json({ ok:false, message:"Backup contains duplicate identity ownership. No changes were made." });
+      }
+      backupByUid.set(uid,hukaId);
+      backupByHukaId.set(hukaId,uid);
       if (hukaId === "100001") { ownerRecordsSkipped++; continue; }
-      if (Number(hukaId) < 100011) return res.status(409).json({ ok:false, message:"Backup contains a non-Owner ID below the reserved range. No changes were made." });
-      const currentUidId = liveByUid.get(uid), currentIdUid = liveByHukaId.get(hukaId);
-      if (currentUidId && currentUidId !== hukaId) return res.status(409).json({ ok:false, message:"A Google UID maps to different Huka IDs in the live registry and backup. No changes were made." });
-      if (currentIdUid && currentIdUid !== uid) return res.status(409).json({ ok:false, message:"A Huka ID belongs to a different Google UID in the live registry. No changes were made." });
-      if (currentUidId === hukaId) continue;
-      const profile = db.profiles?.[hukaId];
-      if (!profile || String(profile.googleUid || "") !== uid) return res.status(409).json({ ok:false, message:"A matching live Huka profile is missing or belongs to another Google account. Reconcile application data separately first. No changes were made." });
-      missing.push({uid,hukaId,docId:doc.id,data:item});
+      if (Number(hukaId) < 100011) {
+        return res.status(409).json({ ok:false, message:"Backup contains a non-Owner ID below the reserved range. No changes were made." });
+      }
     }
-    if (missing.length > 400) return res.status(413).json({ ok:false, message:"Too many missing mappings for one atomic restore. No changes were made; use a reviewed batch-recovery procedure." });
-    const backupMeta = backupMetaSnapshot.data() || {};
-    const highestRestoredId = missing.reduce((max,item)=>Math.max(max,Number(item.hukaId)+1),100011);
-    const nextGoogleUserId = Math.max(100011,Number(db.nextGoogleUserId)||100011,Number(liveMetaSnapshot.data()?.nextGoogleUserId)||100011,Number(backupMeta.nextGoogleUserId)||100011,highestRestoredId);
-    const plan = {backupId,totalBackupMappings:recordsSnapshot.size,alreadyPresent:recordsSnapshot.size-ownerRecordsSkipped-missing.length,missingMappings:missing.length,ownerRecordsSkipped,nextGoogleUserId};
-    if (dryRun) return res.json({ok:true,dryRun:true,message:"Preflight passed. No identity records were changed.",plan});
-    const batch = firestore.batch(), liveCollection = firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users");
-    for (const item of missing) batch.create(liveCollection.doc(item.docId),item.data);
-    batch.set(firestore.collection("huka_voice_chat_auth").doc("meta"),{nextGoogleUserId,updatedAt:Date.now(),restoredFromBackup:backupId},{merge:true});
-    await batch.commit();
+    const liveCollection = firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users");
+    const liveMetaRef = firestore.collection("huka_voice_chat_auth").doc("meta");
+    const plan = await firestore.runTransaction(async tx => {
+      // Read the live registry and allocator inside the same transaction that
+      // creates missing records. Concurrent logins/restores force a retry.
+      const [liveSnapshot, liveMetaSnapshot] = await Promise.all([
+        tx.get(liveCollection),
+        tx.get(liveMetaRef)
+      ]);
+      const liveByUid = new Map(), liveByHukaId = new Map();
+      for (const doc of liveSnapshot.docs) {
+        const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
+        if (!uid || doc.id !== firestoreDocId(uid) || !/^\\d{6,}$/.test(hukaId)) {
+          const error = new Error("Live identity registry contains an invalid record.");
+          error.statusCode = 409; throw error;
+        }
+        if (liveByUid.has(uid) || liveByHukaId.has(hukaId)) {
+          const error = new Error("Live identity registry contains duplicate ownership.");
+          error.statusCode = 409; throw error;
+        }
+        liveByUid.set(uid,hukaId); liveByHukaId.set(hukaId,uid);
+      }
+      const missing = [];
+      for (const [uid,hukaId] of backupByUid) {
+        if (hukaId === "100001") continue;
+        const currentUidId = liveByUid.get(uid), currentIdUid = liveByHukaId.get(hukaId);
+        if (currentUidId && currentUidId !== hukaId) {
+          const error = new Error("A Google UID maps to different Huka IDs in the live registry and backup.");
+          error.statusCode = 409; throw error;
+        }
+        if (currentIdUid && currentIdUid !== uid) {
+          const error = new Error("A Huka ID belongs to a different Google UID in the live registry.");
+          error.statusCode = 409; throw error;
+        }
+        if (currentUidId === hukaId) continue;
+        missing.push({uid,hukaId,docId:firestoreDocId(uid)});
+      }
+      if (missing.length > 400) {
+        const error = new Error("Too many missing mappings for one atomic restore.");
+        error.statusCode = 413; throw error;
+      }
+      // Verify every matching live profile inside the same transaction too.
+      const profileRefs = missing.map(item => firestore.collection(FIRESTORE_ROOT).doc("state").collection("profiles").doc(firestoreDocId(item.hukaId)));
+      const profileSnapshots = await Promise.all(profileRefs.map(ref => tx.get(ref)));
+      for (let i=0;i<missing.length;i++) {
+        const profile = profileSnapshots[i].data() || {};
+        if (!profileSnapshots[i].exists || String(profile.id || "") !== missing[i].hukaId || String(profile.googleUid || "") !== missing[i].uid) {
+          const error = new Error("A matching live Huka profile is missing or belongs to another Google account.");
+          error.statusCode = 409; throw error;
+        }
+      }
+      const highestRestoredId = missing.reduce((max,item)=>Math.max(max,Number(item.hukaId)+1),100011);
+      const nextGoogleUserId = Math.max(
+        100011,
+        Number(db.nextGoogleUserId)||100011,
+        Number(liveMetaSnapshot.data()?.nextGoogleUserId)||100011,
+        Number(backupMeta.nextGoogleUserId)||100011,
+        highestRestoredId
+      );
+      // All reads are complete. Apply only missing mappings and a monotonic
+      // allocator update atomically with the conflict checks above.
+      for (const item of missing) {
+        const backupItem = recordsSnapshot.docs.find(doc => doc.id === item.docId)?.data();
+        tx.create(liveCollection.doc(item.docId),backupItem);
+      }
+      tx.set(liveMetaRef,{nextGoogleUserId,updatedAt:Date.now(),restoredFromBackup:backupId},{merge:true});
+      return {
+        backupId,
+        totalBackupMappings:recordsSnapshot.size,
+        alreadyPresent:recordsSnapshot.size-ownerRecordsSkipped-missing.length,
+        missingMappings:missing.length,
+        ownerRecordsSkipped,
+        nextGoogleUserId,
+        restoredItems:missing
+      };
+    });
+    const responsePlan = {...plan};
+    delete responsePlan.restoredItems;
+    if (dryRun) return res.json({ok:true,dryRun:true,message:"Preflight passed. No identity records were changed.",plan:responsePlan});
+    const missing = plan.restoredItems;
     db.googleLoginAccounts ||= {}; for (const item of missing) db.googleLoginAccounts[item.uid]=item.hukaId;
     db.nextGoogleUserId=Math.max(Number(db.nextGoogleUserId)||100011,nextGoogleUserId);
     saveDB();
