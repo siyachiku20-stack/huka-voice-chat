@@ -15,7 +15,7 @@ Automatic Firestore backups capture both the ordinary application maps and the a
 
 ## New Owner-only identity restore endpoint
 
-The Owner Panel now lists completed automatic identity backups and provides Preview and Apply controls. The underlying POST /api/owner/google-identities/restore endpoint is available in this draft branch only. It is protected by the existing Owner session guard and is merge-only: it creates missing mapping documents and never overwrites or deletes existing registry records.
+The Owner Panel lists automatic identity backups and provides Preview and Apply controls. The endpoint is protected by the existing Owner session guard. Restore conflict checks, profile checks, missing-record creation, and the allocator update now run in one Firestore transaction so concurrent logins/restores cause a transaction retry rather than a stale counter write. Dry-run is read-only. Apply is deliberately blocked unless the backup is explicitly marked `identitySnapshotConsistent: true`.
 
 1. Call with backupId and dryRun=true (or omit dryRun). The endpoint verifies that the backup is completed, the recorded mapping count matches the backup records, record IDs are consistent, and there are no duplicate or conflicting UID/Huka-ID assignments.
 2. Before applying, it requires each missing non-Owner mapping to match an already-present live profile whose googleUid is the same UID. It skips Owner ID 100001 rather than restoring or guessing the Owner UID.
@@ -58,4 +58,4 @@ This endpoint does not restore missing Huka profiles, does not resolve conflicti
 
 ## Current implementation boundary
 
-The merge-only endpoint and automatic backup logic have passed the automated Firestore Emulator tests on the dependent PR branch, but have not been exercised against a separate non-production Firebase project. Do not call the restore feature production-validated until the full rehearsal checklist passes. Legacy-ID inventory/migration, browser/Android validation, and Owner UID configuration review remain release gates.
+The restore preflight and apply path now use a Firestore transaction, but the current automatic backup is explicitly marked `identitySnapshotConsistent: false`. Preview is read-only; Apply fails closed until a coordinated snapshot protocol is implemented and validated. This code has not been rehearsed against a separate non-production Firebase project. Legacy-ID inventory/migration, browser/Android validation, Owner Google-auth integration, and Owner UID configuration review remain release gates.
