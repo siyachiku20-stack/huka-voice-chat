@@ -77,6 +77,11 @@ test("Google login requires a verified Google provider token and Owner UID enrol
   assert.match(server, /Owner Google account setup is still required/);
 });
 
+test("Google UID registry uses a valid Firestore document subcollection path", () => {
+  assert.match(server, /doc\\(["']registry["']\\)\\.collection\\(["']google_users["']\\)/);
+  assert.doesNotMatch(server, /collection\\(["']huka_voice_chat_auth["']\\)\\.collection\\(["']google_users["']\\)/);
+});
+
 test("New Google identities use a dedicated Firestore mapping and transactional ID reservation", () => {
   assert.match(server, /collection\(["']huka_voice_chat_auth["']\)/);
   assert.match(server, /collection\(["']google_users["']\)/);
