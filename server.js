@@ -583,36 +583,13 @@ app.get("/api/owner/security", requireHukaOwner, (req, res) => {
   res.set("Cache-Control","no-store"); res.json({ok:true,events,sessions,alerts,totals:{events:Object.keys(db.securityEvents||{}).length,activeSessions:sessions.length,alerts:alerts.length}});
 });
 // OWNER-VERIFIED LINK: owner must independently verify ownership of the old Huka ID.
-app.post("/api/owner/accounts/link-google", requireHukaOwner, async (req, res) => {
-  try {
-    if (!firebaseReady) return res.status(503).json({ ok: false, message: "Google service unavailable." });
-    const profileId = String(req.body?.profileId || "").trim();
-    const email = String(req.body?.email || "").trim().toLowerCase();
-    if (!/^\d{4,20}$/.test(profileId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ ok: false, message: "Enter a valid Huka ID and Google email." });
-    }
-    const profile = db.profiles?.[profileId];
-    if (!profile || String(profile.id) !== profileId) return res.status(404).json({ ok: false, message: "Huka ID not found." });
-    if (profile.googleUid) return res.status(409).json({ ok: false, message: "This Huka ID already has a Google account linked." });
-    const account = await admin.auth().getUserByEmail(email);
-    if (!account.emailVerified) return res.status(400).json({ ok: false, message: "Google email must be verified first." });
-    db.googleAccounts ||= {};
-    const uid = String(account.uid);
-    const existing = db.googleAccounts[uid];
-    const linkedProfile = Object.entries(db.profiles || {}).find(([, p]) => String(p.googleUid || "") === uid);
-    if ((existing && String(existing) !== profileId) || (linkedProfile && linkedProfile[0] !== profileId)) {
-      return res.status(409).json({ ok: false, message: "This Google account is already linked to another Huka ID." });
-    }
-    profile.googleUid = uid;
-    profile.googleEmail = String(account.email || email).toLowerCase();
-    db.googleAccounts[uid] = profileId;
-    saveDB();
-    return res.json({ ok: true, profileId, email: profile.googleEmail, message: "Google account linked. Existing Huka data was preserved." });
-  } catch (error) {
-    if (error.code === "auth/user-not-found") return res.status(404).json({ ok: false, message: "Google account not found in Firebase Authentication. Ask the user to sign in with Google once, then retry." });
-    console.error("Owner Google link error:", error.message);
-    return res.status(500).json({ ok: false, message: "Could not link Google account." });
-  }
+app.post("/api/owner/accounts/link-google", requireHukaOwner, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.status(409).json({
+    ok: false,
+    code: "ACCOUNT_OWNERSHIP_PROOF_REQUIRED",
+    message: "Google linking is temporarily disabled until the existing Huka ID owner can independently prove account ownership. No account data was changed."
+  });
 });
 
 
@@ -631,29 +608,13 @@ const HUKA_STAFF_ROLES = [
 ];
 
 // Owner-only Google account replacement. Owner confirms the old link and Firebase verifies the new email.
-app.post("/api/owner/accounts/change-google", requireHukaOwner, async (req, res) => {
-  try {
-    if (!firebaseReady) return res.status(503).json({ok:false,message:"Google service unavailable."});
-    const profileId=String(req.body?.profileId||"").trim(),oldEmail=String(req.body?.oldEmail||"").trim().toLowerCase(),newEmail=String(req.body?.newEmail||"").trim().toLowerCase();
-    if (!/^\d{4,20}$/.test(profileId)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(oldEmail)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)||oldEmail===newEmail) return res.status(400).json({ok:false,message:"Enter Huka ID, current linked email and a different new email."});
-    const profile=db.profiles?.[profileId];
-    if(!profile||String(profile.id)!==profileId)return res.status(404).json({ok:false,message:"Huka ID not found."});
-    if(!profile.googleUid||String(profile.googleEmail||"").toLowerCase()!==oldEmail)return res.status(409).json({ok:false,message:"Current email does not match the account linked to this Huka ID."});
-    const account=await admin.auth().getUserByEmail(newEmail);
-    if(!account.emailVerified)return res.status(400).json({ok:false,message:"The new Google email must be verified first."});
-    const uid=String(account.uid);
-    const linked=Object.entries(db.profiles||{}).find(([id,p])=>id!==profileId&&String(p?.googleUid||"")===uid);
-    if(linked||(db.googleAccounts?.[uid]&&String(db.googleAccounts[uid])!==profileId))return res.status(409).json({ok:false,message:"This Google account is already linked to another Huka ID."});
-    const oldUid=String(profile.googleUid);db.googleAccounts||={};
-    if(db.googleAccounts[oldUid]&&String(db.googleAccounts[oldUid])===profileId)delete db.googleAccounts[oldUid];
-    profile.googleUid=uid;profile.googleEmail=String(account.email||newEmail).toLowerCase();db.googleAccounts[uid]=profileId;
-    let revoked=0;for(const [token,session] of hukaStaffSessions.entries())if(String(session.profileId)===profileId){hukaStaffSessions.delete(token);revoked++;}
-    recordSecurityEvent({type:"security_alert",source:"owner",action:"google_account_changed",profileId:String(profile.displayId||profileId),userName:String(profile.name||"Huka User"),details:"Owner replaced the linked Google account after confirming the current email and verified new email; staff sessions revoked: "+revoked});
-    saveDB();res.set("Cache-Control","no-store");return res.json({ok:true,profileId,email:profile.googleEmail,revokedStaffSessions:revoked,message:"Google account changed. Active Staff Panel sessions were logged out."});
-  }catch(error){
-    if(error.code==="auth/user-not-found")return res.status(404).json({ok:false,message:"New Google account not found. Ask the user to sign in once, then retry."});
-    console.error("Owner Google account change error:",error.message);return res.status(500).json({ok:false,message:"Could not change the linked Google account."});
-  }
+app.post("/api/owner/accounts/change-google", requireHukaOwner, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.status(409).json({
+    ok: false,
+    code: "ACCOUNT_OWNERSHIP_PROOF_REQUIRED",
+    message: "Google account replacement is temporarily disabled until the existing Huka ID owner can independently prove account ownership. No account data was changed."
+  });
 });
 
 app.get("/api/owner/accounts/google", requireHukaOwner, (req, res) => {
