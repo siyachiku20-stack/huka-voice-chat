@@ -117,14 +117,19 @@ test("New Google identities use a dedicated Firestore mapping and transactional 
   assert.match(server, /tx\.create\(reservedProfileRef/);
 });
 
-test("Google login does not reuse legacy googleAccounts mappings", () => {
-  const start = server.indexOf('socket.on("register"');
-  const end = server.indexOf('socket.on("link-google-account"', start);
-  const registerHandler = server.slice(start, end);
-  assert.ok(start >= 0 && end > start, "register handler must be present");
-  assert.match(registerHandler, /ensureGoogleLoginProfile\(decoded/);
-  assert.doesNotMatch(registerHandler, /db\.googleAccounts\[/);
-  assert.doesNotMatch(registerHandler, /Object\.entries\(db\.profiles/);
+test("Legacy Google Huka IDs are adopted only with verified profile and conflict checks", () => {
+  const start = server.indexOf("async function ensureGoogleLoginProfile");
+  const end = server.indexOf("function getUser(socket)", start);
+  const handler = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Google identity provisioner must be present");
+  assert.match(handler, /db\.googleAccounts\?\.\[uid\]/);
+  assert.match(handler, /legacyProfile\.id\) !== legacyMappedId/);
+  assert.match(handler, /duplicateUidProfile/);
+  assert.match(handler, /duplicateLegacyId/);
+  assert.match(handler, /registry\.where\(["']hukaId["'],\s*["']==["'],\s*legacyMappedId\)/);
+  assert.match(handler, /tx\.create\(uidRef,\{uid,hukaId:legacyMappedId,kind:["']legacy_migration["']/);
+  assert.match(handler, /No account data was changed/);
+  assert.match(handler, /No changes were made/);
 });
 
 test("Manual backup restore preserves live Google identity mappings and never rolls back the allocator", () => {
