@@ -8669,8 +8669,9 @@ if (bountyProfile) {
 
   /* HUKA ROOM SOCIAL: SERVER-AUTHORITATIVE PACKETS, MIC PK, PK AND EFFECTS */
   socket.on("social-room-state", (data, callback) => {
+    const user = getUser(socket);
     const room = getRoom(socket);
-    if (!room || !isMember(room, socket)) return reply(callback, {ok:false,message:"Join a room first."});
+    if (!user || !room || !isMember(room, socket)) return reply(callback, {ok:false,message:"Join a room first."});
     room.social ||= {packets:[],micPk:null,effect:{background:"",entry:"none",gift:"none"},pkHistory:[]};
     reply(callback,{ok:true,packets:room.social.packets.slice(-20),micPk:room.social.micPk,pk:room.social.pk||null,effect:room.social.effect,pkHistory:room.social.pkHistory.slice(-20)});
   });
