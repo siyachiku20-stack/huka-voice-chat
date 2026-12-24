@@ -17,7 +17,8 @@ This implementation is on feature/google-login-identity-v1. It is not merged int
 - The login screen no longer offers the unfinished Mobile Number Login button. Staff Login uses the same Google authentication flow.
 - Automatic Firestore backups include the separate Google UID mapping collection and allocator metadata.
 - Manual JSON backup restore preserves the live Google UID mapping mirror and uses the maximum current/incoming Google ID counter.
-- A separate restore runbook documents the boundary between ordinary application-data restore and authoritative UID-registry recovery.
+- A separate Owner-only, dry-run-first, merge-only endpoint restores missing Google UID mappings from a completed automatic backup. It refuses conflicts, requires matching live profiles, skips Owner ID 100001, and commits at most 400 missing mappings atomically.
+- The restore runbook documents the boundary between ordinary application-data restore and authoritative UID-registry recovery.
 
 ## Required server configuration before any deployment
 
@@ -36,9 +37,12 @@ Old non-Owner records remain stored but are not used as the new Google identity.
 - GitHub Actions run #2 completed successfully on Node 20 for the source-level security smoke tests and server syntax check.
 - The workflow now tests both Node 18 and Node 20. The matrix run for the latest commit is queued/pending and must finish before claiming both versions pass.
 - These source-level checks do not replace Firebase Emulator or isolated-project tests, browser/Android tests, Firestore concurrency checks, or a backup restore rehearsal.
-- The backup/restore runbook explicitly records that automated authoritative-registry restore is not implemented yet.
+- The merge-only authoritative-registry restore endpoint and source-level tests have been added, but no Firebase Emulator or isolated-project rehearsal has been run yet.
 
 ## Not done
+
+- The new identity restore endpoint has not yet been rehearsed against a non-production Firestore project.
+- No conflict, timeout, or partial-failure integration tests have been run against Firestore.
 
 - No production account was linked or reset.
 - No Google UID was enrolled.
