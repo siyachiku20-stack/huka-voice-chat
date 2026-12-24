@@ -66,3 +66,24 @@ test("Owner and Staff panels include their expected security workflows", () => {
   assert.match(ownerPage, /Permission/i);
   assert.match(staffPage, /approval/i);
 });
+
+test("Google account linking fails closed until existing Huka ID ownership is proven", () => {
+  const linkStart = server.indexOf('app.post("/api/owner/accounts/link-google"');
+  const linkEnd = server.indexOf("const HUKA_STAFF_ROLES = [", linkStart);
+  const linkRoute = server.slice(linkStart, linkEnd);
+  assert.match(linkRoute, /requireHukaOwner/);
+  assert.match(linkRoute, /status\(409\)/);
+  assert.match(linkRoute, /ACCOUNT_OWNERSHIP_PROOF_REQUIRED/);
+  assert.doesNotMatch(linkRoute, /getUserByEmail|googleAccounts\[|profile\.googleUid\s*=|saveDB\(\)/);
+});
+
+test("Google account replacement fails closed until existing Huka ID ownership is proven", () => {
+  const changeStart = server.indexOf('app.post("/api/owner/accounts/change-google"');
+  const changeEnd = server.indexOf('app.get("/api/owner/accounts/google"', changeStart);
+  const changeRoute = server.slice(changeStart, changeEnd);
+  assert.match(changeRoute, /requireHukaOwner/);
+  assert.match(changeRoute, /status\(409\)/);
+  assert.match(changeRoute, /ACCOUNT_OWNERSHIP_PROOF_REQUIRED/);
+  assert.doesNotMatch(changeRoute, /getUserByEmail|googleAccounts\[|profile\.googleUid\s*=|saveDB\(\)/);
+});
+
