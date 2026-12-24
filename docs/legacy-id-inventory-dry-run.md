@@ -1,31 +1,27 @@
 # Legacy Huka ID inventory (dry-run only)
 
-This tool is a local, read-only pre-migration inventory. It does not call Firebase, Render, or any network service. It does not write or modify the supplied export, profiles, IDs, counters, or backups.
+This local tool reads a sanitized JSON export and performs no network calls or writes. The output is a **private reconciliation report**, not an aggregate-only report: it contains Huka IDs, UID fingerprints, confirmed candidate pairs, and conflict entries. Keep the input and full output in an access-controlled local workspace. Never commit or paste them into GitHub or chat.
 
-## Use
+## Input and run
 
-1. A parent/guardian or authorized project maintainer should create and verify a fresh backup through the project's normal secure process.
-2. Work only with a local sanitized copy in a trusted development environment. Do not upload production exports, service-account credentials, UID lists, emails, names, or tokens to GitHub or chat.
-3. Run:
+The input must be a JSON object with a `profiles` object and optional `googleAccounts`, `googleLoginAccounts`, and `nextUserId` fields. The shape must be prepared by an authorized maintainer from the actual source collections; do not assume a raw Firestore export already has this shape.
 
 ```sh
 node scripts/legacy-id-inventory.js /path/to/sanitized-export.json
 ```
 
-4. Save the aggregate report locally in the secure project workspace. The script prints counts and allocation checks only; it does not print profile IDs, names, emails, or Google UIDs.
+Use a verified backup and an immutable local copy. The tool does not authenticate to Firebase and cannot fetch production data itself.
 
 ## Report meaning
 
-- `legacyProfilesAtOrAboveReservedFloor`: existing numeric profile IDs at or above 100011. These may block sequential allocation and must be reviewed before rollout.
-- `reservedFloorSlotOccupied`: whether 100011 already exists.
-- `duplicateGoogleUidProfileCount`: profiles participating in duplicate non-empty Google UID values; investigate privately without copying identifiers into tickets.
-- `legacyGoogleAccountMappingCount` and `googleLoginAccountMappingCount`: counts of legacy and newer UID-to-Huka-ID map entries; no UID values are printed.
-- `conflictingGoogleUidMappingCount`: UIDs associated with more than one Huka ID across profile and mapping sources.
-- `orphanedGoogleUidMappingCount`: mapping entries whose Huka profile is missing. These require private reconciliation.
-- `malformedProfileIdCount`: profile keys that are not numeric.
-- `firstUnoccupiedSequentialId`: first currently unoccupied numeric key from 100011 upward. This is an observation, not an allocation or permission to use that ID.
-- `migrationRequiredBeforeGoogleLoginRollout`: conservative warning flag, not an automated migration decision.
+- `confirmedLegacyMatches`: only records where a profile explicitly contains a Google UID and every available mapping source agrees on that same Huka ID. Mapping-only entries are **not** confirmed.
+- `conflictReport`: cases needing private manual reconciliation. It includes Huka IDs and one-way UID fingerprints; fingerprints are pseudonymous identifiers, not anonymization.
+- `legacyProfilesAtOrAboveReservedFloor` and `reservedFloorSlotOccupied`: existing IDs that may block sequential allocation from 100011.
+- `duplicateGoogleUidProfileCount`, `conflictingGoogleUidMappingCount`, and `conflictingHukaIdMappingCount`: duplicate or contradictory identity relationships.
+- `orphanedGoogleUidMappingCount`: mapping entries with invalid or missing profile targets.
+- `firstUnoccupiedSequentialId`: observational only; never permission to allocate or migrate that ID.
+- `migrationRequiredBeforeGoogleLoginRollout`: conservative warning flag, not a migration decision.
 
-## Release safety
+## Safety gate
 
-A clean report is not proof that migration is safe. Also reconcile all profile references, room ownership, gifts/wallet history, staff roles, bans, backups, and retention requirements. Do not bulk-delete, rename, merge, or reset accounts. Any migration requires a separately reviewed plan, verified backup and restore rehearsal, conflict report, explicit owner approval, and staged rollback. No production data should be changed by this tool.
+A clean inventory is not proof migration is safe. Reconcile profile references, room ownership, gifts/wallet history, staff roles, bans, backups, and retention requirements. Keep unresolved/conflicting records untouched. A separate migration implementation must be idempotent, transactional, backed up, rehearsed against a restored non-production copy, and independently reviewed before any production approval. This script never migrates accounts.
