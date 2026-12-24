@@ -108,3 +108,20 @@ test("Login page offers Google first and keeps staff login on the same Google fl
   assert.match(loginPage, /googleLogin\(["']\/staff["']\)/);
   assert.doesNotMatch(loginPage, /Mobile Number Login/);
 });
+
+
+test("Home and room registration do not trust client-stored Huka IDs", () => {
+  const home = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
+  const room = fs.readFileSync(path.join(root, "public", "room.js"), "utf8");
+  const homeRegister = home.slice(home.indexOf("socket.emit('register'"), home.indexOf("socket.emit('register'") + 500);
+  const roomRegister = room.slice(room.indexOf('socket.emit("register"'), room.indexOf('socket.emit("register"') + 500);
+  assert.doesNotMatch(homeRegister, /profileId\s*:/);
+  assert.doesNotMatch(roomRegister, /profileId\s*:/);
+  assert.match(homeRegister, /idToken\s*:/);
+  assert.match(roomRegister, /idToken\s*:/);
+});
+
+test("Huka ID mapping validator accepts six-digit and longer sequential IDs", () => {
+  assert.match(server, /!\/^\\d\{6,\}\$\/.test\(mappedId\)/);
+  assert.match(server, /Number\(mappedId\) < 100011/);
+});
