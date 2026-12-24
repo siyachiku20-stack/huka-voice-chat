@@ -4530,8 +4530,8 @@ function reply(callback, data) {
 }
 
 /* GOOGLE IDENTITY PROVISIONING
-   Uses a dedicated UID map and a Firestore transaction. Legacy googleAccounts
-   mappings are intentionally ignored so non-Owner legacy users start fresh.
+   Uses a dedicated UID map and a Firestore transaction. A legacy googleAccounts
+   mapping may be adopted only when its existing profile and all UID/ID links agree.
    HUKA_OWNER_GOOGLE_UID must be explicitly configured before login is enabled. */
 function createFreshGoogleProfile(id, decoded, requestedName) {
   return {
@@ -4638,6 +4638,48 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
         throw error;
       }
       return {id:mappedId,isNewUser:false};
+    }
+
+    // Adopt a legacy UID mapping only when the old profile and every reverse
+    // link agree. Any ambiguity stops login without changing account data.
+    const legacyMappedId = String(db.googleAccounts?.[uid] || "");
+    if (legacyMappedId) {
+      const legacyProfile = db.profiles?.[legacyMappedId];
+      const duplicateUidProfile = Object.entries(db.profiles || {}).find(
+        ([profileId, item]) => profileId !== legacyMappedId && String(item?.googleUid || "") === uid
+      );
+      const duplicateLegacyId = Object.entries(db.googleAccounts || {}).find(
+        ([otherUid, otherId]) => otherUid !== uid && String(otherId) === legacyMappedId
+      );
+      if (!/^\\d{4,20}$/.test(legacyMappedId) || legacyMappedId === "100001" ||
+          !legacyProfile || String(legacyProfile.id) !== legacyMappedId ||
+          (legacyProfile.googleUid && String(legacyProfile.googleUid) !== uid) ||
+          duplicateUidProfile || duplicateLegacyId) {
+        const error = new Error("Legacy Google identity mapping is ambiguous or conflicting.");
+        error.statusCode = 409;
+        error.publicMessage = "Your old Huka account link needs a safe review. No account data was changed.";
+        throw error;
+      }
+      const legacyProfileRef = profileCollection.doc(firestoreDocId(legacyMappedId));
+      const registry = authRoot.doc("registry").collection("google_users");
+      const [profileSnapshot, idMappings, metaSnapshot] = await Promise.all([
+        tx.get(legacyProfileRef),
+        tx.get(registry.where("hukaId", "==", legacyMappedId)),
+        tx.get(metaRef)
+      ]);
+      if (!profileSnapshot.exists ||
+          String(profileSnapshot.data()?.id || "") !== legacyMappedId ||
+          (profileSnapshot.data()?.googleUid && String(profileSnapshot.data()?.googleUid) !== uid) ||
+          !idMappings.empty) {
+        const error = new Error("Legacy profile or Huka ID conflicts with Firestore identity data.");
+        error.statusCode = 409;
+        error.publicMessage = "Your old Huka account link conflicts with saved account data. No changes were made.";
+        throw error;
+      }
+      const nextGoogleUserId = Math.max(100011, Number(metaSnapshot.data()?.nextGoogleUserId) || 100011);
+      tx.create(uidRef,{uid,hukaId:legacyMappedId,kind:"legacy_migration",createdAt:Date.now()});
+      tx.set(metaRef,{nextGoogleUserId,updatedAt:Date.now()},{merge:true});
+      return {id:legacyMappedId,isNewUser:false,isLegacyMigration:true};
     }
 
     if (db.appSettings?.registrationEnabled === false) {
