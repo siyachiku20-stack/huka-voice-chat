@@ -2,7 +2,7 @@
 
 ## Scope
 
-This runbook covers the separate Google UID registry introduced by Google Login Identity v1. It is a non-production rehearsal guide. Do not use it to change production data until the Owner and a qualified maintainer have reviewed the inventory, backup integrity, and rollback plan.
+This runbook covers the separate Google UID registry introduced by Google Login Identity v1. All rehearsals must use a dedicated non-production Firebase project and isolated test accounts. Do not change production data until the Owner and a qualified maintainer have reviewed the inventory, backup integrity, and rollback plan.
 
 ## Important distinction
 
@@ -11,39 +11,51 @@ There are two related stores:
 - The ordinary Huka application data and the googleLoginAccounts mirror, stored with the normal Huka state.
 - The authoritative identity registry in Firestore at huka_voice_chat_auth/google_users, plus the allocator document at huka_voice_chat_auth/meta.
 
-The automatic Firestore backup copies both stores into each backup document. The manual JSON restore endpoint restores ordinary application data, but deliberately preserves the live googleLoginAccounts mirror and does not restore the authoritative Firestore UID registry. A successful manual JSON restore therefore does not, by itself, constitute a complete Google identity restore.
+Automatic Firestore backups capture both the ordinary application maps and the authoritative Google UID registry. The manual JSON restore endpoint restores ordinary application data, but deliberately preserves the live googleLoginAccounts mirror and does not restore the authoritative Firestore UID registry. A successful manual JSON restore is not, by itself, a complete Google identity restore.
+
+## New Owner-only identity restore endpoint
+
+POST /api/owner/google-identities/restore is available in this draft branch only. It is protected by the existing Owner session guard and is merge-only: it creates missing mapping documents and never overwrites or deletes existing registry records.
+
+1. Call with backupId and dryRun=true (or omit dryRun). The endpoint verifies that the backup is completed, the recorded mapping count matches the backup records, record IDs are consistent, and there are no duplicate or conflicting UID/Huka-ID assignments.
+2. Before applying, it requires each missing non-Owner mapping to match an already-present live profile whose googleUid is the same UID. It skips Owner ID 100001 rather than restoring or guessing the Owner UID.
+3. It calculates nextGoogleUserId as the maximum of the reserved floor, current in-memory counter, live Firestore counter, backup counter, and restored IDs plus one.
+4. Only after a clean dry-run, call with dryRun=false and confirmText=RESTORE GOOGLE IDENTITIES. The missing records and counter update are committed in one Firestore batch (maximum 400 missing mappings).
+5. Verify the endpoint response, Firestore registry, mirror, and subsequent login in the isolated project. If the request times out or returns an error, inspect the registry before retrying.
+
+This endpoint does not restore missing Huka profiles, does not resolve conflicting mappings, does not restore Owner identity, and does not perform legacy-account migration. A conflict stops the operation without writes.
 
 ## Before a rehearsal
 
-1. Use a dedicated non-production Firebase project and isolated test accounts only.
-2. Record the target project ID, code commit, backup ID, backup timestamp, and schema version.
-3. Confirm that the backup document has status=completed, googleAuthMappingsBackedUp, the auth/google_users/records subcollection, and the auth/meta document.
-4. Compare the recorded mapping count with the number of registry records copied into the backup. Investigate any mismatch before continuing.
-5. Export a second independent backup of the non-production project and verify that it can be read.
-6. Never paste service-account credentials, ID tokens, refresh tokens, or private keys into chat, issues, or logs.
+1. Record the target Firebase project ID, code commit, backup ID, backup timestamp, and schema version.
+2. Confirm backup status=completed, googleAuthMappingsBackedUp, auth/google_users/records, and auth/meta.
+3. Compare the recorded mapping count with the number of registry records copied into the backup.
+4. Export a second independent backup of the non-production project and verify that it can be read.
+5. Never paste service-account credentials, ID tokens, refresh tokens, or private keys into chat, issues, or logs.
 
 ## Restore rules
 
 - Never blindly replace the live UID registry with an older backup.
 - Never delete live UID records as part of a restore.
-- Never lower nextGoogleUserId; keep it at least the maximum of 100011, the current live counter, the backup counter, and one greater than every reserved numeric Huka ID.
+- Never lower nextGoogleUserId; keep it above all allocated/reserved numeric Huka IDs.
 - Restore only into the same isolated test project after checking project identity and backup provenance.
-- If a UID maps to different Huka IDs in the live store and backup, stop. Do not choose one automatically; preserve both snapshots and require manual investigation.
-- If a Huka ID is already owned by a different UID, stop and investigate. Do not overwrite a profile or silently remap either account.
+- If a UID maps to different Huka IDs in the live store and backup, stop; do not choose one automatically.
+- If a Huka ID is already owned by a different UID, stop and investigate.
 - Keep Owner ID 100001 separate. Do not infer or enroll an Owner UID from an email address or an old backup.
 
 ## Rehearsal acceptance checklist
 
-- [ ] A fresh test UID logs in and receives one Huka ID at or above 100011.
+- [ ] Fresh test UID receives one Huka ID at or above 100011.
 - [ ] Repeating login with the same UID returns the same Huka ID.
-- [ ] Two concurrent first logins for one UID cannot allocate two Huka IDs.
+- [ ] Concurrent first logins for one UID cannot allocate two Huka IDs.
 - [ ] A different UID cannot claim an already-reserved Huka ID.
 - [ ] An older JSON backup cannot roll back the live mapping mirror or allocator.
-- [ ] The ordinary app-data restore and authoritative UID-registry recovery are tested as separate operations.
-- [ ] Conflicting UID/Huka-ID records fail closed and produce an auditable report.
-- [ ] The post-restore counter remains above every allocated ID.
+- [ ] Dry-run reports the expected missing mappings and makes no writes.
+- [ ] Apply restores missing mappings only, and preserves existing mappings.
+- [ ] Conflict cases fail closed with no partial writes.
+- [ ] Owner ID 100001 is skipped and remains bound only through the separately verified Owner UID setting.
 - [ ] A second backup is created and verified after the rehearsal.
 
 ## Current implementation boundary
 
-This PR adds backup capture for the authoritative registry and protects the manual JSON restore from rolling back its mirror/counter. It does not yet provide an automated authoritative-registry restore endpoint. Do not describe the restore feature as complete until a separately reviewed, conflict-detecting, merge-only restore operation has been implemented and rehearsed in the isolated project.
+The merge-only endpoint is implemented in the draft branch, but it has not been exercised against Firebase Emulator or an isolated Firebase project. Do not call the restore feature production-validated until the full rehearsal checklist passes. Legacy-ID inventory/migration, browser/Android validation, Firestore concurrency testing, and Owner UID configuration review remain release gates.
