@@ -152,3 +152,13 @@ test("Google identity backup restore is Owner-only, dry-run first, and merge-onl
   assert.match(handler, /hukaId === "100001"/);
   assert.doesNotMatch(handler, /batch\.delete|\.delete\(/);
 });
+
+test("Owner Panel exposes dry-run-first Google identity recovery controls", () => {
+  assert.match(server, /app\.get\(["']\/api\/owner\/google-identities\/backups["'],\s*requireHukaOwner/);
+  assert.match(ownerPage, /googleIdentityBackupSelect/);
+  assert.match(ownerPage, /previewGoogleIdentityRestore/);
+  assert.match(ownerPage, /applyGoogleIdentityRestore/);
+  assert.match(ownerPage, /RESTORE GOOGLE IDENTITIES/);
+  assert.match(ownerPage, /google-identities\\/restore/);
+  assert.match(ownerPage, /googleIdentityRestorePreview/);
+});
