@@ -189,6 +189,15 @@ test("Owner Google UID enrollment rejects conflicting legacy and profile mapping
 });
 
 
+test("Social room state requires both a registered user and current room membership", () => {
+  const start = server.indexOf('socket.on("social-room-state"');
+  const end = server.indexOf('socket.on("lucky-packet-create"', start);
+  const handler = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "social-room-state handler must be present");
+  assert.match(handler, /const user = getUser\(socket\)/);
+  assert.match(handler, /!user \|\| !room \|\| !isMember\(room, socket\)/);
+});
+
 test("Every private Socket.IO handler requires a registered user session", () => {
   const connectionStart = server.indexOf('io.on("connection"');
   const connectionEnd = server.lastIndexOf("});");
