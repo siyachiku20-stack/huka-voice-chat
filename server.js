@@ -4526,6 +4526,16 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
       return {id:mappedId,isNewUser:false};
     }
 
+    if (db.appSettings?.registrationEnabled === false) {
+      const error = new Error("New registration is disabled.");
+      error.statusCode = 403; error.publicMessage = "New account registration is temporarily disabled.";
+      throw error;
+    }
+    if (db.appSettings?.maintenanceMode === true) {
+      const error = new Error("Huka is in maintenance mode.");
+      error.statusCode = 503; error.publicMessage = "Huka Voice Chat is temporarily under maintenance.";
+      throw error;
+    }
     const metaSnapshot = await tx.get(metaRef);
     const candidate = Math.max(100011,Number(metaSnapshot.data()?.nextGoogleUserId) || 100011);
     if (db.profiles?.[String(candidate)]) {
