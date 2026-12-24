@@ -66,3 +66,32 @@ A direct self-service deletion endpoint must **not** be added until the followin
 **Safe implementation order:** (1) finish and merge the authenticated Google-to-Huka identity flow; (2) define a reviewed per-profile data ownership/deletion inventory for every map and nested record; (3) implement a re-authenticated, rate-limited, idempotent deletion request that derives the profile only from the verified token and server-side UID mapping; (4) revoke active sessions and delete the Firebase Auth user plus associated live records; (5) prevent queued writes/backups from restoring deleted data and define backup expiry/erasure policy; (6) test all of this against isolated Firebase Emulator/demo data, including retries and partial failures. Never accept a profile ID or email from the request body as the authority for deletion.
 
 Until those gates pass, keep the external page clearly labeled as a **request channel only**. Do not report Google Play account-deletion readiness as complete.
+
+## Consolidated release blockers — 2026-12-24
+
+The following checklist is intentionally conservative. A source-code change or emulator test is not evidence that a live production setting, external account, physical device, or Play Console action has been completed.
+
+| Work item | Current verified state | Required completion evidence |
+| --- | --- | --- |
+| Account deletion | **Not implemented end to end.** The web page is an email request channel only. | Approved per-profile data map; authenticated/re-authenticated ownership proof; idempotent deletion across local persistence, Firestore maps, Firebase Auth, sessions, backups and processors; emulator failure/retry tests; reviewed retention policy. |
+| Owner Google UID | **Not enrolled or configured.** PR #5 requires exact `HUKA_OWNER_GOOGLE_UID`; no production secret was changed. | Independently verify the intended Owner Firebase Auth UID in the correct project; have an authorized maintainer enter it directly in the hosting secret manager; verify deployment configuration without exposing the UID in chat/logs. |
+| Backup/restore rehearsal | **Emulator automation exists; separate Firebase project rehearsal remains pending.** | Dedicated non-production Firebase project, test-only accounts/data, verified backup, dry-run report, restore, post-restore login/mapping checks, documented rollback and cleanup. Never use production credentials or production user data. |
+| Owner Panel controls | **Partially connected.** The UI itself marks level settings, family controls, event controls and SVIP-specific delegated permissions as pending; other catalog editors require endpoint-level verification. | For each control: server-side Owner authorization, input validation, audit log, persistence, negative authorization tests and positive integration tests. Do not expose a UI control as active until its API is verified. |
+| Android tablet test | **Not run from this repository workflow.** | Install the exact candidate build on a supported Android tablet and record login, account allocation, rooms, microphone permission, reconnect, profile, gifts, deletion request links and crash results. |
+| Privacy/Data Safety | **Draft only.** The current inventory is preliminary and does not establish actual SDK/network behavior or final retention/sharing. | Audit the exact release artifact, SDKs, permissions, endpoints, processors, collection/sharing, encryption, retention and deletion; then complete Play Console declarations from evidence and publish the reviewed HTTPS policy. |
+| Play Console registration/payment | **Not completed in repository; no payment action taken.** | Account holder/parent or guardian completes any required registration, identity/legal steps and fee directly in Play Console. Do not send payment details or verification codes through chat. |
+
+### Safe sequencing
+
+1. Keep PR #5, #8 and #9 unmerged until their dependencies and reviews are reconciled. Passing CI does not authorize production rollout.
+2. Complete the isolated Firebase project rehearsal before any production Google UID migration or backup/restore operation.
+3. Finish the account-to-data ownership map before implementing destructive account deletion.
+4. Complete and test Owner Panel APIs individually; do not mark placeholder controls as done.
+5. Run physical Android testing against a release candidate after the login branch is reviewed and integrated.
+6. Finalize privacy/Data Safety only after the exact release candidate and deletion behavior are known.
+7. Complete Play Console registration through the account holder or parent/guardian; payment is not an engineering task.
+
+### Explicit non-actions
+
+No production Firebase/Render secret, Owner UID, production data, backup, or account was changed by this audit. No PR was merged, no deployment was started, no Android device was accessed, and no Play Console payment was made.
+
