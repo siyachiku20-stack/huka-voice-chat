@@ -20,6 +20,40 @@ test("legacy inventory is read-only and detects occupied reserved IDs without ex
   assert.equal(JSON.stringify(report).includes("PRIVATE"),false);
 });
 
+test("Firestore-style document IDs use __hukaKey as the Huka ID",()=>{
+  const report=buildInventory({nextUserId:100007,profiles:{
+    "MTAwMDAx":{__hukaKey:"100001"},
+    "MTAwMDAy":{__hukaKey:"100002"},
+    "MTAwMDAz":{__hukaKey:"100003"},
+    "MTAwMDAx0":{__hukaKey:"100004"},
+    "MTAwMDA1":{__hukaKey:"100005"},
+    "MTAwMDA2":{__hukaKey:"100006"}
+  }});
+  assert.equal(report.profileCount,6);
+  assert.equal(report.numericProfileIdCount,6);
+  assert.equal(report.malformedProfileIdCount,0);
+  assert.equal(report.duplicateHukaKeyCount,0);
+  assert.equal(report.legacyProfilesAtOrAboveReservedFloor,0);
+  assert.equal(report.firstUnoccupiedSequentialId,100011);
+  assert.equal(report.migrationRequiredBeforeGoogleLoginRollout,false);
+});
+
+test("duplicate __hukaKey values are reported as conflicts and block rollout",()=>{
+  const report=buildInventory({profiles:{
+    "firestore-doc-a":{__hukaKey:"100001"},
+    "firestore-doc-b":{__hukaKey:"100001"}
+  }});
+  assert.equal(report.duplicateHukaKeyCount,1);
+  assert.ok(report.conflictReport.some(x=>x.conflictType==="duplicate_profile_huka_key" && x.hukaId==="100001"));
+  assert.equal(report.migrationRequiredBeforeGoogleLoginRollout,true);
+});
+
+test("numeric document key that disagrees with __hukaKey is reported",()=>{
+  const report=buildInventory({profiles:{"100001":{__hukaKey:"100005"}}});
+  assert.equal(report.documentKeyMismatchCount,1);
+  assert.equal(report.migrationRequiredBeforeGoogleLoginRollout,true);
+});
+
 test("empty valid profile map reports reserved floor as available",()=>{
   const report=buildInventory({profiles:{},nextUserId:100001});
   assert.equal(report.firstUnoccupiedSequentialId,100011);
