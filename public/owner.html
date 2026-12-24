@@ -78,6 +78,19 @@
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px"><h3>Backup History</h3><button id="refreshOwnerBackupHistory" class="btn secondary" type="button">Refresh History</button></div>
  <p class="muted">Manual exports are downloaded to your device. Automatic Firestore snapshots are retained separately for up to seven daily copies when Firestore is configured and the server is running.</p>
  <div id="ownerBackupHistory" style="display:grid;gap:8px"><p class="muted">Login to load backup history.</p></div>
+ <div class="module" style="margin-top:14px">
+  <h3>Google Login Identity Recovery</h3>
+  <p class="muted">Advanced recovery for missing Google UID mappings from automatic Firestore backups. Always run Preview first. This does not restore missing profiles or resolve conflicts.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+   <select id="googleIdentityBackupSelect" class="input" style="min-width:220px;flex:1"><option value="">Loading automatic backups…</option></select>
+   <button id="refreshGoogleIdentityBackups" class="btn secondary" type="button">Refresh backups</button>
+   <button id="previewGoogleIdentityRestore" class="btn secondary" type="button">Preview restore</button>
+  </div>
+  <label for="googleIdentityRestoreConfirm" style="display:block;margin-top:10px"><b>Apply confirmation</b></label>
+  <input id="googleIdentityRestoreConfirm" class="input" style="display:block;width:100%;margin-top:6px" type="text" placeholder="Type RESTORE GOOGLE IDENTITIES">
+  <button id="applyGoogleIdentityRestore" class="btn" type="button" disabled style="margin-top:10px">Apply missing mappings</button>
+  <div id="googleIdentityRestoreStatus" class="muted" style="margin-top:10px">Preview is required before applying.</div>
+ </div>
 </section>
 <section class="panel" style="margin-top:14px">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>User Reports & Analytics</h2><button id="refreshOwnerAnalytics" class="btn secondary" type="button">Refresh Reports</button></div>
@@ -298,7 +311,7 @@ async function loadLiveActivity(){
  }catch(e){message.textContent=e.message;users.innerHTML="";roomsList.innerHTML="";activity.innerHTML="";}
 }
 document.getElementById("refreshLiveActivity").addEventListener("click",loadLiveActivity);
-async function loadDashboard(){await loadLiveActivity();await loadAppHealth();await loadRuntimeErrors();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadStaff();await loadStaffPermissionEditor();await loadStaffGovernance();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerRewards();await loadOwnerCDKeys();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
+async function loadDashboard(){await loadLiveActivity();await loadAppHealth();await loadRuntimeErrors();await loadDataProtection();const r=await fetch('/api/owner/overview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Could not load dashboard');for(const [id,key] of Object.entries({users:'users',online:'online',rooms:'rooms',activeRooms:'activeRooms',gifts:'gifts',families:'families',blocked:'blocked',coins:'coins',activeSvip:'activeSvip',enabledEvents:'enabledEvents',supportOpen:'supportOpen',announcements:'announcements',staffCount:'staff'})){const el=document.getElementById(id);if(el)el.textContent=Number(d.stats[key]??0).toLocaleString('en-IN');}await loadOwnerAnalytics();await loadGoogleIdentityBackups();await loadStaff();await loadStaffPermissionEditor();await loadStaffGovernance();await loadGoogleLinks();await loadOwnerUsers();await loadOwnerRewards();await loadOwnerCDKeys();await loadOwnerActivity();await loadSecurity();await loadAppSettings();document.getElementById('modules').innerHTML=d.modules.map(m=>'<article class="module"><b>'+escapeHtml(m.name)+'</b><span class="tag">'+(m.status==='owner'?'OWNER-ONLY CONTROL': 'AVAILABLE IN STAFF PANEL')+'</span></article>').join('');}
 
 
 async function loadDataProtection(){
@@ -327,6 +340,39 @@ async function loadOwnerBackupHistory(){
  }catch(e){list.innerHTML="<p class='error'>"+escapeHtml(e.message)+"</p>";}
 }
 document.getElementById("refreshOwnerBackupHistory").addEventListener("click",loadOwnerBackupHistory);
+let googleIdentityRestorePreview = null;
+async function loadGoogleIdentityBackups(){
+ const select=document.getElementById("googleIdentityBackupSelect"),status=document.getElementById("googleIdentityRestoreStatus");
+ if(!select)return;
+ select.innerHTML="<option value=\"\">Loading automatic backups…</option>";
+ try{
+  const r=await fetch("/api/owner/google-identities/backups",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load automatic backups");
+  select.innerHTML=d.items.length?d.items.map(x=>"<option value=\""+escapeHtml(x.id)+"\">"+escapeHtml(new Date(x.createdAt).toLocaleString("en-IN"))+" · "+Number(x.mappings||0)+" identity records</option>").join(""):"<option value=\"\">No completed automatic backups</option>";
+  googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;
+  status.textContent=d.items.length?"Select a backup and run Preview first.":"No completed automatic backups are available."; 
+ }catch(e){select.innerHTML="<option value=\"\">Could not load backups</option>";status.textContent=e.message;}
+}
+async function runGoogleIdentityRestorePreview(apply){
+ const select=document.getElementById("googleIdentityBackupSelect"),status=document.getElementById("googleIdentityRestoreStatus"),backupId=select.value;
+ if(!backupId){status.textContent="Select a completed automatic backup first.";return;}
+ const body={backupId,dryRun:!apply};
+ if(apply){body.confirmText=document.getElementById("googleIdentityRestoreConfirm").value;if(body.confirmText!=="RESTORE GOOGLE IDENTITIES"){status.textContent="Confirmation text does not match.";return;}if(!googleIdentityRestorePreview||googleIdentityRestorePreview.backupId!==backupId){status.textContent="Run Preview again for this backup before applying.";return;}}
+ status.textContent=apply?"Applying conflict-free missing mappings…":"Checking backup and mapping conflicts…";
+ try{
+  const r=await fetch("/api/owner/google-identities/restore",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
+  const d=await r.json();if(!r.ok)throw new Error(d.message||"Identity restore failed");
+  const p=d.plan||{};
+  status.textContent=(d.message||"Complete.")+" Total: "+Number(p.totalBackupMappings||0)+" · Already present: "+Number(p.alreadyPresent||0)+" · Missing: "+Number(p.missingMappings||0)+" · Owner skipped: "+Number(p.ownerRecordsSkipped||0)+" · Next ID: "+Number(p.nextGoogleUserId||100011);
+  if(apply){googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;document.getElementById("googleIdentityRestoreConfirm").value="";await loadGoogleIdentityBackups();await loadDashboard();}
+  else{googleIdentityRestorePreview={backupId,plan:p};document.getElementById("applyGoogleIdentityRestore").disabled=Number(p.missingMappings||0)===0;}
+ }catch(e){status.textContent=e.message;if(apply){googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;}}
+}
+document.getElementById("refreshGoogleIdentityBackups").addEventListener("click",loadGoogleIdentityBackups);
+document.getElementById("previewGoogleIdentityRestore").addEventListener("click",()=>runGoogleIdentityRestorePreview(false));
+document.getElementById("applyGoogleIdentityRestore").addEventListener("click",()=>runGoogleIdentityRestorePreview(true));
+document.getElementById("googleIdentityBackupSelect").addEventListener("change",()=>{googleIdentityRestorePreview=null;document.getElementById("applyGoogleIdentityRestore").disabled=true;document.getElementById("googleIdentityRestoreStatus").textContent="Backup changed. Run Preview again.";});
+
 document.getElementById("downloadOwnerBackup").addEventListener("click",async()=>{
  const status=document.getElementById("ownerBackupMessage");status.textContent="Preparing backup…";
  try{
