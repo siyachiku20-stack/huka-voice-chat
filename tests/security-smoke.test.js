@@ -165,7 +165,7 @@ test("Owner Panel exposes dry-run-first Google identity recovery controls", () =
 });
 
 test("Owner Panel inline JavaScript parses", () => {
-  const scripts = [...ownerPage.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...ownerPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1].trim()).filter(Boolean);
   assert.ok(scripts.length > 0, "Owner Panel inline scripts must be present");
   for (const script of scripts) new vm.Script(script);
