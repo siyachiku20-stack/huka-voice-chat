@@ -40,6 +40,22 @@ test("Owner login has rate limiting and secure key comparison", () => {
   assert.match(server, /15\s*\*\s*60\s*\*\s*1000/);
 });
 
+test("Owner Google login requires verified Google token and exact configured Owner UID", () => {
+  const start = server.indexOf('app.post("/api/owner/google-login"');
+  const end = server.indexOf('app.post("/api/owner/logout"', start);
+  const handler = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Owner Google login route must be present");
+  assert.match(handler, /verifyIdToken\(idToken,true\)/);
+  assert.match(handler, /sign_in_provider !== "google.com"/);
+  assert.match(handler, /email_verified !== true/);
+  assert.match(handler, /decoded\.uid\) !== ownerUid/);
+  assert.match(handler, /ensureGoogleLoginProfile\(decoded,"Huka Owner"\)/);
+  assert.match(handler, /identity\.id\) !== "100001"/);
+  assert.match(handler, /hukaOwnerSessions\.set/);
+  assert.match(ownerPage, /ownerGoogleLogin/);
+  assert.match(ownerPage, /Continue with Google/);
+  assert.match(ownerPage, /api\/owner\/google-login/);
+});
 test("Owner-only staff permission and emergency controls are guarded", () => {
   assert.match(server, /app\.post\(["']\/api\/owner\/staff\/permissions["'],\s*requireHukaOwner/);
   assert.match(server, /app\.post\(["']\/api\/owner\/staff\/emergency-access["'],\s*requireHukaOwner/);
