@@ -100,7 +100,7 @@ test("concurrent new logins reserve distinct sequential IDs", async () => {
     context.ensureGoogleLoginProfile(decoded("uid-concurrent-b"))
   ]);
   assert.deepEqual(results.map(item => item.id).sort(), ["100011", "100012"]);
-  const mappings = await firestore.collection("huka_voice_chat_auth").collection("google_users").get();
+  const mappings = await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get();
   assert.equal(mappings.size, 2);
   const meta = await firestore.collection("huka_voice_chat_auth").doc("meta").get();
   assert.equal(meta.data().nextGoogleUserId, 100013);
@@ -113,7 +113,7 @@ test("occupied legacy ID fails closed without overwriting the legacy profile", a
     error => error.statusCode === 503
   );
   assert.equal(context.db.profiles["100011"].name, "Legacy profile");
-  const mappings = await firestore.collection("huka_voice_chat_auth").collection("google_users").get();
+  const mappings = await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get();
   assert.equal(mappings.size, 0);
 });
 
@@ -123,7 +123,7 @@ test("registration and maintenance switches block new identities", async () => {
   context.db.appSettings.registrationEnabled = true;
   context.db.appSettings.maintenanceMode = true;
   await assert.rejects(context.ensureGoogleLoginProfile(decoded("uid-maintenance")), error => error.statusCode === 503);
-  const mappings = await firestore.collection("huka_voice_chat_auth").collection("google_users").get();
+  const mappings = await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get();
   assert.equal(mappings.size, 0);
 });
 
@@ -147,7 +147,7 @@ test("Owner UID maps only to the protected Owner profile and refuses conflicting
 test("existing UID mapping with a mismatched profile fails closed", async () => {
   const uid = "uid-mismatch";
   const docId = Buffer.from(uid).toString("base64url");
-  await firestore.collection("huka_voice_chat_auth").collection("google_users")
+  await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users")
     .doc(docId).set({ uid, hukaId: "100011", kind: "user" });
   context.db.profiles["100011"] = { id: "100011", googleUid: "someone-else" };
   await assert.rejects(
@@ -159,7 +159,7 @@ test("existing UID mapping with a mismatched profile fails closed", async () => 
 test("a pre-existing reservation can be safely completed after an interrupted profile save", async () => {
   const uid = "uid-resume";
   const docId = Buffer.from(uid).toString("base64url");
-  await firestore.collection("huka_voice_chat_auth").collection("google_users")
+  await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users")
     .doc(docId).set({ uid, hukaId: "100011", kind: "user" });
   await firestore.collection("huka_voice_chat").doc("state").collection("profiles")
     .doc(Buffer.from("100011").toString("base64url"))
