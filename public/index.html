@@ -504,7 +504,6 @@ function register(){
 
   socket.emit('register',{
     name,
-    profileId:localStorage.getItem('hukaUserId')||'',
     idToken:hukaIdToken
   },res=>{
     if(!res||!res.ok){
