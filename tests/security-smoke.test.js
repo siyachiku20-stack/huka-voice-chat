@@ -160,7 +160,7 @@ test("Owner Panel exposes dry-run-first Google identity recovery controls", () =
   assert.match(ownerPage, /previewGoogleIdentityRestore/);
   assert.match(ownerPage, /applyGoogleIdentityRestore/);
   assert.match(ownerPage, /RESTORE GOOGLE IDENTITIES/);
-  assert.match(ownerPage, /google-identities\\/restore/);
+  assert.match(ownerPage, /google-identities\/restore/);
   assert.match(ownerPage, /googleIdentityRestorePreview/);
 });
 
