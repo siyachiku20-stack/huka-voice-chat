@@ -168,5 +168,5 @@ test("Owner Panel inline JavaScript parses", () => {
   const scripts = [...ownerPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1].trim()).filter(Boolean);
   assert.ok(scripts.length > 0, "Owner Panel inline scripts must be present");
-  for (const script of scripts) new vm.Script(script);
+  scripts.forEach((script,index) => { try { new vm.Script(script,{filename:"owner-inline-"+index+".js"}); } catch (error) { assert.fail("Owner inline script "+index+" failed: "+error.stack); } });
 });
