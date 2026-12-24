@@ -34,10 +34,9 @@ Old non-Owner records remain stored but are not used as the new Google identity.
 
 ## Validation status
 
-- GitHub Actions run #2 completed successfully on Node 20 for the source-level security smoke tests and server syntax check.
-- The workflow now tests both Node 18 and Node 20. The matrix run for the latest commit is queued/pending and must finish before claiming both versions pass.
+- GitHub Actions run #38 completed successfully on Node 18 and Node 20, including server syntax checks, source-level security tests, and parsing the Owner Panel inline JavaScript.
 - These source-level checks do not replace Firebase Emulator or isolated-project tests, browser/Android tests, Firestore concurrency checks, or a backup restore rehearsal.
-- The merge-only authoritative-registry restore endpoint and source-level tests have been added, but no Firebase Emulator or isolated-project rehearsal has been run yet.
+- The merge-only authoritative-registry restore endpoint, Owner Panel Preview/Apply controls, and source-level tests have been added, but no Firebase Emulator or isolated-project rehearsal has been run yet.
 
 ## Not done
 
