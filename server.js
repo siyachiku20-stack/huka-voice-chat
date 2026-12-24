@@ -2510,7 +2510,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     let ownerRecordsSkipped = 0;
     for (const doc of recordsSnapshot.docs) {
       const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
-      if (!uid || doc.id !== firestoreDocId(uid) || !/^\\d{6,}$/.test(hukaId)) {
+      if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) {
         return res.status(409).json({ ok:false, message:"Backup contains an invalid identity record. No changes were made." });
       }
       if (backupByUid.has(uid) || backupByHukaId.has(hukaId)) {
@@ -2535,7 +2535,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
       const liveByUid = new Map(), liveByHukaId = new Map();
       for (const doc of liveSnapshot.docs) {
         const item = doc.data() || {}, uid = String(item.uid || ""), hukaId = String(item.hukaId || "");
-        if (!uid || doc.id !== firestoreDocId(uid) || !/^\\d{6,}$/.test(hukaId)) {
+        if (!uid || doc.id !== firestoreDocId(uid) || !/^\d{6,}$/.test(hukaId)) {
           const error = new Error("Live identity registry contains an invalid record.");
           error.statusCode = 409; throw error;
         }
