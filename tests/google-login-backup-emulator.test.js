@@ -138,7 +138,7 @@ test("recent completed backup prevents duplicate backup creation within the dail
 
 const restoreRouteStart = source.indexOf('app.post("/api/owner/google-identities/restore"');
 const restoreHandlerStart = source.indexOf("async (req, res) => {", restoreRouteStart);
-const restoreHandlerEnd = source.indexOf("\\n});\\napp.get(\"/api/owner/complaints\"", restoreHandlerStart);
+const restoreHandlerEnd = source.indexOf("\n});\napp.get(\"/api/owner/complaints\"", restoreHandlerStart);
 assert.ok(restoreRouteStart >= 0 && restoreHandlerStart > restoreRouteStart && restoreHandlerEnd > restoreHandlerStart,
   "Could not locate Google identity restore handler");
 const restoreHandler = new Function(
