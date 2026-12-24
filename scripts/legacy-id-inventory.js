@@ -22,12 +22,12 @@ function buildInventory(data) {
     const rawKey = profile.__hukaKey;
     const hukaId = typeof rawKey === "string" || typeof rawKey === "number"
       ? String(rawKey).trim()
-      : (/^\\d+$/.test(documentId) ? documentId : "");
-    if (!/^\\d+$/.test(hukaId)) {
+      : (/^\d+$/.test(documentId) ? documentId : "");
+    if (!/^\d+$/.test(hukaId)) {
       malformedProfileIdCount += 1;
       continue;
     }
-    if (/^\\d+$/.test(documentId) && documentId !== hukaId) documentKeyMismatchCount += 1;
+    if (/^\d+$/.test(documentId) && documentId !== hukaId) documentKeyMismatchCount += 1;
     if (!profileByHukaId.has(hukaId)) profileByHukaId.set(hukaId, []);
     profileByHukaId.get(hukaId).push({documentId, profile});
     profileRows.push({documentId, hukaId, profile});
@@ -46,7 +46,7 @@ function buildInventory(data) {
   const addUidMapping = (uidValue, idValue, source) => {
     const uid = typeof uidValue === "string" ? uidValue.trim() : "";
     const hukaId = typeof idValue === "string" || typeof idValue === "number" ? String(idValue).trim() : "";
-    if (!uid || !/^\\d+$/.test(hukaId)) return;
+    if (!uid || !/^\d+$/.test(hukaId)) return;
     if (!uidToIds.has(uid)) uidToIds.set(uid, new Set());
     uidToIds.get(uid).add(hukaId);
     if (!hukaIdToUids.has(hukaId)) hukaIdToUids.set(hukaId, new Set());
@@ -70,7 +70,7 @@ function buildInventory(data) {
   const conflictingGoogleUidMappingCount = [...uidToIds.values()].filter(s => s.size > 1).length;
   const conflictingHukaIdMappingCount = [...hukaIdToUids.values()].filter(s => s.size > 1).length;
   const orphanedGoogleUidMappingCount = [...Object.entries(legacyGoogleAccounts), ...Object.entries(googleLoginAccounts)]
-    .filter(([uid, id]) => typeof uid !== "string" || !uid.trim() || !/^\\d+$/.test(String(id)) || !profileByHukaId.has(String(id))).length;
+    .filter(([uid, id]) => !uid.trim() || !/^\d+$/.test(String(id)) || !profileByHukaId.has(String(id))).length;
 
   const uidFingerprint = uid => crypto.createHash("sha256").update(uid).digest("hex").slice(0, 16);
   const confirmedLegacyMatches = [];
