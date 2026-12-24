@@ -32,3 +32,27 @@ test("empty valid profile map reports the reserved floor as available", () => {
 test("invalid export shape is rejected", () => {
   assert.throws(() => buildInventory({}), /profiles object/);
 });
+
+
+test("legacy Google UID maps are counted without exposing UIDs and conflicts require review", () => {
+  const report = buildInventory({
+    profiles: {
+      "100011": { googleUid: "PRIVATE_UID_A" },
+      "100012": { googleUid: "PRIVATE_UID_B" }
+    },
+    googleAccounts: {
+      "PRIVATE_UID_A": "100011",
+      "PRIVATE_UID_B": "100013",
+      "PRIVATE_UID_ORPHAN": "100099"
+    },
+    googleLoginAccounts: {
+      "PRIVATE_UID_A": "100011"
+    }
+  });
+  assert.equal(report.legacyGoogleAccountMappingCount, 3);
+  assert.equal(report.googleLoginAccountMappingCount, 1);
+  assert.equal(report.conflictingGoogleUidMappingCount, 1);
+  assert.equal(report.orphanedGoogleUidMappingCount, 2);
+  assert.equal(report.migrationRequiredBeforeGoogleLoginRollout, true);
+  assert.equal(JSON.stringify(report).includes("PRIVATE_UID"), false);
+});
