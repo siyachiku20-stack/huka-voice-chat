@@ -150,6 +150,7 @@ function mockResponse() {
   return {
     statusCode: 200,
     payload: null,
+    set() { return this; },
     status(code) { this.statusCode = code; return this; },
     json(value) { this.payload = value; return this; }
   };
