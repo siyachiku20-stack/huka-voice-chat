@@ -15,7 +15,7 @@ Automatic Firestore backups capture both the ordinary application maps and the a
 
 ## New Owner-only identity restore endpoint
 
-POST /api/owner/google-identities/restore is available in this draft branch only. It is protected by the existing Owner session guard and is merge-only: it creates missing mapping documents and never overwrites or deletes existing registry records.
+The Owner Panel now lists completed automatic identity backups and provides Preview and Apply controls. The underlying POST /api/owner/google-identities/restore endpoint is available in this draft branch only. It is protected by the existing Owner session guard and is merge-only: it creates missing mapping documents and never overwrites or deletes existing registry records.
 
 1. Call with backupId and dryRun=true (or omit dryRun). The endpoint verifies that the backup is completed, the recorded mapping count matches the backup records, record IDs are consistent, and there are no duplicate or conflicting UID/Huka-ID assignments.
 2. Before applying, it requires each missing non-Owner mapping to match an already-present live profile whose googleUid is the same UID. It skips Owner ID 100001 rather than restoring or guessing the Owner UID.
