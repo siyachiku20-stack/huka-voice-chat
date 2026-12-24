@@ -11348,6 +11348,11 @@ socket.on("unpair-cp", (data, callback) => {
 
 // CP WEEKLY AND MONTHLY RANKING
 socket.on("get-cp-ranking", (data, callback) => {
+  const user = getUser(socket);
+  if (!user) {
+    return reply(callback, { ok: false, message: "Register first" });
+  }
+
   const period = data?.period === "monthly"
     ? "monthly"
     : "weekly";
