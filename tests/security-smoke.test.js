@@ -66,3 +66,45 @@ test("Owner and Staff panels include their expected security workflows", () => {
   assert.match(ownerPage, /Permission/i);
   assert.match(staffPage, /approval/i);
 });
+
+
+test("Google login requires a verified Google provider token and Owner UID enrollment", () => {
+  assert.match(server, /verifyIdToken\(idToken, true\)/);
+  assert.match(server, /sign_in_provider\s*!==\s*["']google\.com["']/);
+  assert.match(server, /email_verified\s*!==\s*true/);
+  assert.match(server, /HUKA_OWNER_GOOGLE_UID/);
+  assert.match(server, /Owner Google account setup is still required/);
+});
+
+test("New Google identities use a dedicated Firestore mapping and transactional ID reservation", () => {
+  assert.match(server, /collection\(["']huka_voice_chat_auth["']\)/);
+  assert.match(server, /collection\(["']google_users["']\)/);
+  assert.match(server, /firestore\.runTransaction/);
+  assert.match(server, /Math\.max\(100011/);
+  assert.match(server, /The next reserved Google Huka ID is occupied by legacy data/);
+  assert.match(server, /tx\.create\(reservedProfileRef/);
+});
+
+test("Google login does not reuse legacy googleAccounts mappings", () => {
+  const start = server.indexOf('socket.on("register"');
+  const end = server.indexOf('socket.on("link-google-account"', start);
+  const registerHandler = server.slice(start, end);
+  assert.ok(start >= 0 && end > start, "register handler must be present");
+  assert.match(registerHandler, /ensureGoogleLoginProfile\(decoded/);
+  assert.doesNotMatch(registerHandler, /db\.googleAccounts\[/);
+  assert.doesNotMatch(registerHandler, /Object\.entries\(db\.profiles/);
+});
+
+test("Automatic backups include authoritative Google UID mappings", () => {
+  assert.match(server, /googleUsersSnapshot\s*=\s*await firestore\.collection\(["']huka_voice_chat_auth["']\)/);
+  assert.match(server, /googleAuthMappingsBackedUp/);
+});
+
+test("Login page offers Google first and keeps staff login on the same Google flow", () => {
+  const loginPage = fs.readFileSync(path.join(root, "public", "login.html"), "utf8");
+  assert.match(loginPage, /Continue with Google/);
+  assert.match(loginPage, /auth\.signInWithPopup/);
+  assert.match(loginPage, /fetch\(["']\/api\/auth\/google["']/);
+  assert.match(loginPage, /googleLogin\(["']\/staff["']\)/);
+  assert.doesNotMatch(loginPage, /Mobile Number Login/);
+});
