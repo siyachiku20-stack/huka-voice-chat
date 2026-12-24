@@ -280,7 +280,6 @@ async function registerUser() {
   catch(e){window.location.replace("/login.html");return;}
   socket.emit("register", {
     name: username,
-    profileId: userId,
     idToken: hukaIdToken
   }, response => {
 
