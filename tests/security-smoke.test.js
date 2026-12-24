@@ -33,11 +33,14 @@ test("health endpoints are present", () => {
   assert.match(server, /app\.get\(["']\/api\/health["']/);
 });
 
-test("Owner login has rate limiting and secure key comparison", () => {
-  assert.match(server, /HUKA_OWNER_KEY/);
-  assert.match(server, /timingSafeEqual/);
-  assert.match(server, /hukaOwnerLoginAttempts/);
-  assert.match(server, /15\s*\*\s*60\s*\*\s*1000/);
+test("Legacy key-only Owner login is disabled", () => {
+  const start = server.indexOf('app.post("/api/owner/login"');
+  const end = server.indexOf('app.post("/api/owner/google-login"', start);
+  const handler = server.slice(start, end);
+  assert.match(handler, /status\(403\)/);
+  assert.match(handler, /Key-only Owner login is disabled/);
+  assert.doesNotMatch(ownerPage, /id="loginForm"/);
+  assert.doesNotMatch(ownerPage, /ownerKey/);
 });
 
 test("Owner Google login requires verified Google token and exact configured Owner UID", () => {
