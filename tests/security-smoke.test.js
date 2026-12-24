@@ -66,3 +66,28 @@ test("Owner and Staff panels include their expected security workflows", () => {
   assert.match(ownerPage, /Permission/i);
   assert.match(staffPage, /approval/i);
 });
+
+const privacyPage = fs.readFileSync(path.join(root, "public", "privacy.html"), "utf8");
+const deletionPage = fs.readFileSync(path.join(root, "public", "delete-account.html"), "utf8");
+const homePage = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
+const profilePage = fs.readFileSync(path.join(root, "public", "profile.html"), "utf8");
+
+test("privacy and account deletion pages are linked from app entry points", () => {
+  assert.match(homePage, /href=["']\/privacy\.html["']/);
+  assert.match(homePage, /href=["']\/delete-account\.html["']/);
+  assert.match(profilePage, /href=["']\/delete-account\.html["']/);
+  assert.match(privacyPage, /href=["']\/delete-account\.html["']/);
+});
+
+test("deletion request page clearly avoids claiming automatic deletion", () => {
+  assert.match(deletionPage, /does not delete your account immediately/i);
+  assert.match(deletionPage, /not an automatic deletion tool/i);
+  assert.match(deletionPage, /ownership verification is required/i);
+  assert.match(deletionPage, /Do not include passwords, verification codes or identity documents/i);
+  assert.match(deletionPage, /siyachiku20@gmail\.com/);
+});
+
+test("server does not expose an unverified self-service deletion route", () => {
+  assert.doesNotMatch(server, /app\.(?:post|delete)\(["']\/api\/account\/delete["']/);
+  assert.doesNotMatch(server, /app\.(?:post|delete)\(["']\/api\/auth\/delete-account["']/);
+});

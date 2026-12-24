@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#160d24">
+<title>Huka Voice Chat — Account Deletion Request</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#160d24;color:#f8f3ff;font:16px/1.6 Arial,sans-serif}.wrap{max-width:680px;margin:30px auto;padding:24px;background:#241536;border:1px solid #56336f;border-radius:18px}h1{color:#f9a8d4}label{display:block;margin:14px 0 6px;font-weight:700}input,textarea{width:100%;padding:12px;border:1px solid #65417b;border-radius:10px;background:#160d24;color:#fff;font:inherit}button{margin-top:16px;padding:13px 18px;border:0;border-radius:11px;background:linear-gradient(100deg,#9333ea,#ec4899);color:#fff;font-weight:700;font-size:15px}a{color:#f9a8d4}.note{color:#d8c7e8;font-size:13px}.warning{padding:12px;border:1px solid #9b743e;border-radius:12px;background:#382a26;color:#ffe4b5}
+</style>
+</head>
+<body><main class="wrap">
+<a href="/">← Back to Huka</a>
+<h1>Request Huka Account Deletion</h1>
+<p>Use this page to ask Huka to delete your account and associated personal data.</p>
+<div class="warning"><strong>Important:</strong> Sending a request does not delete your account immediately. Huka must verify that you own the account and review any records that must be retained for security or legal reasons. This request page currently sends an email; it is not an automatic deletion tool.</div>
+<form id="deleteRequestForm">
+<label for="hukaId">Huka ID</label>
+<input id="hukaId" name="hukaId" inputmode="numeric" maxlength="20" required placeholder="Enter your Huka ID">
+<label for="accountEmail">Email linked to your Huka account</label>
+<input id="accountEmail" name="accountEmail" type="email" maxlength="254" required placeholder="name@example.com">
+<label for="details">Additional details (optional)</label>
+<textarea id="details" name="details" rows="3" maxlength="500" placeholder="Optional information to help identify your request"></textarea>
+<button type="submit">Prepare Deletion Request Email</button>
+</form>
+<p id="status" class="note" role="status" aria-live="polite"></p>
+<p class="note">The email app on your device will open with the request addressed to <a href="mailto:siyachiku20@gmail.com">siyachiku20@gmail.com</a>. Review it and press Send. Do not include passwords, verification codes or identity documents.</p>
+<p class="note">Privacy questions: <a href="/privacy.html">Privacy Policy</a>.</p>
+</main>
+<script>
+document.getElementById("deleteRequestForm").addEventListener("submit",function(event){
+ event.preventDefault();
+ const id=document.getElementById("hukaId").value.trim();
+ const email=document.getElementById("accountEmail").value.trim();
+ const details=document.getElementById("details").value.trim();
+ if(!/^\d{1,20}$/.test(id)){document.getElementById("status").textContent="Enter a valid numeric Huka ID.";return;}
+ const subject="Huka Account Deletion Request — "+id;
+ const body="Please review my Huka account deletion request.\n\nHuka ID: "+id+"\nRegistered account email: "+email+"\nAdditional details: "+(details||"None")+"\n\nI understand that ownership verification is required before processing.";
+ document.getElementById("status").textContent="Your email app should open. Review the request and send it to complete submission.";
+ window.location.href="mailto:siyachiku20@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+});
+</script>
+</body></html>
