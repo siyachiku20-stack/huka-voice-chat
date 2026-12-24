@@ -19,6 +19,9 @@ node scripts/legacy-id-inventory.js /path/to/sanitized-export.json
 - `legacyProfilesAtOrAboveReservedFloor`: existing numeric profile IDs at or above 100011. These may block sequential allocation and must be reviewed before rollout.
 - `reservedFloorSlotOccupied`: whether 100011 already exists.
 - `duplicateGoogleUidProfileCount`: profiles participating in duplicate non-empty Google UID values; investigate privately without copying identifiers into tickets.
+- `legacyGoogleAccountMappingCount` and `googleLoginAccountMappingCount`: counts of legacy and newer UID-to-Huka-ID map entries; no UID values are printed.
+- `conflictingGoogleUidMappingCount`: UIDs associated with more than one Huka ID across profile and mapping sources.
+- `orphanedGoogleUidMappingCount`: mapping entries whose Huka profile is missing. These require private reconciliation.
 - `malformedProfileIdCount`: profile keys that are not numeric.
 - `firstUnoccupiedSequentialId`: first currently unoccupied numeric key from 100011 upward. This is an observation, not an allocation or permission to use that ID.
 - `migrationRequiredBeforeGoogleLoginRollout`: conservative warning flag, not an automated migration decision.
