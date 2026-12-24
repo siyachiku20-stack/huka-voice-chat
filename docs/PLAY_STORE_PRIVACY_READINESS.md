@@ -16,6 +16,8 @@ Repository review date: 2026-12-24
 
 ## Google Play requirements that remain blockers
 
+- A public `/delete-account.html` request page and an in-app link have been added on this draft branch. The page opens an email request; it is not an automated deletion system. The owner must verify and process requests securely, and end-to-end deletion across the app database and Firebase still needs implementation and testing. This is not yet sufficient evidence to mark Play account-deletion compliance complete.
+
 1. Publish a complete, app-specific privacy policy at a public HTTPS URL, and link it both in the app and Play Console.
 2. Verify that the public privacy/support contact is monitored and identify the developer/entity consistently with the store listing.
 3. Implement account deletion in the app and an external web request path. A support-only path that requires the user to reinstall/open the app is not sufficient.
