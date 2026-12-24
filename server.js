@@ -4605,7 +4605,17 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
     }
 
     await firestore.runTransaction(async tx => {
-      const snapshot = await tx.get(uidRef);
+      const registry = authRoot.doc("registry").collection("google_users");
+      const [snapshot, ownerMappings] = await Promise.all([
+        tx.get(uidRef),
+        tx.get(registry.where("hukaId", "==", "100001"))
+      ]);
+      if (ownerMappings.docs.some(doc => doc.id !== firestoreDocId(uid))) {
+        const error = new Error("Owner Huka ID is already mapped to another Google UID.");
+        error.statusCode = 409;
+        error.publicMessage = "Owner account has a conflicting Google link. Please have the Owner verify the account mapping before login.";
+        throw error;
+      }
       if (snapshot.exists && String(snapshot.data()?.hukaId) !== "100001") {
         const error = new Error("Owner UID mapping conflict.");
         error.statusCode = 409; error.publicMessage = "This Google account cannot open the Owner account.";
@@ -4642,6 +4652,15 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
     }
     const metaSnapshot = await tx.get(metaRef);
     const candidate = Math.max(100011,Number(metaSnapshot.data()?.nextGoogleUserId) || 100011);
+    const candidateMappings = await tx.get(
+      authRoot.doc("registry").collection("google_users").where("hukaId", "==", String(candidate))
+    );
+    if (!candidateMappings.empty) {
+      const error = new Error("The next Google Huka ID is already assigned in the UID registry.");
+      error.statusCode = 503;
+      error.publicMessage = "New account setup is waiting for the safe identity-registry review. No existing account was changed.";
+      throw error;
+    }
     if (db.profiles?.[String(candidate)]) {
       const error = new Error("The next reserved Google Huka ID is occupied by legacy data.");
       error.statusCode = 503; error.publicMessage = "New account setup is waiting for the safe legacy-data migration. No existing account was changed.";
