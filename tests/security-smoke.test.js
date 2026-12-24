@@ -182,3 +182,26 @@ test("Owner Google UID enrollment rejects conflicting legacy and profile mapping
   assert.match(ownerBranch, /duplicateUidProfile/);
   assert.match(ownerBranch, /Owner Google identity conflicts with an existing profile mapping/);
 });
+
+
+test("Every private Socket.IO handler requires a registered user session", () => {
+  const connectionStart = server.indexOf('io.on("connection"');
+  const connectionEnd = server.indexOf("\\n});", connectionStart);
+  assert.ok(connectionStart >= 0 && connectionEnd > connectionStart, "Socket.IO connection handler must be present");
+  const connection = server.slice(connectionStart, connectionEnd);
+  const handlerPattern = /socket\\.on\\((['"])(.*?)\\1\\s*,\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>\\s*\\{/gs;
+  const handlers = [...connection.matchAll(handlerPattern)];
+  assert.ok(handlers.length >= 50, "Expected the room and account Socket.IO handlers to be scanned");
+  for (let index = 0; index < handlers.length; index++) {
+    const eventName = handlers[index][2];
+    if (eventName === "register" || eventName === "link-google-account") continue;
+    const bodyStart = handlers[index].index + handlers[index][0].length;
+    const bodyEnd = index + 1 < handlers.length ? handlers[index + 1].index : connection.length;
+    const body = connection.slice(bodyStart, bodyEnd);
+    assert.match(
+      body,
+      /getUser\\(socket\\)|getProfile\\(socket\\)|online\\.get\\(socket\\.id\\)|socket\\.data\\.userId/,
+      "Socket.IO event " + eventName + " must check the registered session"
+    );
+  }
+});
