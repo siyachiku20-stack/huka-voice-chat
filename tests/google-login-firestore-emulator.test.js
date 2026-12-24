@@ -22,6 +22,14 @@ assert.match(String(process.env.GCLOUD_PROJECT || PROJECT_ID), /^demo-/,
 
 const app = admin.initializeApp({ projectId: PROJECT_ID }, "huka-google-login-emulator-tests");
 const firestore = app.firestore();
+// vm-created async callbacks return cross-realm Promises. Adapt only the callback
+// boundary so the real Admin SDK receives a host-realm Promise.
+const firestoreFacade = {
+  collection: (...args) => firestore.collection(...args),
+  batch: (...args) => firestore.batch(...args),
+  runTransaction: (callback, options) =>
+    firestore.runTransaction(tx => Promise.resolve(callback(tx)), options)
+};
 const source = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
 const start = source.indexOf("function createFreshGoogleProfile(");
 const end = source.indexOf("\nfunction getUser(", start);
@@ -38,7 +46,7 @@ const context = {
   Boolean,
   process: { env: { HUKA_OWNER_GOOGLE_UID: "verified-owner-test-uid" } },
   firebaseReady: true,
-  firestore,
+  firestore: firestoreFacade,
   FIRESTORE_ROOT: "huka_voice_chat",
   WELCOME_REWARD_COINS: 1000,
   firestoreDocId: value => Buffer.from(String(value), "utf8").toString("base64url"),
