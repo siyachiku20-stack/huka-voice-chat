@@ -69,9 +69,22 @@ const decoded = (uid, name = "Test User") => ({
   uid, name, email: uid + "@example.invalid", email_verified: true,
   firebase: { sign_in_provider: "google.com" }
 });
+async function deleteCollectionDocuments(collectionRef) {
+  const snapshot = await collectionRef.get();
+  if (!snapshot.empty) {
+    const batch = firestore.batch();
+    for (const document of snapshot.docs) batch.delete(document.ref);
+    await batch.commit();
+  }
+}
 async function clearEmulatorData() {
-  await firestore.recursiveDelete(firestore.collection("huka_voice_chat_auth"));
-  await firestore.recursiveDelete(firestore.collection("huka_voice_chat"));
+  await deleteCollectionDocuments(
+    firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users")
+  );
+  await deleteCollectionDocuments(
+    firestore.collection("huka_voice_chat").doc("state").collection("profiles")
+  );
+  await firestore.collection("huka_voice_chat_auth").doc("meta").delete();
 }
 
 test.beforeEach(async () => {
