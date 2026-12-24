@@ -4,11 +4,13 @@ This folder contains the Android launcher project for Huka Voice Chat, using Goo
 
 ## App settings
 
+These values match the Android Gradle configuration and TWA manifest on the Play-readiness branch.
+
 - App name: Huka Voice Chat
 - Application ID: `com.huka.voicechat`
-- Version: `1.0.0` (version code `1`)
+- Version: `1.0.1` (version code `2`)
 - Minimum Android: API 26 (Android 8.0)
-- Target Android: API 35
+- Target Android: API 36 (Android 16 target)
 - Orientation: portrait
 - Theme and splash background: `#071b48`
 - Website: `https://huka-voice-chat.onrender.com/`
