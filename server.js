@@ -2445,6 +2445,10 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   const restored = {
     ...db, nextUserId: Math.max(100001, Number(incoming.nextUserId) || 100001, Number(db.nextUserId) || 100001, ...currentNumericProfileIds.map(id => id + 1)), nextRoomId: Math.max(100001, Number(incoming.nextRoomId) || 100001),
     profiles: restoredProfiles, rooms: incoming.rooms, inbox: incoming.inbox, blockedUsers: incoming.blockedUsers,
+    // The dedicated Firestore UID registry is authoritative. Preserve the live mirror and
+    // never roll its allocator backward when restoring an older JSON backup.
+    googleLoginAccounts: objectOrEmpty(db.googleLoginAccounts),
+    nextGoogleUserId: Math.max(100011, Number(db.nextGoogleUserId) || 100011, Number(incoming.nextGoogleUserId) || 100011),
     families: incoming.families, events: incoming.events, supportTickets: incoming.supportTickets, contentItems: incoming.contentItems,
     staffRoles: objectOrEmpty(incoming.staffRoles), giftOverrides: objectOrEmpty(incoming.giftOverrides), googleAccounts: objectOrEmpty(incoming.googleAccounts),
     appSettings: { ...(db.appSettings || {}), ...(objectOrEmpty(incoming.appSettings)), maintenanceMode: incoming.appSettings?.maintenanceMode === true, registrationEnabled: incoming.appSettings?.registrationEnabled !== false, googleLoginEnabled: incoming.appSettings?.googleLoginEnabled !== false, minAppVersion: String(incoming.appSettings?.minAppVersion || "").slice(0,30) },
