@@ -16,6 +16,7 @@ This implementation is on `feature/google-login-identity-v1`. It is not merged i
 - If the next reserved ID already exists in legacy profile data, registration fails closed. It does not overwrite or delete the existing profile.
 - The login screen no longer offers the unfinished Mobile Number Login button. Staff Login uses the same Google authentication flow.
 - Automatic Firestore backups now include the separate Google UID mapping collection and allocator metadata.
+- Manual JSON backup restore preserves the live Google UID mapping mirror and uses the maximum current/incoming Google ID counter, so an older file cannot roll the allocator backward.
 
 ## Required server configuration before any deployment
 
@@ -31,7 +32,7 @@ Old non-Owner records remain stored but are not used as the new Google identity.
 
 ## Validation status
 
-Source-level tests were added to `tests/security-smoke.test.js`. They inspect the security invariants but do not replace Node execution, Firebase Emulator tests, browser/Android tests, concurrency tests against Firestore, or a backup restore rehearsal. These checks still need to be run in CI and a dedicated non-production Firebase project.
+Source-level tests were added to `tests/security-smoke.test.js`, including a guard that manual JSON restore preserves the live Google mapping mirror and does not roll back the allocator. They inspect the security invariants but do not replace Node execution, Firebase Emulator tests, browser/Android tests, concurrency tests against Firestore, or a backup restore rehearsal. These checks still need to be run in CI and a dedicated non-production Firebase project.
 
 ## Not done
 
