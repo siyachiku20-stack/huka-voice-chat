@@ -95,3 +95,23 @@ The following checklist is intentionally conservative. A source-code change or e
 
 No production Firebase/Render secret, Owner UID, production data, backup, or account was changed by this audit. No PR was merged, no deployment was started, no Android device was accessed, and no Play Console payment was made.
 
+### Owner Panel code audit detail
+
+The default-branch `public/owner.html` explicitly labels these Owner-side modules as unconnected or pending:
+- Gift catalog editing (category, price, asset, availability).
+- SVIP price/benefit editor (individual SVIP grants/removals are separate existing controls).
+- Level 1–100 thresholds, XP rules, rewards, titles and celebration settings.
+- Owner family directory/member/admin and weekly ranking/reward controls.
+- Owner event create/edit/schedule/enable-disable/participants/reward/history controls.
+- SVIP-specific delegated permissions and authorized entry workflows.
+
+The Staff page contains separate family and event workflows, but their presence is not proof that equivalent Owner-only routes exist or that the current Owner Panel can use them. Do not wire Owner UI to Staff endpoints or grant broader Staff roles as a workaround. Any Owner implementation must have dedicated Owner-guarded server routes, validation, audit records, persistence, and tests proving non-Owner sessions are rejected.
+
+### Non-repository completion dependencies
+
+The following are outside what a repository commit can establish:
+- Owner UID verification must be performed by an authorized project administrator inside the correct Firebase Authentication project. The UID is a secret configuration value and must be entered directly into the hosting provider's protected environment settings, never posted in chat.
+- A real isolated Firebase rehearsal requires an independently created non-production Firebase project and authorized access to it. Emulator CI is not a substitute for that project rehearsal.
+- Physical Android testing requires the actual tablet and a signed candidate build. A browser or source-level test cannot establish microphone, installation, deep-link, reconnect, or device compatibility.
+- Play Console account registration, identity checks, and payment must be performed by the account holder or parent/guardian directly in Play Console. No payment credentials should be shared in chat.
+
