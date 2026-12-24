@@ -530,31 +530,11 @@ function recordSecurityEvent(entry) {
   db.securityEvents = Object.fromEntries(ordered.map(item => [String(item.id), item]));
 }
 app.post("/api/owner/login", (req, res) => {
-  const ip = String(req.ip || req.socket.remoteAddress || "unknown");
-  const attempt = hukaOwnerLoginAttempts.get(ip) || { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
-  if (attempt.resetAt <= Date.now()) { attempt.count = 0; attempt.resetAt = Date.now() + 15 * 60 * 1000; }
-  if (attempt.count >= 8) { recordSecurityEvent({type:"security_alert",source:"owner",action:"login_rate_limited",details:"Owner login rate limit reached"}); saveDB(); return res.status(429).json({ ok: false, message: "Too many attempts. Try again later." }); }
-  attempt.count += 1;
-  hukaOwnerLoginAttempts.set(ip, attempt);
-
-  if (!process.env.HUKA_OWNER_KEY) {
-    return res.status(503).json({ ok: false, message: "Owner key is not configured on the server yet." });
-  }
-  const recoveryLogin = ownerRecoveryKeyMatches(req.body?.key);
-  if (!ownerKeyMatches(req.body?.key) && !recoveryLogin) {
-    recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_login",details:"Incorrect Owner login key"}); saveDB();
-    return res.status(401).json({ ok: false, message: "Incorrect owner key." });
-  }
-
-  hukaOwnerLoginAttempts.delete(ip);
-  const token = crypto.randomBytes(32).toString("hex");
-  hukaOwnerSessions.set(token, { expiresAt: Date.now() + 4 * 60 * 60 * 1000, createdAt:Date.now() });
-  recordSecurityEvent({type:"login",source:"owner",action:recoveryLogin?"owner_recovery_login":"owner_login_success",profileId:"100",userName:"Huka Owner",details:recoveryLogin?"Owner Panel accessed using configured recovery key":"Owner Panel login successful"});
+  res.set("Cache-Control","no-store");
+  recordSecurityEvent({type:"security_alert",source:"owner",action:"blocked_legacy_key_login",details:"Legacy key-only Owner login is disabled; verified Owner Google identity is required."});
   saveDB();
-  res.set("Cache-Control", "no-store");
-  res.json({ ok: true, token, expiresIn: 14400 });
+  return res.status(403).json({ok:false,message:"Key-only Owner login is disabled. Use the verified Google account linked to Owner ID 100001."});
 });
-
 app.post("/api/owner/google-login", async (req, res) => {
   res.set("Cache-Control", "no-store");
   const ip = String(req.ip || req.socket.remoteAddress || "unknown");
