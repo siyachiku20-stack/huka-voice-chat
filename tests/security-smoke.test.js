@@ -11,6 +11,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
@@ -161,4 +162,11 @@ test("Owner Panel exposes dry-run-first Google identity recovery controls", () =
   assert.match(ownerPage, /RESTORE GOOGLE IDENTITIES/);
   assert.match(ownerPage, /google-identities\\/restore/);
   assert.match(ownerPage, /googleIdentityRestorePreview/);
+});
+
+test("Owner Panel inline JavaScript parses", () => {
+  const scripts = [...ownerPage.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1].trim()).filter(Boolean);
+  assert.ok(scripts.length > 0, "Owner Panel inline scripts must be present");
+  for (const script of scripts) new vm.Script(script);
 });
