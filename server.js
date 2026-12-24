@@ -2581,13 +2581,15 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
         Number(backupMeta.nextGoogleUserId)||100011,
         highestRestoredId
       );
-      // All reads are complete. Apply only missing mappings and a monotonic
-      // allocator update atomically with the conflict checks above.
-      for (const item of missing) {
-        const backupItem = recordsSnapshot.docs.find(doc => doc.id === item.docId)?.data();
-        tx.create(liveCollection.doc(item.docId),backupItem);
+      // Dry-run is strictly read-only. Apply mode writes only after every
+      // conflict and matching-profile check has completed successfully.
+      if (!dryRun) {
+        for (const item of missing) {
+          const backupItem = recordsSnapshot.docs.find(doc => doc.id === item.docId)?.data();
+          tx.create(liveCollection.doc(item.docId),backupItem);
+        }
+        tx.set(liveMetaRef,{nextGoogleUserId,updatedAt:Date.now(),restoredFromBackup:backupId},{merge:true});
       }
-      tx.set(liveMetaRef,{nextGoogleUserId,updatedAt:Date.now(),restoredFromBackup:backupId},{merge:true});
       return {
         backupId,
         totalBackupMappings:recordsSnapshot.size,
