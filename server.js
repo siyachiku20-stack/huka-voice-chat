@@ -4579,6 +4579,28 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
       error.statusCode = 503; error.publicMessage = "Owner account is not ready. Please contact support.";
       throw error;
     }
+
+    // Never silently reassign the Owner identity if an older profile or mapping
+    // already associates this UID (or the Owner profile) with another account.
+    db.googleLoginAccounts ||= {};
+    const ownerProfileUid = String(ownerProfile.googleUid || "");
+    const legacyMappedId = String(db.googleAccounts?.[uid] || "");
+    const mirroredMappedId = String(db.googleLoginAccounts[uid] || "");
+    const duplicateUidProfile = Object.entries(db.profiles || {}).find(
+      ([profileId, profile]) => profileId !== "100001" && String(profile?.googleUid || "") === uid
+    );
+    if (
+      (ownerProfileUid && ownerProfileUid !== uid) ||
+      (legacyMappedId && legacyMappedId !== "100001") ||
+      (mirroredMappedId && mirroredMappedId !== "100001") ||
+      duplicateUidProfile
+    ) {
+      const error = new Error("Owner Google identity conflicts with an existing profile mapping.");
+      error.statusCode = 409;
+      error.publicMessage = "Owner Google account has a conflicting existing link. Please have the Owner verify the account mapping before login.";
+      throw error;
+    }
+
     await firestore.runTransaction(async tx => {
       const snapshot = await tx.get(uidRef);
       if (snapshot.exists && String(snapshot.data()?.hukaId) !== "100001") {
