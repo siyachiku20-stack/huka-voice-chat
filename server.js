@@ -4518,7 +4518,7 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
     const existing = await tx.get(uidRef);
     if (existing.exists) {
       const mappedId = String(existing.data()?.hukaId || "");
-      if (!/^1000\d+$/.test(mappedId) || mappedId === "100001") {
+      if (!/^\d{6,}$/.test(mappedId) || Number(mappedId) < 100011 || mappedId === "100001") {
         const error = new Error("Invalid Google identity mapping.");
         error.statusCode = 409; error.publicMessage = "This Google account mapping needs support review.";
         throw error;
