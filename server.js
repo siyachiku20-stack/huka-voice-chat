@@ -4651,7 +4651,7 @@ async function ensureGoogleLoginProfile(decoded, requestedName) {
       const duplicateLegacyId = Object.entries(db.googleAccounts || {}).find(
         ([otherUid, otherId]) => otherUid !== uid && String(otherId) === legacyMappedId
       );
-      if (!/^\\d{4,20}$/.test(legacyMappedId) || legacyMappedId === "100001" ||
+      if (!/^\d{4,20}$/.test(legacyMappedId) || legacyMappedId === "100001" ||
           !legacyProfile || String(legacyProfile.id) !== legacyMappedId ||
           (legacyProfile.googleUid && String(legacyProfile.googleUid) !== uid) ||
           duplicateUidProfile || duplicateLegacyId) {
