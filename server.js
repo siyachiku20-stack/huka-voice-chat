@@ -380,7 +380,7 @@ async function runAutomaticFirestoreBackup() {
       lastAutomaticBackup = { at: latestAt, ok: true, error: "" };
       return;
     }
-    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: 7 });
+    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: 7, identitySnapshotConsistent: false, identitySnapshotNote: "Application maps and authoritative UID registry are currently captured in separate reads; identity restore Apply is disabled until a coordinated snapshot protocol is validated." });
     for (const mapName of FIRESTORE_MAPS) {
       const source = db[mapName] && typeof db[mapName] === "object" ? db[mapName] : {};
       const records = backupRef.collection("maps").doc(mapName).collection("records");
@@ -2495,6 +2495,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     const backupSnapshot = await backupRef.get();
     if (!backupSnapshot.exists || backupSnapshot.data()?.status !== "completed") return res.status(404).json({ ok:false, message:"A completed automatic backup with that ID was not found." });
     const backupData = backupSnapshot.data() || {};
+    if (!dryRun && backupData.identitySnapshotConsistent !== true) return res.status(409).json({ ok:false, message:"Apply is disabled because this backup is not a verified consistent snapshot. Preview remains read-only; no identity records were changed." });
     const recordsRef = backupRef.collection("auth").doc("google_users").collection("records");
     const [recordsSnapshot, backupMetaSnapshot] = await Promise.all([
       recordsRef.get(),
