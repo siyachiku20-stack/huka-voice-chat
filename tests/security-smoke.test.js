@@ -147,6 +147,7 @@ test("Google identity backup restore is Owner-only, dry-run first, and merge-onl
   assert.match(handler, /liveByUid/);
   assert.match(handler, /liveByHukaId/);
   assert.match(handler, /profile\.googleUid/);
+  assert.match(handler, /\/\^\\d\{6,\}\$\//, "numeric Huka ID validator must use a digit class");
   assert.match(handler, /missing\.length > 400/);
   assert.match(handler, /hukaId === "100001"/);
   assert.doesNotMatch(handler, /batch\.delete|\.delete\(/);
