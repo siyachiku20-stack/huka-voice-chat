@@ -56,7 +56,7 @@ test("Staff Google login requires a non-revoked verified Google provider token",
   const handler = server.slice(start, end);
   assert.ok(start >= 0 && end > start, "Staff Google login route must be present");
   assert.match(handler, /verifyIdToken\(idToken, true\)/);
-  assert.match(handler, /sign_in_provider\?\.sign_in_provider/);
+  assert.match(handler, /firebase\?\.sign_in_provider/);
   assert.match(handler, /email_verified !== true/);
 });
 
