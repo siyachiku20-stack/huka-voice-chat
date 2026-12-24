@@ -51,3 +51,18 @@ This table is an engineering inventory, not a completed Data safety answer. Data
 ## Release safety
 
 Do not publish this draft as the final privacy policy, do not submit guessed Data safety answers, and do not claim account deletion compliance until deletion is implemented and tested end to end.
+
+## Account-deletion engineering gate (verified against this branch)
+
+A direct self-service deletion endpoint must **not** be added until the following identity and data-scope gaps are closed:
+
+- `POST /api/auth/google` verifies a Firebase ID token and returns UID/email/name, but does not authenticate that UID as the owner of a particular Huka profile for later deletion requests.
+- The current account association is represented by `profiles[profileId].googleUid` / `googleEmail` and the reverse `googleAccounts[uid] = profileId`. Owner-only link/change routes can modify this association. A deletion form's typed Huka ID and email are user-supplied values and are not ownership proof.
+- The application database is spread across the maps in `FIRESTORE_MAPS`, including profiles, rooms, inbox, notifications, blocked users, families, events, support tickets, content items, staff roles, gift transactions, coin sellers/sales, reward catalog, security events, and Google account links. The current code has no verified, complete per-profile deletion index for every map or nested record.
+- Daily backups are stored separately in `huka_voice_chat_backups` and retained as seven snapshots. The current backup workflow has no account-specific erasure mechanism; deletion from the live maps alone would leave historical copies until expiry.
+- The local `huka-data.json` persistence path and Firestore save queue must be handled consistently so a delayed snapshot cannot recreate records after a deletion.
+- Firebase Authentication user deletion, Firestore deletion, backup retention/expiry handling, session revocation, and an auditable completion result have not been implemented or tested together.
+
+**Safe implementation order:** (1) finish and merge the authenticated Google-to-Huka identity flow; (2) define a reviewed per-profile data ownership/deletion inventory for every map and nested record; (3) implement a re-authenticated, rate-limited, idempotent deletion request that derives the profile only from the verified token and server-side UID mapping; (4) revoke active sessions and delete the Firebase Auth user plus associated live records; (5) prevent queued writes/backups from restoring deleted data and define backup expiry/erasure policy; (6) test all of this against isolated Firebase Emulator/demo data, including retries and partial failures. Never accept a profile ID or email from the request body as the authority for deletion.
+
+Until those gates pass, keep the external page clearly labeled as a **request channel only**. Do not report Google Play account-deletion readiness as complete.
