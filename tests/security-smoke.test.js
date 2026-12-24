@@ -144,6 +144,8 @@ test("Manual backup restore preserves live Google identity mappings and never ro
 test("Automatic backups include authoritative Google UID mappings", () => {
   assert.match(server, /authUsersSnapshot\s*=\s*await firestore\.collection\(["']huka_voice_chat_auth["']\)/);
   assert.match(server, /googleAuthMappingsBackedUp/);
+  assert.match(server, /identitySnapshotConsistent: false/);
+  assert.match(server, /identitySnapshotNote/);
 });
 
 test("Login page offers Google first and keeps staff login on the same Google flow", () => {
