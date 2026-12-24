@@ -2466,6 +2466,18 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   saveDB();
   res.json({ ok: true, message: "Backup restored. Database save has been started.", restoredAt: Date.now(), users: Object.keys(db.profiles).length, rooms: Object.keys(db.rooms).length });
 });
+app.get("/api/owner/google-identities/backups", requireHukaOwner, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!firestore) return res.status(503).json({ok:false,message:"Firestore is unavailable."});
+  try {
+    const snapshot = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt","desc").limit(7).get();
+    const items = snapshot.docs.filter(doc => doc.data()?.status === "completed").map(doc => ({id:doc.id,createdAt:Number(doc.data()?.createdAt)||0,completedAt:Number(doc.data()?.completedAt)||0,mappings:Number(doc.data()?.googleAuthMappingsBackedUp)||0}));
+    return res.json({ok:true,items});
+  } catch (error) {
+    recordRuntimeError("google_identity_backup_list_failed",error,"Owner Google identity backup list");
+    return res.status(500).json({ok:false,message:"Could not load automatic Google identity backups."});
+  }
+});
 // Restore only missing, conflict-free Google UID mappings from a completed automatic backup.
 // This is a merge-only operation: it never overwrites or deletes live identity records.
 app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, res) => {
