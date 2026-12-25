@@ -2,7 +2,7 @@ name: Huka Google Login Firestore emulator tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/google-login-identity-v1]
   push:
     branches:
       - 'test/**'
