@@ -2,10 +2,11 @@ name: Huka Node security tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/google-login-identity-v1]
   push:
     branches:
       - feature/google-login-identity-v1
+      - 'test/**'
 
 permissions:
   contents: read
