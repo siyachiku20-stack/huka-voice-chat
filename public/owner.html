@@ -117,8 +117,8 @@
 <form id="ownerRewardAddForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
  <input id="ownerRewardName" class="input" style="margin:0" maxlength="60" placeholder="Frame / Entry name" required>
  <select id="ownerRewardType" class="input" style="margin:0"><option value="frame">Profile Frame</option><option value="entry">Room Entry</option></select>
- <label class="input" style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer">Upload Animation File <input id="ownerRewardFile" type="file" accept=".png,.gif,.apng,.webp,.svga,image/png,image/gif,image/webp,application/octet-stream" required style="max-width:100%;font-size:12px"></label>
- <select id="ownerRewardFormat" class="input" style="margin:0"><option value="png">PNG (Static Image)</option><option value="gif">GIF</option><option value="apng">APNG</option><option value="webp">Animated WebP</option><option value="svga">SVGA</option></select>
+ <label class="input" style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer">Upload Animation File <input id="ownerRewardFile" type="file" accept=".png,.gif,.apng,.webp,.svga,.mp4,image/png,image/gif,image/webp,video/mp4,application/octet-stream" required style="max-width:100%;font-size:12px"></label>
+ <select id="ownerRewardFormat" class="input" style="margin:0"><option value="png">PNG (Static Image)</option><option value="gif">GIF</option><option value="apng">APNG</option><option value="webp">Animated WebP</option><option value="svga">SVGA</option><option value="mp4">MP4 Video (Owner DP only)</option></select>
  <div id="ownerRewardFormatHint" class="muted" style="grid-column:1/-1">PNG (static), GIF, APNG, animated WebP and SVGA are supported. The file uploads to Huka automatically.</div>
  <input id="ownerRewardLevel" class="input" style="margin:0" type="number" min="1" max="100" value="1" placeholder="Required Level">
  <select id="ownerRewardDistribution" class="input" style="margin:0"><option value="free">Free Grant</option><option value="paid">Paid Store Item</option></select>
@@ -136,7 +136,7 @@
 </form><div id="ownerRewardGrantMessage" class="error"></div>
 <button id="ownerRewardGrantAll" class="btn secondary" type="button" style="margin-top:8px">🎁 Give Selected Reward to All Users</button>
 <div class="muted">All Users option excludes the Owner account. A confirmation will appear before granting.</div>
-<h3 style="margin-top:16px">Saved Frame & Entry Catalog</h3><div id="ownerRewardCatalog" style="display:grid;gap:8px"><p class="muted">Login to load rewards.</p></div>
+<button id="ownerDpFrameAssign" class="btn" type="button" style="margin-top:10px">👑 Set Selected Frame on Owner DP (100001 only)</button><div id="ownerDpFrameMessage" class="error"></div><h3 style="margin-top:16px">Saved Frame & Entry Catalog</h3><div id="ownerRewardCatalog" style="display:grid;gap:8px"><p class="muted">Login to load rewards.</p></div>
 </section>
 <section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
 
@@ -504,6 +504,15 @@ document.getElementById("ownerRewardAddForm").addEventListener("submit",async e=
   const r=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name:document.getElementById("ownerRewardName").value.trim(),type:document.getElementById("ownerRewardType").value,assetUrl:uploaded.assetUrl,assetFormat:format,levelRequired:Number(document.getElementById("ownerRewardLevel").value),distribution:document.getElementById("ownerRewardDistribution").value,priceCoins:Number(document.getElementById("ownerRewardPrice").value)})});
   const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not add reward");msg.textContent=d.message;e.target.reset();document.getElementById("ownerRewardLevel").value="1";await loadOwnerRewards();
  }catch(err){msg.textContent=err.message;}
+});
+document.getElementById("ownerDpFrameAssign").addEventListener("click",async()=>{
+ const msg=document.getElementById("ownerDpFrameMessage"),rewardId=document.getElementById("ownerRewardSelect").value;
+ if(!rewardId){msg.textContent="Select the uploaded Owner frame first.";return;}
+ if(document.getElementById("ownerRewardType").value!=="frame" && !confirm("The selected saved item may be a Room Entry. Continue only if it is a Profile Frame."))return;
+ if(!confirm("Set this animated frame only on Owner Huka ID 100001?"))return;
+ msg.textContent="Assigning Owner DP frame…";
+ try{const r=await fetch("/api/owner/rewards/grant-owner-frame",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({rewardId})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not assign Owner frame");msg.textContent=d.message;}
+ catch(err){msg.textContent=err.message;}
 });
 document.getElementById("ownerRewardGrantForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=document.getElementById("ownerRewardGrantMessage");const payload={profileId:document.getElementById("ownerRewardUserId").value.trim(),rewardId:document.getElementById("ownerRewardSelect").value,days:Number(document.getElementById("ownerRewardDays").value),reason:document.getElementById("ownerRewardReason").value.trim()};
