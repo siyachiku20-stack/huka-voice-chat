@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feature/google-login-identity-v1
+      - 'test/**'
 
 permissions:
   contents: read
