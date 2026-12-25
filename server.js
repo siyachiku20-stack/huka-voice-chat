@@ -8280,6 +8280,22 @@ socket.data.bountySeatRoomId = socket.data.roomId;
     updateRoom(room); reply(callback,{ok:true,muted:targetSocket.data.roomModerationMuted});
   });
 
+  socket.on("room-seat-leave", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket), targetId=clean(data?.userId,20);
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can remove a member from a seat."});
+    if(!targetId) return reply(callback,{ok:false,message:"Invalid member."});
+    const targetSocketId=[...room.members].find(id=>String(online.get(id)?.id)===targetId);
+    const targetSocket=targetSocketId?io.sockets.sockets.get(targetSocketId):null;
+    if(!targetSocket||targetSocketId===socket.id) return reply(callback,{ok:false,message:"Member is not available or cannot be removed."});
+    const seatIndex=room.seats.findIndex(seat=>seat&&seat.socketId===targetSocketId);
+    if(seatIndex<0) return reply(callback,{ok:false,message:"Member is not seated."});
+    const seatStart=targetSocket.data.bountySeatStartedAt, seatProfile=getProfile(targetSocket);
+    if(seatStart&&seatProfile){const minutes=Math.floor((Date.now()-seatStart)/60000);if(minutes>0){addBountyProgress(seatProfile,"seatMinutes",minutes);saveDB();}}
+    delete targetSocket.data.bountySeatStartedAt;delete targetSocket.data.bountySeatRoomId;
+    removeFromSeat(room,targetSocketId);updateBountyFiveSeatTimer(room);updateRoom(room);
+    reply(callback,{ok:true,seat:seatIndex+1});
+  });
+
   socket.on("room-seat-invite", (data, callback) => {
     const room=getRoom(socket), user=getUser(socket);
     if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can invite members to seats."});
