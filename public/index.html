@@ -308,10 +308,10 @@ body{
 
 <!-- HUKA RANKING ROOM FRIEND -->
 <section class="feature-tiles huka-feature-tiles reference-feature-tiles">
-  <button class="tile ranking" onclick="showInfo('Ranking','Huka Top Ranking')">
+  <button class="tile ranking" onclick="location.href='/rankings.html'">
     <span>RANKING</span><strong>👑</strong><small>Top Users</small>
   </button>
-  <button class="tile cp" onclick="showInfo('CP','Discover your Huka CP connections.')">
+  <button class="tile cp" onclick="location.href='/cp.html'">
     <span>CP</span><strong>💞</strong><small>Couple</small>
   </button>
   <button class="tile room" onclick="document.querySelector('.create').scrollIntoView({behavior:'smooth',block:'center'})">
@@ -790,18 +790,23 @@ function createRoom(){
 }
 
 function searchRooms(){
-  const q=prompt('Search room name or host:');
+  const q=prompt('Search Huka ID, username or room name:');
   if(q===null)return;
-  const term=q.trim().toLowerCase();
-  const found=allRooms.filter(r=>
-    (r.name||'').toLowerCase().includes(term)||
-    (r.owner||'').toLowerCase().includes(term)
-  );
-  const old=allRooms;
-  allRooms=found;
-  renderRooms();
-  allRooms=old;
-  if(!found.length)toast('No matching rooms found.');
+  const term=q.trim();
+  if(term.length<2){toast('Enter at least 2 characters.');return;}
+  if(!socket.connected){toast('Connecting to Huka. Try again.');return;}
+  socket.emit('search-huka',{query:term},res=>{
+    if(!res?.ok){toast(res?.message||'Search failed.');return;}
+    const users=Array.isArray(res.users)?res.users:[];
+    const rooms=Array.isArray(res.rooms)?res.rooms:[];
+    const lines=[];
+    users.forEach(u=>lines.push('👤 '+u.name+'  •  Huka ID '+u.id+'  •  Level '+u.level));
+    rooms.forEach(r=>lines.push('🎙 '+r.name+'  •  Host '+r.owner+'  •  Room '+r.id));
+    if(!lines.length){showInfo('Search Results','No matching Huka users or rooms found.');return;}
+    showInfo('Search Results',lines.join('\\n'));
+    const action=$('infoAction');
+    if(action){action.textContent=rooms.length?'Join first room':'Close';action.onclick=()=>{closeInfo();if(rooms.length)joinRoom(rooms[0].id);};}
+  });
 }
   
 /* =====================================
