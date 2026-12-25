@@ -8298,7 +8298,9 @@ socket.data.bountySeatRoomId = socket.data.roomId;
 
   socket.on("room-seat-invite-response", (data, callback) => {
     const invite=socket.data.pendingRoomSeatInvite, room=invite&&rooms.get(String(invite.roomId)), user=getUser(socket);
-    if(!invite||invite.expiresAt<Date.now()||String(data?.token||"")!==invite.token||!room||!user||!room.members.has(socket.id)){
+    const inviterSocket=invite&&io.sockets.sockets.get(invite.fromSocketId);
+    const inviterUser=inviterSocket&&getUser(inviterSocket);
+    if(!invite||invite.expiresAt<Date.now()||String(data?.token||"")!==invite.token||!room||!user||!room.members.has(socket.id)||!inviterSocket||!canManageRoomSeats(room,inviterSocket,inviterUser)){
       delete socket.data.pendingRoomSeatInvite; return reply(callback,{ok:false,message:"Invitation expired or invalid."});
     }
     delete socket.data.pendingRoomSeatInvite;
