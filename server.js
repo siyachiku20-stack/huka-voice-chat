@@ -1688,21 +1688,22 @@ app.post("/api/owner/rewards/upload", requireHukaOwner,
   async (req, res) => {
     const format = String(req.headers["x-asset-format"] || "").toLowerCase();
     const bytes = req.body;
-    if (!["png", "gif", "apng", "webp", "svga"].includes(format) || !Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
+    if (!["png", "gif", "apng", "webp", "svga", "mp4"].includes(format) || !Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
     const isPng = bytes.length >= 8 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
     const isPngStatic = format === "png" && isPng;
     const isGif = format === "gif" && bytes.length >= 6 && ["GIF87a","GIF89a"].includes(bytes.subarray(0,6).toString("ascii"));
     const isApng = format === "apng" && isPng && bytes.includes(Buffer.from("acTL"));
     const isWebp = format === "webp" && bytes.length >= 12 && bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP";
     const isSvga = format === "svga" && bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
-    if (!(isPngStatic || isGif || isApng || isWebp || isSvga)) return res.status(400).json({ok:false,message:"File content does not match the selected format."});
+    const isMp4 = format === "mp4" && bytes.length >= 12 && bytes.toString("ascii",4,8) === "ftyp";
+    if (!(isPngStatic || isGif || isApng || isWebp || isSvga || isMp4)) return res.status(400).json({ok:false,message:"File content does not match the selected format."});
     if (!firebaseReady) return res.status(503).json({ok:false,message:"Firebase Admin is not connected. Configure FIREBASE_SERVICE_ACCOUNT first."});
     const bucketName = firebaseStorageBucketName || String(admin.app().options.storageBucket || "").trim();
     if (!bucketName) return res.status(503).json({ok:false,message:"Set FIREBASE_STORAGE_BUCKET to your Firebase Storage bucket name."});
     const fileName = "reward_" + Date.now() + "_" + crypto.randomBytes(8).toString("hex") + "." + format;
     const objectPath = "owner-rewards/" + fileName;
     const token = crypto.randomBytes(24).toString("hex");
-    const contentType = ({png:"image/png",gif:"image/gif",apng:"image/apng",webp:"image/webp",svga:"application/zip"})[format];
+    const contentType = ({png:"image/png",gif:"image/gif",apng:"image/apng",webp:"image/webp",svga:"application/zip",mp4:"video/mp4"})[format];
     try {
       const bucket = admin.storage().bucket(bucketName);
       await bucket.file(objectPath).save(bytes, {
@@ -1751,8 +1752,8 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  const assetFormat=String(req.body?.assetFormat||"").toLowerCase();
  const levelRequired=Number(req.body?.levelRequired||1);
  if(!name||!["frame","entry"].includes(type))return res.status(400).json({ok:false,message:"Enter a name and choose Frame or Entry."});
- if(!/^https:\/\//i.test(assetUrl) && !/^\/uploads\/owner-rewards\/[a-zA-Z0-9_.-]+\.(png|gif|apng|webp|svga)$/i.test(assetUrl))return res.status(400).json({ok:false,message:"Upload a supported animation file first."});
- if(!["png","gif","apng","webp","svga"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: PNG, GIF, APNG, animated WebP and SVGA."});
+ if(!/^https:\/\//i.test(assetUrl) && !/^\/uploads\/owner-rewards\/[a-zA-Z0-9_.-]+\.(png|gif|apng|webp|svga|mp4)$/i.test(assetUrl))return res.status(400).json({ok:false,message:"Upload a supported animation file first."});
+ if(!["png","gif","apng","webp","svga","mp4"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: PNG, GIF, APNG, animated WebP, SVGA and MP4 video frames."});
  if(!Number.isInteger(levelRequired)||levelRequired<1||levelRequired>100)return res.status(400).json({ok:false,message:"Required level must be 1 to 100."});
  const rewardId="owner_reward_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
  const distribution=String(req.body?.distribution||"free");const priceCoins=Number(req.body?.priceCoins||0);
@@ -1779,6 +1780,20 @@ app.post("/api/owner/rewards/grant", requireHukaOwner, (req,res) => {
  profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
  recordOwnerActivity({type:"reward",action:"grant",profileId,userName:String(profile.name||"Huka User"),reason,details:"Granted "+reward.type+" "+reward.name+(days?" for "+days+" days":" permanently")});
  saveDB();res.json({ok:true,message:reward.name+" grant saved for Huka ID "+profileId+".",profileId,rewardId});
+});
+// OWNER-ONLY PROFILE FRAME: this route can grant a frame only to reserved Huka ID 100001.
+app.post("/api/owner/rewards/grant-owner-frame", requireHukaOwner, (req,res) => {
+ const rewardId=String(req.body?.rewardId||"").trim(),profile=db.profiles?.["100001"],reward=db.ownerRewardCatalog?.[rewardId];
+ if(!profile)return res.status(404).json({ok:false,message:"Reserved Owner profile 100001 was not found."});
+ if(!reward||reward.enabled!==true||reward.type!=="frame")return res.status(404).json({ok:false,message:"Choose an enabled Profile Frame."});
+ if(reward.distribution==="paid")return res.status(400).json({ok:false,message:"Owner DP frames must be a free Owner-only grant."});
+ profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
+ const now=Date.now(),existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
+ const grant={rewardId,name:reward.name,type:"frame",assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:1,grantedAt:now,expiresAt:0,grantedBy:"100001",reason:"Reserved Owner animated DP frame"};
+ if(existing)Object.assign(existing,grant);else profile.ownerGrantedRewards.push(grant);
+ profile.frame=rewardId;
+ recordOwnerActivity({type:"reward",action:"owner_dp_frame_enabled",profileId:"100001",userName:"Huka Owner",details:"Enabled Owner-only DP frame "+reward.name});
+ saveDB();res.json({ok:true,message:reward.name+" is now assigned only to Owner Huka ID 100001."});
 });
 app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
  const rewardId=String(req.body?.rewardId||"").trim();
