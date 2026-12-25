@@ -8251,7 +8251,7 @@ socket.data.bountySeatRoomId = socket.data.roomId;
 
   socket.on("room-seat-lock", (data, callback) => {
     const room=getRoom(socket), user=getUser(socket);
-    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only an unseated Room Owner/Admin can manage seats."});
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can manage seats."});
     const index=getSeatIndex(room,data?.seat);
     if(index<0) return reply(callback,{ok:false,message:"Invalid seat."});
     if(room.seats[index]?.socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
@@ -8262,7 +8262,7 @@ socket.data.bountySeatRoomId = socket.data.roomId;
 
   socket.on("room-seat-mic", (data, callback) => {
     const room=getRoom(socket), user=getUser(socket);
-    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only an unseated Room Owner/Admin can control seat microphones."});
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can control seat microphones."});
     const index=getSeatIndex(room,data?.seat);
     if(index<0||!room.seats[index]) return reply(callback,{ok:false,message:"This seat is empty."});
     if(room.seats[index].socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
@@ -8282,7 +8282,7 @@ socket.data.bountySeatRoomId = socket.data.roomId;
 
   socket.on("room-seat-invite", (data, callback) => {
     const room=getRoom(socket), user=getUser(socket);
-    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only an unseated Room Owner/Admin can invite members to seats."});
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can invite members to seats."});
     const index=getSeatIndex(room,data?.seat), targetId=clean(data?.userId,20);
     if(index<0||!targetId) return reply(callback,{ok:false,message:"Invalid seat or member."});
     room.seatLocks ||= Array(room.seats.length).fill(false);
