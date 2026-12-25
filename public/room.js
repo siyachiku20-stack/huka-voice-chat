@@ -1275,15 +1275,8 @@ function updateGiftReceivers() {
 
   bar.replaceChildren();
 
-  // Seat data is authoritative; resolve its user by socket ID first,
-  // then by profile/user ID as a safe fallback.
-  const seatedMembers = (Array.isArray(currentSeats) ? currentSeats : [])
-    .filter(seat => seat && (seat.socketId || seat.userId || seat.id))
-    .map(seat => currentMembers.find(member =>
-      seat.socketId && String(member.socketId) === String(seat.socketId)
-    ) || currentMembers.find(member =>
-      String(member.id || member.userId) === String(seat.userId || seat.id)
-    ) || seat)
+  // Gifts can be sent to any member currently in this room, seated or not.
+  const roomMembers = (Array.isArray(currentMembers) ? currentMembers : [])
     .filter(member => member && (member.id || member.userId));
 
   const setReceiver = (receiverId, button) => {
@@ -1297,7 +1290,7 @@ function updateGiftReceivers() {
   allButton.classList.add("gift-recipient");
   allButton.classList.toggle("active", selectedGiftReceiver === "Everyone");
 
-  seatedMembers.forEach(member => {
+  roomMembers.forEach(member => {
     const memberId = String(member.id || member.userId);
     const button = document.createElement("button");
     button.type = "button";
@@ -1327,7 +1320,7 @@ function updateGiftReceivers() {
 
   if (
     selectedGiftReceiver !== "Everyone" &&
-    !seatedMembers.some(member => String(member.id || member.userId) === String(selectedGiftReceiver))
+    !roomMembers.some(member => String(member.id || member.userId) === String(selectedGiftReceiver))
   ) {
     selectedGiftReceiver = "Everyone";
     allButton.classList.add("active");
@@ -4149,7 +4142,7 @@ function ensureMiniProfileRoomActions(member) {
   };
   add("Chat",()=>{$("chatInput")?.focus();$("chatInput")?.scrollIntoView({behavior:"smooth",block:"center"});});
   add("@ Mention",()=>{const input=$("chatInput");if(input){input.value=(input.value?input.value+" ":"")+"@"+(member.name||"User")+" ";input.focus();}else toast("Chat input nahi mila.");});
-  add("🎁 Gift",()=>{selectedGiftReceiver=String(member.id);openGiftPanel();updateGiftReceivers();});
+  add("🎁 Gift",()=>{openGiftPanel();selectedGiftReceiver=String(member.id);updateGiftReceivers();});
   if(!isCurrentRoomOwnerOrAdmin() || !currentMembers.some(item=>String(item.id)===String(member.id))) return;
   add("Invite",()=>{
     const picker=document.createElement("div");picker.id="memberProfileSeatInvitePicker";
