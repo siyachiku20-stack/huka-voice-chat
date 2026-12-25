@@ -851,7 +851,7 @@ function openSeatControlMenu(index){
   const panel=document.createElement("div");panel.style.cssText="width:min(340px,100%);max-height:80vh;overflow:auto;background:#0b1d46;color:#fff;border:1px solid #5576c5;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0009";
   const heading=document.createElement("h3");heading.textContent="Mic "+seatNumber;heading.style.cssText="margin:0 0 12px;font-size:18px";panel.appendChild(heading);
   const addAction=(label,handler,disabled=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;button.style.cssText="display:block;width:100%;padding:12px;margin:7px 0;border:1px solid #5576c5;border-radius:10px;background:#142d60;color:#fff;font-weight:600;text-align:left;opacity:"+(disabled?".5":"1");button.addEventListener("click",async()=>{button.disabled=true;try{await handler();}finally{closeSeatControlMenu();}});panel.appendChild(button);};
-  addAction("Take",async()=>{const result=await emitWithReply("take-seat",seatNumber);toast(result.ok?"Seat joined!":(result.message||"Seat join failed."));},!!seat);
+  addAction("Take",async()=>{const result=await emitWithReply("take-seat",seatNumber);toast(result.ok?"Seat joined!":(result.message||"Seat join failed."));},!!seat||currentSeatLocks[index]===true);
   addAction("Invite",async()=>{
     const available=currentMembers.filter(member=>String(member.id)!==String(userId));
     if(!available.length){toast("Room mein invite karne ke liye koi aur member nahi hai.");return;}
@@ -860,7 +860,7 @@ function openSeatControlMenu(index){
     available.forEach(member=>{const button=document.createElement("button");button.type="button";button.textContent=member.name+" · ID "+member.id;button.style.cssText="display:block;width:100%;padding:10px;margin-top:6px;border:0;border-radius:8px;background:#203e78;color:white;text-align:left";button.addEventListener("click",async()=>{const result=await emitWithReply("room-seat-invite",{seat:seatNumber,userId:member.id});toast(result.ok?"Invitation sent to "+member.name:(result.message||"Invite nahi bheja."));closeSeatControlMenu();});picker.appendChild(button);});
     panel.appendChild(picker);
   },!!seat||currentSeatLocks[index]===true);
-  if(seat&&occupant)addAction(occupant.moderationMuted?"Unmute":"Mute",async()=>{const muted=!occupant.moderationMuted;const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted});toast(result.ok?(muted?"Seat microphone muted.":"Admin mute restriction removed. User apna mic khud on kar sakta hai."):(result.message||"Mic control failed."));});
+  if(seat&&occupant)addAction(occupant.micOn===false||occupant.moderationMuted?"Unmute":"Mute",async()=>{const muted=occupant.micOn!==false&&!occupant.moderationMuted;const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted});toast(result.ok?(muted?"Seat microphone muted.":"Mic restriction removed. User ko apna mic khud on karna hoga."):(result.message||"Mic control failed."));});
   addAction(currentSeatLocks[index]===true?"Unlock":"Lock",async()=>{const locked=currentSeatLocks[index]!==true;const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked});toast(result.ok?(locked?"Seat locked.":"Seat unlocked."):(result.message||"Seat lock update failed."));});
   addAction("Cancel",()=>{});
   overlay.addEventListener("click",event=>{if(event.target===overlay)closeSeatControlMenu();});overlay.appendChild(panel);document.body.appendChild(overlay);
