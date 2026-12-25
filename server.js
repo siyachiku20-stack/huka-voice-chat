@@ -7502,6 +7502,33 @@ socket.on("unequip-bag-item", (data, callback) => {
     reply(callback, { ok: true, users, rooms });
   });
 
+  // Real all-time public rankings from persisted Huka profiles and live rooms.
+  socket.on("get-public-ranking", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, { ok: false, message: "Register first", ranking: [] });
+    const category = ["coins", "gifts", "level", "hosts"].includes(data?.category) ? data.category : "coins";
+    let ranking = [];
+    if (category === "hosts") {
+      ranking = getRoomList().map(room => ({
+        id: String(room.ownerId || ""),
+        name: String(room.owner || room.ownerName || "Room Host"),
+        room: String(room.name || "Voice Room"),
+        score: Number(room.members) || 0
+      })).filter(item => item.id);
+    } else {
+      ranking = Object.entries(db.profiles || {}).map(([id, profile]) => ({
+        id: String(id),
+        name: String(profile?.name || "Huka User"),
+        avatar: String(profile?.avatar || ""),
+        score: category === "coins" ? Math.max(0, Number(profile?.coins) || 0)
+          : category === "gifts" ? Math.max(0, Number(profile?.totalGifts) || 0)
+          : Math.max(1, Number(profile?.level) || 1)
+      }));
+    }
+    ranking.sort((a, b) => b.score - a.score);
+    reply(callback, { ok: true, category, period: "all-time", ranking: ranking.slice(0, 50) });
+  });
+
   socket.on("get-rooms", (data, callback) => {
     const roomList = getRoomList();
     socket.emit("room-list", roomList);
