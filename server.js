@@ -8242,8 +8242,7 @@ socket.data.bountySeatRoomId = socket.data.roomId;
   ======================================= */
 
   function canManageRoomSeats(room, socket, user) {
-    return Boolean(room && user && isMember(room, socket) && isAdmin(room, user) &&
-      !room.seats.some(seat => seat && seat.socketId === socket.id));
+    return Boolean(room && user && isMember(room, socket) && isAdmin(room, user));
   }
   function getSeatIndex(room, seatNumber) {
     const index = Number(seatNumber) - 1;
@@ -8255,6 +8254,7 @@ socket.data.bountySeatRoomId = socket.data.roomId;
     if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only an unseated Room Owner/Admin can manage seats."});
     const index=getSeatIndex(room,data?.seat);
     if(index<0) return reply(callback,{ok:false,message:"Invalid seat."});
+    if(room.seats[index]?.socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
     room.seatLocks ||= Array(room.seats.length).fill(false);
     room.seatLocks[index]=data?.locked===true;
     updateRoom(room); reply(callback,{ok:true,locked:room.seatLocks[index]});
@@ -8265,6 +8265,7 @@ socket.data.bountySeatRoomId = socket.data.roomId;
     if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only an unseated Room Owner/Admin can control seat microphones."});
     const index=getSeatIndex(room,data?.seat);
     if(index<0||!room.seats[index]) return reply(callback,{ok:false,message:"This seat is empty."});
+    if(room.seats[index].socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
     const targetSocketId=room.seats[index].socketId;
     const targetSocket=io.sockets.sockets.get(targetSocketId);
     if(!targetSocket||!room.members.has(targetSocketId)) return reply(callback,{ok:false,message:"Seat occupant is no longer online."});
@@ -8285,6 +8286,7 @@ socket.data.bountySeatRoomId = socket.data.roomId;
     const index=getSeatIndex(room,data?.seat), targetId=clean(data?.userId,20);
     if(index<0||!targetId) return reply(callback,{ok:false,message:"Invalid seat or member."});
     room.seatLocks ||= Array(room.seats.length).fill(false);
+    if(room.seats[index]?.socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
     if(room.seatLocks[index]) return reply(callback,{ok:false,message:"This seat is locked."});
     if(room.seats[index]) return reply(callback,{ok:false,message:"This seat is already occupied."});
     const targetSocketId=[...room.members].find(id=>String(online.get(id)?.id)===targetId);
