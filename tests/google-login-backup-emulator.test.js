@@ -142,9 +142,9 @@ const restoreHandlerEnd = source.indexOf("\n});\napp.get(\"/api/owner/complaints
 assert.ok(restoreRouteStart >= 0 && restoreHandlerStart > restoreRouteStart && restoreHandlerEnd > restoreHandlerStart,
   "Could not locate Google identity restore handler");
 const restoreHandler = new Function(
-  "firestore", "db", "firestoreDocId", "saveDB", "recordOwnerActivity", "recordRuntimeError",
+  "firestore", "db", "firestoreDocId", "FIRESTORE_ROOT", "saveDB", "recordOwnerActivity", "recordRuntimeError",
   "return (" + source.slice(restoreHandlerStart, restoreHandlerEnd + 2) + ");"
-)(firestore, db, firestoreDocId, () => {}, () => {}, recordRuntimeError);
+)(firestore, db, firestoreDocId, "huka_voice_chat", () => {}, () => {}, recordRuntimeError);
 
 function mockResponse() {
   return {
@@ -155,17 +155,19 @@ function mockResponse() {
     json(value) { this.payload = value; return this; }
   };
 }
-async function seedIdentityBackup(backupId) {
+async function seedIdentityBackup(backupId, identitySnapshotConsistent = false) {
   const backupRef = firestore.collection("huka_voice_chat_backups").doc(backupId);
   const records = [
     { uid: "test-google-uid", hukaId: "100011", kind: "user" },
     { uid: "restore-google-uid", hukaId: "100012", kind: "user" }
   ];
-  await backupRef.set({ createdAt: Date.now(), status: "completed", identitySnapshotConsistent: false, googleAuthMappingsBackedUp: records.length });
+  await backupRef.set({ createdAt: Date.now(), status: "completed", identitySnapshotConsistent, googleAuthMappingsBackedUp: records.length });
   const recordRef = backupRef.collection("auth").doc("google_users").collection("records");
   for (const item of records) await recordRef.doc(firestoreDocId(item.uid)).set(item);
   await backupRef.collection("auth").doc("meta").set({ nextGoogleUserId: 100013 });
   db.profiles["100012"] = { id: "100012", googleUid: "restore-google-uid", name: "Restore Test User" };
+  await firestore.collection("huka_voice_chat").doc("state").collection("profiles")
+    .doc(firestoreDocId("100012")).set({ id: "100012", googleUid: "restore-google-uid" });
 }
 
 test("Google identity restore dry-run detects missing mapping without changing live registry", async () => {
@@ -194,5 +196,23 @@ test("Google identity restore refuses Apply for an inconsistent backup without c
   assert.equal(live.size, 1);
   assert.equal(db.googleLoginAccounts["restore-google-uid"], undefined);
   const meta = await firestore.collection("huka_voice_chat_auth").doc("meta").get();
-  assert.equal(meta.data().nextGoogleUserId, 100012);
+  assert.equal(meta.data().nextGoogleUserId, 100013);
+});
+
+test("Google identity restore applies a verified consistent snapshot without lowering the allocator", async () => {
+  await seedIdentityBackup("backup-apply-consistent-001", true);
+  const response = mockResponse();
+  await restoreHandler({
+    body: { backupId: "backup-apply-consistent-001", dryRun: false, confirmText: "RESTORE GOOGLE IDENTITIES" }
+  }, response);
+  assert.equal(response.statusCode, 200, JSON.stringify(response.payload));
+  assert.equal(response.payload.ok, true);
+  assert.equal(response.payload.dryRun, false);
+  assert.equal(response.payload.restoredMappings, 1);
+  const restored = await firestore.collection("huka_voice_chat_auth").doc("registry")
+    .collection("google_users").doc(firestoreDocId("restore-google-uid")).get();
+  assert.equal(restored.data().hukaId, "100012");
+  const meta = await firestore.collection("huka_voice_chat_auth").doc("meta").get();
+  assert.equal(meta.data().nextGoogleUserId, 100013);
+  assert.equal(db.nextGoogleUserId, 100013);
 });
