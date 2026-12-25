@@ -4263,53 +4263,70 @@ function buildOwnerMenu(member,button) {
 function ensureMiniProfileRoomActions(member) {
   const panel=document.querySelector(".member-profile-panel");
   if(!panel) return;
+  const followButton=ensureMemberFollowButton();
   let actions=$("memberProfileRoomActions");
   if(!actions){
     actions=document.createElement("div");actions.id="memberProfileRoomActions";
-    actions.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:100%;margin-top:14px";
+    actions.style.cssText="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:14px";
     const followActions=$("memberProfileFollowActions");
     if(followActions) followActions.insertAdjacentElement("afterend",actions); else panel.appendChild(actions);
   }
   actions.replaceChildren();
+  if(followButton) actions.appendChild(followButton);
+  let seatActions=$("memberProfileSeatActions");
+  if(!seatActions){
+    seatActions=document.createElement("div");seatActions.id="memberProfileSeatActions";
+    seatActions.style.cssText="display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:8px";
+    actions.insertAdjacentElement("afterend",seatActions);
+  }
+  seatActions.replaceChildren();
   ensureMiniProfileOwnerMenu(member);
   document.getElementById("memberProfileSeatInvitePicker")?.remove();
-  if(!member || String(member.id)===String(userId)){actions.style.display="none";return;}
-  actions.style.display="flex";
-  const add=(label,handler)=>{
+  if(!member || String(member.id)===String(userId)){
+    actions.style.display="none";seatActions.style.display="none";return;
+  }
+  actions.style.display="grid";
+  const add=(row,label,handler,color="#173d79")=>{
     const b=document.createElement("button");b.type="button";b.textContent=label;
-    b.style.cssText="padding:11px 15px;border:0;border-radius:22px;background:#173d79;color:#fff;font-weight:700;cursor:pointer";
-    b.addEventListener("click",handler);actions.appendChild(b);return b;
+    b.style.cssText="min-width:0;width:100%;padding:10px 3px;border:0;border-radius:12px;background:"+color+";color:#fff;font-size:clamp(10px,2.8vw,13px);font-weight:700;white-space:nowrap;cursor:pointer";
+    b.addEventListener("click",handler);row.appendChild(b);return b;
   };
-  add("Chat",()=>openPrivateChat(member));
-  add("@ Mention",()=>{const input=$("chatInput");if(input){input.value=(input.value?input.value+" ":"")+"@"+(member.name||"User")+" ";input.focus();}else toast("Chat input nahi mila.");});
-  add("🎁 Gift",()=>{openGiftPanel();selectedGiftReceiver=String(member.id);updateGiftReceivers();});
-  if(!isCurrentRoomOwnerOrAdmin() || !currentMembers.some(item=>String(item.id)===String(member.id))) return;
-  add("Invite",()=>{
-    const picker=document.createElement("div");picker.id="memberProfileSeatInvitePicker";
-    picker.style.cssText="width:100%;padding:12px;border:1px solid #5576c5;border-radius:12px;background:#0b1d46;color:#fff";
-    const heading=document.createElement("b");heading.textContent="Choose an empty Mic Seat";picker.appendChild(heading);
-    const free=(currentSeats||[]).map((seat,index)=>({seat,index})).filter(x=>!x.seat&&currentSeatLocks[x.index]!==true);
-    if(!free.length){const msg=document.createElement("p");msg.textContent="No empty unlocked seats available.";picker.appendChild(msg);}
-    free.forEach(x=>{
-      const b=document.createElement("button");b.type="button";b.textContent="Mic "+(x.index+1);
-      b.style.cssText="display:inline-block;margin:8px 6px 0 0;padding:9px 14px;border:0;border-radius:9px;background:#244b89;color:white";
-      b.addEventListener("click",async()=>{
-        b.disabled=true;
-        const result=await emitWithReply("room-seat-invite",{seat:x.index+1,userId:String(member.id)});
-        toast(result.ok?"Seat invitation sent to "+(member.name||"user"):(result.message||"Invite nahi bheja."));
-        picker.remove();
-      });
-      picker.appendChild(b);
-    });
-    const close=document.createElement("button");close.type="button";close.textContent="Cancel";close.style.cssText="margin:8px;padding:8px 12px";close.addEventListener("click",()=>picker.remove());picker.appendChild(close);
-    actions.insertAdjacentElement("afterend",picker);
+  add(actions,"Private Chat",()=>openPrivateChat(member));
+  add(actions,"@ Mention",()=>{const input=$("chatInput");if(input){input.value=(input.value?input.value+" ":"")+"@"+(member.name||"User")+" ";input.focus();}else toast("Chat input nahi mila.");});
+  add(actions,"Gift",()=>{openGiftPanel();selectedGiftReceiver=String(member.id);updateGiftReceivers();});
+  const isRoomStaff=isCurrentRoomOwnerOrAdmin() && currentMembers.some(item=>String(item.id)===String(member.id));
+  const seatIndex=(currentSeats||[]).findIndex(seat=>{
+    if(!seat)return false;
+    if(String(seat.userId??seat.id??"")===String(member.id))return true;
+    const occupant=currentMembers.find(item=>String(item.socketId||"")===String(seat.socketId||""));
+    return Boolean(occupant&&String(occupant.id)===String(member.id));
   });
-  add("Kick out",async()=>{
-    if(!confirm((member.name||"User")+" ko is room se kick karna hai?")) return;
+  if(!isRoomStaff || seatIndex<0){seatActions.style.display="none";return;}
+  seatActions.style.display="grid";
+  const seatNumber=seatIndex+1;
+  const occupant=currentMembers.find(item=>String(item.id)===String(member.id))||member;
+  const isMuted=occupant.moderationMuted===true||occupant.micOn===false;
+  add(seatActions,isMuted?"Unmute":"Mute",async()=>{
+    const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted:!isMuted});
+    toast(result.ok?(!isMuted?"User muted.":"Mic restriction removed; user must turn their mic on."):(result.message||"Mic control failed."));
+  },isMuted?"#475569":"#9a5b16");
+  add(seatActions,"Leave",async()=>{
+    if(!confirm((member.name||"User")+" ko Mic Seat se hatana hai?"))return;
+    const result=await emitWithReply("room-seat-leave",{userId:String(member.id)});
+    toast(result.ok?"User seat se hata diya gaya.":(result.message||"Seat se nahi hata."));
+    if(result.ok){seatActions.style.display="none";renderSeats();}
+  },"#475569");
+  const locked=currentSeatLocks[seatIndex]===true;
+  add(seatActions,locked?"Unlock":"Lock",async()=>{
+    const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked:!locked});
+    toast(result.ok?(locked?"Seat unlocked.":"Seat locked."):(result.message||"Lock update failed."));
+  },"#315b91");
+  add(seatActions,"Kick out",async()=>{
+    if(!confirm((member.name||"User")+" ko poore room se kick karna hai?"))return;
     const result=await emitWithReply("kick-member",{userId:String(member.id)});
     toast(result.ok?"User room se kick ho gaya.":(result.message||"Kick nahi hua."));
-    if(result.ok) closeMemberProfile();
-  });
+    if(result.ok)closeMemberProfile();
+  },"#a52b43");
 }
 
 /* ==========================================
