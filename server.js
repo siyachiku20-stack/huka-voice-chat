@@ -5710,6 +5710,7 @@ function getMembers(room) {
       socketId,
       seat: seatIndex === -1 ? null : seatIndex + 1,
       micOn: room.micStates.get(socketId) !== false,
+      moderationMuted: socket.data.roomModerationMuted === true,
       isOwner: String(room.ownerId) === String(user.id) || String(user.id) === "100001",
       isAdmin: room.admins.has(user.id),
       staffRole: String(user.id) === "100001" ? "owner" : (db.staffRoles?.[String(user.id)]?.active !== false ? (db.staffRoles?.[String(user.id)]?.role || "") : ""),
@@ -5922,8 +5923,10 @@ function updateRoom(room) {
     ownerId: room.ownerId,
     description: room.settings.description,
     seats: room.seats,
+    seatLocks: room.seatLocks || [],
     settings: room.settings
   });
+  io.to(room.id).emit("seat-locks-update", room.seatLocks || []);
 
   io.to(room.id).emit("seats-update", room.seats);
 
@@ -7549,6 +7552,7 @@ socket.on("create-room", (data, callback) => {
     joinedHistory: [],
 
     seats: Array(seatCount).fill(null),
+    seatLocks: Array(seatCount).fill(false),
     micStates: new Map(),
 
     messages: [],
@@ -7635,6 +7639,7 @@ socket.on("create-room", (data, callback) => {
         kickedUsers: Array.isArray(savedRoom.kickedUsers) ? savedRoom.kickedUsers : [],
         joinedHistory: Array.isArray(savedRoom.joinedHistory) ? savedRoom.joinedHistory : [],
         seats: Array(savedRoom.seats?.length || 9).fill(null),
+        seatLocks: Array.isArray(savedRoom.seatLocks) ? savedRoom.seatLocks.slice(0, savedRoom.seats?.length || 9) : Array(savedRoom.seats?.length || 9).fill(false),
         micStates: new Map(),
         messages: Array.isArray(savedRoom.messages) ? savedRoom.messages : [],
         giftRanking: new Map(savedRoom.giftRanking || []),
@@ -7795,7 +7800,8 @@ for (const member of bountyMembers) {
         name: room.name,
         owner: room.ownerName,
         ownerName: room.ownerName,
-        ownerId: room.ownerId
+        ownerId: room.ownerId,
+        seatLocks: room.seatLocks || []
       },
       messages: room.messages,
       seats: room.seats,
@@ -8231,6 +8237,109 @@ socket.data.bountySeatRoomId = socket.data.roomId;
     saveDB();
   });
    
+  /* =======================================
+     OWNER / ADMIN SEAT CONTROLS
+  ======================================= */
+
+  function canManageRoomSeats(room, socket, user) {
+    return Boolean(room && user && isMember(room, socket) && isAdmin(room, user));
+  }
+  function getSeatIndex(room, seatNumber) {
+    const index = Number(seatNumber) - 1;
+    return Number.isInteger(index) && index >= 0 && index < room.seats.length ? index : -1;
+  }
+
+  socket.on("room-seat-lock", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket);
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can manage seats."});
+    const index=getSeatIndex(room,data?.seat);
+    if(index<0) return reply(callback,{ok:false,message:"Invalid seat."});
+    if(room.seats[index]?.socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
+    room.seatLocks ||= Array(room.seats.length).fill(false);
+    room.seatLocks[index]=data?.locked===true;
+    updateRoom(room); reply(callback,{ok:true,locked:room.seatLocks[index]});
+  });
+
+  socket.on("room-seat-mic", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket);
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can control seat microphones."});
+    const index=getSeatIndex(room,data?.seat);
+    if(index<0||!room.seats[index]) return reply(callback,{ok:false,message:"This seat is empty."});
+    if(room.seats[index].socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
+    const targetSocketId=room.seats[index].socketId;
+    const targetSocket=io.sockets.sockets.get(targetSocketId);
+    if(!targetSocket||!room.members.has(targetSocketId)) return reply(callback,{ok:false,message:"Seat occupant is no longer online."});
+    if(data?.muted===true){
+      targetSocket.data.roomModerationMuted=true; room.micStates.set(targetSocketId,false);
+      targetSocket.emit("force-mute",{muted:true,byRoomAdmin:true});
+      io.to(room.id).emit("mic-update",{socketId:targetSocketId,userId:String(room.seats[index].userId),micOn:false});
+    }else{
+      targetSocket.data.roomModerationMuted=false;
+      targetSocket.emit("force-mute",{muted:false,byRoomAdmin:true});
+    }
+    updateRoom(room); reply(callback,{ok:true,muted:targetSocket.data.roomModerationMuted});
+  });
+
+  socket.on("room-seat-leave", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket), targetId=clean(data?.userId,20);
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can remove a member from a seat."});
+    if(!targetId) return reply(callback,{ok:false,message:"Invalid member."});
+    const targetSocketId=[...room.members].find(id=>String(online.get(id)?.id)===targetId);
+    const targetSocket=targetSocketId?io.sockets.sockets.get(targetSocketId):null;
+    if(!targetSocket||targetSocketId===socket.id) return reply(callback,{ok:false,message:"Member is not available or cannot be removed."});
+    const seatIndex=room.seats.findIndex(seat=>seat&&seat.socketId===targetSocketId);
+    if(seatIndex<0) return reply(callback,{ok:false,message:"Member is not seated."});
+    const seatStart=targetSocket.data.bountySeatStartedAt, seatProfile=getProfile(targetSocket);
+    if(seatStart&&seatProfile){const minutes=Math.floor((Date.now()-seatStart)/60000);if(minutes>0){addBountyProgress(seatProfile,"seatMinutes",minutes);saveDB();}}
+    delete targetSocket.data.bountySeatStartedAt;delete targetSocket.data.bountySeatRoomId;
+    removeFromSeat(room,targetSocketId);updateBountyFiveSeatTimer(room);updateRoom(room);
+    reply(callback,{ok:true,seat:seatIndex+1});
+  });
+
+  socket.on("room-seat-invite", (data, callback) => {
+    const room=getRoom(socket), user=getUser(socket);
+    if(!canManageRoomSeats(room,socket,user)) return reply(callback,{ok:false,message:"Only the Room Owner/Admin can invite members to seats."});
+    const index=getSeatIndex(room,data?.seat), targetId=clean(data?.userId,20);
+    if(index<0||!targetId) return reply(callback,{ok:false,message:"Invalid seat or member."});
+    room.seatLocks ||= Array(room.seats.length).fill(false);
+    if(room.seats[index]?.socketId===socket.id) return reply(callback,{ok:false,message:"You cannot manage your own occupied seat."});
+    if(room.seatLocks[index]) return reply(callback,{ok:false,message:"This seat is locked."});
+    if(room.seats[index]) return reply(callback,{ok:false,message:"This seat is already occupied."});
+    const targetSocketId=[...room.members].find(id=>String(online.get(id)?.id)===targetId);
+    const targetSocket=targetSocketId?io.sockets.sockets.get(targetSocketId):null;
+    if(!targetSocket||targetSocketId===socket.id) return reply(callback,{ok:false,message:"Member is not available in this room."});
+    const inviteToken=crypto.randomBytes(16).toString("hex");
+    targetSocket.data.pendingRoomSeatInvite={token:inviteToken,roomId:String(room.id),seat:index+1,fromSocketId:socket.id,expiresAt:Date.now()+60000};
+    targetSocket.emit("room-seat-invite",{token:inviteToken,seat:index+1,roomName:room.name,fromName:user.name||"Room Admin"});
+    reply(callback,{ok:true,message:"Seat invitation sent."});
+  });
+
+  socket.on("room-seat-invite-response", (data, callback) => {
+    const invite=socket.data.pendingRoomSeatInvite, room=invite&&rooms.get(String(invite.roomId)), user=getUser(socket);
+    const inviterSocket=invite&&io.sockets.sockets.get(invite.fromSocketId);
+    const inviterUser=inviterSocket&&getUser(inviterSocket);
+    if(!invite||invite.expiresAt<Date.now()||String(data?.token||"")!==invite.token||!room||!user||!room.members.has(socket.id)||!inviterSocket||!canManageRoomSeats(room,inviterSocket,inviterUser)){
+      delete socket.data.pendingRoomSeatInvite; return reply(callback,{ok:false,message:"Invitation expired or invalid."});
+    }
+    delete socket.data.pendingRoomSeatInvite;
+    if(data?.accept!==true){
+      io.to(invite.fromSocketId).emit("room-seat-invite-result",{accepted:false,seat:invite.seat,userName:user.name||"Member"});
+      return reply(callback,{ok:true,accepted:false});
+    }
+    const index=getSeatIndex(room,invite.seat);
+    if(index<0||room.seatLocks?.[index]===true||room.seats[index]){
+      io.to(invite.fromSocketId).emit("room-seat-invite-result",{accepted:false,seat:invite.seat,userName:user.name||"Member",message:"Seat is no longer available."});
+      return reply(callback,{ok:false,message:"Seat is no longer available."});
+    }
+    removeFromSeat(room,socket.id);
+    room.seats[index]={socketId:socket.id,userId:user.id,id:user.id,name:user.name};
+    updateBountyFiveSeatTimer(room);
+    socket.data.bountySeatStartedAt=Date.now(); socket.data.bountySeatRoomId=room.id;
+    completeTask(user.id,"take_seat"); updateRoom(room);
+    io.to(invite.fromSocketId).emit("room-seat-invite-result",{accepted:true,seat:invite.seat,userName:user.name||"Member"});
+    reply(callback,{ok:true,accepted:true,seat:invite.seat});
+  });
+
   socket.on("leave-seat", (data, callback) => {
     const room = getRoom(socket);
 
@@ -9077,6 +9186,9 @@ socket.on("send-cp-gift", (data, callback) => {
     const micOn = data?.micOn !== undefined
       ? Boolean(data.micOn)
       : !Boolean(data?.muted);
+    if (micOn && socket.data.roomModerationMuted === true) {
+      return reply(callback, { ok:false, message:"Room Admin ne aapka microphone mute kiya hai. Unmute hone ke baad mic on karein." });
+    }
 
     room.micStates.set(socket.id, micOn);
        
@@ -9140,6 +9252,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
 
       if (member?.id === targetId) {
         room.micStates.set(socketId, false);
+        const targetSocket = io.sockets.sockets.get(socketId);
+        if (targetSocket) targetSocket.data.roomModerationMuted = true;
 
         io.to(socketId).emit("force-mute", {
           muted: true
@@ -9155,6 +9269,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
         break;
       }
     }
+
+    if (found) updateRoom(room);
 
     reply(callback, {
       ok: found,

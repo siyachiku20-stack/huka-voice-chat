@@ -64,6 +64,7 @@ let username =
 let currentRoom = null;
 let currentMembers = [];
 let currentSeats = [];
+let currentSeatLocks = [];
 let roomKickedUsers = [];
 let roomJoinedHistory = [];
 let roomAdminsDirectory = [];
@@ -341,6 +342,7 @@ function joinRoom() {
     currentRoom = response.room;
 
     currentSeats = response.seats || [];
+    currentSeatLocks = response.room?.seatLocks || [];
     currentMembers = response.members || [];
     currentMembers.forEach(member=>hukaSeenRoomMemberIds.add(String(member?.id??member?.userId??"")));
     const ownLevelEntrance=currentMembers.find(member=>String(member?.id??member?.userId??"")===String(userId));
@@ -813,10 +815,10 @@ if (seatActiveSVIP) {
 }
 
     const status = document.createElement("small");
-
+    const locked = currentSeatLocks[i] === true;
     status.textContent = seat
-      ? member?.micOn === false ? "🔇 Muted" : "🎙️ Online"
-      : "";
+      ? (member?.moderationMuted ? "🔇 Admin Muted" : member?.micOn === false ? "🔇 Muted" : "🎙️ Online")
+      : (locked ? "🔒 Locked" : "");
 
     card.appendChild(avatar);
     card.appendChild(name);
@@ -833,8 +835,41 @@ if (seatActiveSVIP) {
   updateGiftReceivers();
 }
 
+function canManageSeatMenu(index) {
+  if (!currentRoom) return false;
+  const me=currentMembers.find(member=>String(member.id)===String(userId));
+  const isOwnerOrAdmin=String(currentRoom.ownerId)===String(userId)||Boolean(me&&(me.isOwner||me.isAdmin));
+  const clickedSeat=currentSeats[index];
+  return isOwnerOrAdmin && (!clickedSeat || clickedSeat.socketId!==socket.id);
+}
+function closeSeatControlMenu(){document.getElementById("hukaSeatControlOverlay")?.remove();}
+function openSeatControlMenu(index){
+  closeSeatControlMenu();
+  const seatNumber=index+1, seat=currentSeats[index];
+  const occupant=seat?currentMembers.find(member=>member.socketId===seat.socketId):null;
+  const overlay=document.createElement("div");overlay.id="hukaSeatControlOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:18px";
+  const panel=document.createElement("div");panel.style.cssText="width:min(340px,100%);max-height:80vh;overflow:auto;background:#0b1d46;color:#fff;border:1px solid #5576c5;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0009";
+  const heading=document.createElement("h3");heading.textContent="Mic "+seatNumber;heading.style.cssText="margin:0 0 12px;font-size:18px";panel.appendChild(heading);
+  const addAction=(label,handler,disabled=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;button.style.cssText="display:block;width:100%;padding:12px;margin:7px 0;border:1px solid #5576c5;border-radius:10px;background:#142d60;color:#fff;font-weight:600;text-align:left;opacity:"+(disabled?".5":"1");button.addEventListener("click",async()=>{button.disabled=true;try{await handler();}finally{closeSeatControlMenu();}});panel.appendChild(button);};
+  addAction("Take",async()=>{const result=await emitWithReply("take-seat",seatNumber);toast(result.ok?"Seat joined!":(result.message||"Seat join failed."));},!!seat||currentSeatLocks[index]===true);
+  addAction("Invite",async()=>{
+    const available=currentMembers.filter(member=>String(member.id)!==String(userId));
+    if(!available.length){toast("Room mein invite karne ke liye koi aur member nahi hai.");return;}
+    const picker=document.createElement("div");picker.style.cssText="margin-top:8px;padding:10px;border:1px solid #5576c5;border-radius:10px";
+    const title=document.createElement("b");title.textContent="Room members";picker.appendChild(title);
+    available.forEach(member=>{const button=document.createElement("button");button.type="button";button.textContent=member.name+" · ID "+member.id;button.style.cssText="display:block;width:100%;padding:10px;margin-top:6px;border:0;border-radius:8px;background:#203e78;color:white;text-align:left";button.addEventListener("click",async()=>{const result=await emitWithReply("room-seat-invite",{seat:seatNumber,userId:member.id});toast(result.ok?"Invitation sent to "+member.name:(result.message||"Invite nahi bheja."));closeSeatControlMenu();});picker.appendChild(button);});
+    panel.appendChild(picker);
+  },!!seat||currentSeatLocks[index]===true);
+  if(seat&&occupant)addAction(occupant.micOn===false||occupant.moderationMuted?"Unmute":"Mute",async()=>{const muted=occupant.micOn!==false&&!occupant.moderationMuted;const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted});toast(result.ok?(muted?"Seat microphone muted.":"Mic restriction removed. User ko apna mic khud on karna hoga."):(result.message||"Mic control failed."));});
+  addAction(currentSeatLocks[index]===true?"Unlock":"Lock",async()=>{const locked=currentSeatLocks[index]!==true;const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked});toast(result.ok?(locked?"Seat locked.":"Seat unlocked."):(result.message||"Seat lock update failed."));});
+  addAction("Cancel",()=>{});
+  overlay.addEventListener("click",event=>{if(event.target===overlay)closeSeatControlMenu();});overlay.appendChild(panel);document.body.appendChild(overlay);
+}
+
 async function handleSeatClick(index) {
   const seat = currentSeats[index];
+  if(canManageSeatMenu(index)){openSeatControlMenu(index);return;}
 
   if (seat && seat.socketId !== socket.id) {
   const member = currentMembers.find(
@@ -1240,15 +1275,8 @@ function updateGiftReceivers() {
 
   bar.replaceChildren();
 
-  // Seat data is authoritative; resolve its user by socket ID first,
-  // then by profile/user ID as a safe fallback.
-  const seatedMembers = (Array.isArray(currentSeats) ? currentSeats : [])
-    .filter(seat => seat && (seat.socketId || seat.userId || seat.id))
-    .map(seat => currentMembers.find(member =>
-      seat.socketId && String(member.socketId) === String(seat.socketId)
-    ) || currentMembers.find(member =>
-      String(member.id || member.userId) === String(seat.userId || seat.id)
-    ) || seat)
+  // Gifts can be sent to any member currently in this room, seated or not.
+  const roomMembers = (Array.isArray(currentMembers) ? currentMembers : [])
     .filter(member => member && (member.id || member.userId));
 
   const setReceiver = (receiverId, button) => {
@@ -1262,7 +1290,7 @@ function updateGiftReceivers() {
   allButton.classList.add("gift-recipient");
   allButton.classList.toggle("active", selectedGiftReceiver === "Everyone");
 
-  seatedMembers.forEach(member => {
+  roomMembers.forEach(member => {
     const memberId = String(member.id || member.userId);
     const button = document.createElement("button");
     button.type = "button";
@@ -1292,7 +1320,7 @@ function updateGiftReceivers() {
 
   if (
     selectedGiftReceiver !== "Everyone" &&
-    !seatedMembers.some(member => String(member.id || member.userId) === String(selectedGiftReceiver))
+    !roomMembers.some(member => String(member.id || member.userId) === String(selectedGiftReceiver))
   ) {
     selectedGiftReceiver = "Everyone";
     allButton.classList.add("active");
@@ -2612,9 +2640,85 @@ function closeAllPeers() {
    INBOX
 ========================================== */
 
+let activePrivateChat = null;
+let privateChatHistory = [];
+
 function loadInbox() {
   socket.emit("get-inbox");
 }
+
+function getPrivateChatPeer(message) {
+  const me = String(userId);
+  return String(message.fromId) === me ? String(message.toId) : String(message.fromId);
+}
+
+function requestInboxMessages() {
+  return new Promise(resolve => {
+    socket.emit("get-inbox", result => resolve(result?.ok ? (result.messages || []) : []));
+  });
+}
+
+function openPrivateChat(member) {
+  if (!member || !member.id || String(member.id) === String(userId)) return;
+  activePrivateChat = { id: String(member.id), name: String(member.name || "Huka User"), avatar: member.avatar || "" };
+  $("privateChatTitle").textContent = activePrivateChat.name;
+  $("privateChatAvatar").src = activePrivateChat.avatar || "/assets/default-avatar.png";
+  $("privateChatInput").value = "";
+  showModal("privateChatModal");
+  requestInboxMessages().then(messages => {
+    privateChatHistory = messages;
+    renderPrivateChatThread();
+    $("privateChatInput").focus();
+  });
+}
+
+function renderPrivateChatThread() {
+  const box = $("privateChatMessages");
+  if (!box || !activePrivateChat) return;
+  box.replaceChildren();
+  const thread = privateChatHistory.filter(message => getPrivateChatPeer(message) === activePrivateChat.id);
+  if (!thread.length) {
+    const empty = document.createElement("div");
+    empty.className = "private-chat-empty";
+    empty.textContent = "Say hello to start a private conversation.";
+    box.appendChild(empty);
+    return;
+  }
+  thread.slice(-100).forEach(message => {
+    const row = document.createElement("div");
+    const mine = String(message.fromId) === String(userId);
+    row.className = "private-chat-bubble " + (mine ? "mine" : "theirs");
+    const body = document.createElement("div");
+    body.textContent = message.text || message.message || "";
+    const meta = document.createElement("small");
+    meta.textContent = (mine ? "You" : (message.from || activePrivateChat.name)) + " · " + getTime(message.time);
+    row.append(body, meta);
+    box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+$("privateChatForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activePrivateChat) return;
+  const input = $("privateChatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  const send = $("privateChatSend");
+  send.disabled = true;
+  socket.emit("send-dm", { to: activePrivateChat.id, text }, result => {
+    send.disabled = false;
+    if (!result?.ok) {
+      toast(result?.message || "Private message could not be sent.");
+      return;
+    }
+    privateChatHistory.push(result.message);
+    input.value = "";
+    renderPrivateChatThread();
+  });
+});
+
+
 
 $("inboxButton").addEventListener("click", () => {
   loadInbox();
@@ -2623,24 +2727,34 @@ $("inboxButton").addEventListener("click", () => {
 
 function renderInbox(messages) {
   const box = $("inboxMessages");
-
   if (!box) return;
-
-  box.innerHTML = "";
-
+  box.replaceChildren();
   if (!messages || messages.length === 0) {
-    box.textContent = "No new messages.";
+    box.textContent = "No messages yet.";
     return;
   }
-
-  messages.slice(-50).reverse().forEach(message => {
-    const row = document.createElement("div");
-
-    row.className = "system-message";
-
-    row.textContent =
-      `${message.from || "User"}: ${message.text || ""} (${getTime(message.time)})`;
-
+  const latestByPeer = new Map();
+  messages.forEach(message => {
+    const peerId = getPrivateChatPeer(message);
+    const previous = latestByPeer.get(peerId);
+    if (!previous || Number(message.time) > Number(previous.time)) latestByPeer.set(peerId, message);
+  });
+  [...latestByPeer.entries()].sort((a,b)=>Number(b[1].time)-Number(a[1].time)).forEach(([peerId,message]) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "private-inbox-row";
+    const peer = String(message.fromId) === String(userId)
+      ? { id: peerId, name: message.to || "Huka User" }
+      : { id: peerId, name: message.from || "Huka User" };
+    const preview = document.createElement("span");
+    preview.textContent = (String(message.fromId) === String(userId) ? "You: " : "") + (message.text || message.message || "");
+    const meta = document.createElement("small");
+    meta.textContent = peer.name + " · " + getTime(message.time);
+    row.append(meta, preview);
+    row.addEventListener("click", () => {
+      hideModal("inboxModal");
+      openPrivateChat(peer);
+    });
     box.appendChild(row);
   });
 }
@@ -3510,8 +3624,24 @@ socket.on("members-update", data => {
 
 socket.on("seats-update", seats => {
   currentSeats = seats || [];
-
   renderSeats();
+});
+
+socket.on("seat-locks-update", locks => {
+  currentSeatLocks = Array.isArray(locks) ? locks : [];
+  renderSeats();
+});
+
+socket.on("room-seat-invite", async invite => {
+  if (!invite?.token) return;
+  const accepted = window.confirm((invite.fromName || "Room Admin") + " ne aapko Seat " + invite.seat + " par invite kiya hai. Kya aap baithna chahte hain?");
+  const result = await emitWithReply("room-seat-invite-response", {token:invite.token,accept:accepted});
+  if (!result.ok) toast(result.message || "Invitation process nahi ho paya.");
+  else toast(accepted ? "Aap Seat " + invite.seat + " par baith gaye." : "Invitation decline kar di.");
+});
+
+socket.on("room-seat-invite-result", data => {
+  toast(data?.accepted ? (data.userName + " ne Seat " + data.seat + " accept ki.") : (data?.message || (data?.userName + " ne invitation decline ki.")));
 });
 
 socket.on("room-settings-update", settings => {
@@ -3658,7 +3788,13 @@ socket.on("inbox-data", messages => {
 });
 
 socket.on("new-dm", message => {
-  toast("New inbox message from " + message.from);
+  privateChatHistory.push(message);
+  if (activePrivateChat && getPrivateChatPeer(message) === activePrivateChat.id) {
+    renderPrivateChatThread();
+  } else {
+    toast("New private message from " + (message.from || "Huka User"));
+  }
+  if (!$("inboxModal").classList.contains("hidden")) loadInbox();
 });
 
 socket.on("mic-update", data => {
@@ -4009,6 +4145,278 @@ async function toggleMemberFollow() {
 }
 
 /* ==========================================
+   MINI PROFILE ROOM ACTIONS
+========================================== */
+function countryFlagEmoji(profile) {
+  const direct=String(profile?.countryCode||profile?.country_code||"").trim().toUpperCase();
+  const country=String(profile?.country||"").trim().toLowerCase();
+  const known={india:"IN","united states":"US","usa":"US","united kingdom":"GB","uk":"GB","nepal":"NP","bangladesh":"BD","pakistan":"PK","sri lanka":"LK","uae":"AE","united arab emirates":"AE","canada":"CA","australia":"AU","japan":"JP","china":"CN","france":"FR","germany":"DE","italy":"IT","brazil":"BR","russia":"RU"};
+  const code=/^[A-Z]{2}$/.test(direct)?direct:(known[country]||"");
+  return code ? String.fromCodePoint(...[...code].map(ch=>127397+ch.charCodeAt(0))) : "";
+}
+
+function renderMiniProfileIdentity(profile) {
+  const gender=String(profile?.gender||"").toLowerCase();
+  const genderIcon=gender==="male"?"♂":gender==="female"?"♀":gender==="other"?"⚧":"";
+  const genderNode=$("memberProfileGenderIcon");
+  if(genderNode) genderNode.textContent=genderIcon ? genderIcon+" "+(profile.gender||"") : "";
+  const level=Math.max(1,Math.min(100,Number(profile?.level)||1));
+  const levelNode=$("memberProfileLevel");
+  if(levelNode) levelNode.textContent="⭐ Level "+level;
+  const countryNode=$("memberProfileCountry");
+  if(countryNode){
+    const flag=countryFlagEmoji(profile);
+    const country=String(profile?.country||"").trim();
+    countryNode.textContent=[flag,country||"Not set"].filter(Boolean).join(" ");
+  }
+  const medalsNode=$("memberProfileMedals");
+  if(medalsNode){
+    medalsNode.replaceChildren();
+    const medals=Array.isArray(profile?.medals)?profile.medals.filter(item=>item&&item.earned):[];
+    medals.slice(0,8).forEach(medal=>{
+      const chip=document.createElement("span");
+      chip.className="member-profile-medal";
+      chip.textContent=[medal.icon||"🏅",medal.name||"Medal"].join(" ");
+      chip.title=medal.description||medal.name||"Achievement medal";
+      medalsNode.appendChild(chip);
+    });
+    if(!medals.length){
+      const empty=document.createElement("span");empty.className="member-profile-medal locked";empty.textContent="🏅 No medals yet";medalsNode.appendChild(empty);
+    }
+  }
+  const copy=$("memberProfileCopyId");
+  if(copy){
+    const displayId=String(profile?.displayId||profile?.id||"");
+    copy.onclick=async()=>{
+      if(!displayId || displayId==="Huka User"){toast("Huka ID is hidden.");return;}
+      try{await navigator.clipboard.writeText(displayId);toast("Huka ID copied.");}
+      catch(error){toast("Copy unavailable on this browser.");}
+    };
+  }
+}
+
+function isCurrentRoomOwnerOrAdmin() {
+  if (!currentRoom) return false;
+  const me=currentMembers.find(item=>String(item.id)===String(userId));
+  return String(currentRoom.ownerId)===String(userId) || Boolean(me&&(me.isOwner||me.isAdmin));
+}
+function isCurrentRoomOwner() {
+  return Boolean(currentRoom && String(currentRoom.ownerId) === String(userId));
+}
+
+function ensureMiniProfileOwnerMenu(member) {
+  const panel=document.querySelector(".member-profile-panel");
+  if(!panel) return;
+  let button=$("memberProfileOwnerMenuButton");
+  let menu=$("memberProfileOwnerMenu");
+  if(!isCurrentRoomOwner() || !member || String(member.id)===String(userId) ||
+     !currentMembers.some(item=>String(item.id)===String(member.id))) {
+    button?.remove(); menu?.remove(); return;
+  }
+  if(!button) {
+    if(getComputedStyle(panel).position==="static") panel.style.position="relative";
+    button=document.createElement("button");
+    button.id="memberProfileOwnerMenuButton"; button.type="button"; button.textContent="⋮";
+    button.setAttribute("aria-label","Room Owner actions");
+    button.style.cssText="position:absolute;top:56px;right:12px;width:38px;height:38px;border:0;border-radius:50%;background:#173d79;color:#fff;font-size:25px;font-weight:700;cursor:pointer;z-index:5";
+    panel.appendChild(button);
+    button.addEventListener("click",event=>{
+      event.stopPropagation();
+      const current=$("memberProfileOwnerMenu");
+      if(current) current.remove(); else buildOwnerMenu(member,button);
+    });
+  }
+  if(menu) menu.remove();
+}
+
+function buildOwnerMenu(member,button) {
+  const panel=document.querySelector(".member-profile-panel");
+  if(!panel || !isCurrentRoomOwner()) return;
+  const menu=document.createElement("div"); menu.id="memberProfileOwnerMenu";
+  menu.style.cssText="position:absolute;top:98px;right:12px;z-index:6;min-width:190px;padding:8px;background:#0b1d46;border:1px solid #5576c5;border-radius:12px;box-shadow:0 12px 30px #0008;display:grid;gap:6px";
+  const isAdminTarget=roomAdminsDirectory.some(entry=>String(entry.userId)===String(member.id) && !entry.isOwner) || currentMembers.some(x=>String(x.id)===String(member.id)&&x.isAdmin);
+  const action=(label,eventName,success,confirmText,disabled=false)=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=label; b.disabled=disabled;
+    b.style.cssText="width:100%;padding:10px;border:0;border-radius:8px;background:"+(disabled?"#475569":"#173d79")+";color:#fff;text-align:left;font-weight:700;cursor:"+(disabled?"not-allowed":"pointer")+";opacity:"+(disabled?".55":"1");
+    b.addEventListener("click",async()=>{
+      if(!isCurrentRoomOwner()){toast("Only the Room Owner can do this.");menu.remove();return;}
+      if(confirmText && !confirm(confirmText)) return;
+      b.disabled=true;
+      const result=await emitWithReply(eventName,{userId:String(member.id)});
+      toast(result.ok?success:(result.message||result.error||"Action nahi hui."));
+      menu.remove();
+      if(result.ok) ensureMiniProfileOwnerMenu({...member});
+    });
+    menu.appendChild(b);
+  };
+  action("Add Admin","add-room-admin","Admin added.","Is member ko Room Admin banana hai?",isAdminTarget);
+  action("Remove Admin","remove-room-admin","Admin removed.","Is member ko Admin se hatana hai?",!isAdminTarget);
+  action("Kick Member","kick-member","Member removed from room.","Is member ko room se kick karna hai?");
+  action("Force Mute","force-mute","Member muted.","Is member ka mic mute karna hai?");
+  const close=document.createElement("button");close.type="button";close.textContent="Cancel";
+  close.style.cssText="padding:9px;border:0;border-radius:8px;background:#334155;color:#fff;cursor:pointer";
+  close.addEventListener("click",()=>menu.remove());menu.appendChild(close);
+  panel.appendChild(menu);
+  button?.setAttribute("aria-expanded","true");
+}
+
+function ensureMiniProfileRoomActions(member) {
+  const panel=document.querySelector(".member-profile-panel");
+  if(!panel) return;
+  const followButton=ensureMemberFollowButton();
+  const followActions=$("memberProfileFollowActions");
+  let actions=$("memberProfileRoomActions");
+  if(!actions){
+    actions=document.createElement("div");
+    actions.id="memberProfileRoomActions";
+    actions.style.cssText="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:14px";
+    if(followActions) followActions.insertAdjacentElement("afterend",actions);
+    else panel.appendChild(actions);
+  }
+  actions.replaceChildren();
+  if(followButton){
+    followButton.style.width="100%";
+    followButton.style.maxWidth="none";
+    followButton.style.margin="0";
+    followButton.style.padding="10px 3px";
+    followButton.style.fontSize="clamp(10px,2.8vw,13px)";
+    followButton.style.whiteSpace="nowrap";
+    actions.appendChild(followButton);
+  }
+  // Keep the existing Block action separate; the requested four primary actions stay on one row.
+  if(followActions){
+    followActions.style.display="flex";
+    followActions.style.justifyContent="flex-end";
+    followActions.style.width="100%";
+    followActions.style.marginTop="8px";
+  }
+  let seatActions=$("memberProfileSeatActions");
+  if(!seatActions){
+    seatActions=document.createElement("div");
+    seatActions.id="memberProfileSeatActions";
+    seatActions.style.cssText="display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:8px";
+    actions.insertAdjacentElement("afterend",seatActions);
+  }
+  seatActions.replaceChildren();
+  let inviteActions=$("memberProfileInviteActions");
+  if(!inviteActions){
+    inviteActions=document.createElement("div");
+    inviteActions.id="memberProfileInviteActions";
+    inviteActions.style.cssText="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin-top:8px";
+    seatActions.insertAdjacentElement("afterend",inviteActions);
+  }
+  inviteActions.replaceChildren();
+  ensureMiniProfileOwnerMenu(member);
+  document.getElementById("memberProfileSeatInvitePicker")?.remove();
+  if(!member || String(member.id)===String(userId)){
+    actions.style.display="none";
+    seatActions.style.display="none";
+    inviteActions.style.display="none";
+    return;
+  }
+  actions.style.display="grid";
+  const add=(row,label,handler,color="#173d79")=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=label;
+    button.style.cssText="min-width:0;width:100%;padding:10px 3px;border:0;border-radius:12px;background:"+color+";color:#fff;font-size:clamp(10px,2.8vw,13px);font-weight:700;white-space:nowrap;cursor:pointer";
+    button.addEventListener("click",handler);
+    row.appendChild(button);
+    return button;
+  };
+  add(actions,"Private Chat",()=>openPrivateChat(member));
+  add(actions,"@ Mention",()=>{
+    const input=$("chatInput");
+    if(input){input.value=(input.value?input.value+" ":"")+"@"+(member.name||"User")+" ";input.focus();}
+    else toast("Chat input nahi mila.");
+  });
+  add(actions,"Gift",()=>{
+    openGiftPanel();
+    selectedGiftReceiver=String(member.id);
+    updateGiftReceivers();
+  });
+
+  const isRoomStaff=isCurrentRoomOwnerOrAdmin() && currentMembers.some(item=>String(item.id)===String(member.id));
+  const seatIndex=(currentSeats||[]).findIndex(seat=>{
+    if(!seat)return false;
+    if(String(seat.userId??seat.id??"")===String(member.id))return true;
+    const occupant=currentMembers.find(item=>String(item.socketId||"")===String(seat.socketId||""));
+    return Boolean(occupant&&String(occupant.id)===String(member.id));
+  });
+  if(!isRoomStaff){
+    seatActions.style.display="none";
+    inviteActions.style.display="none";
+    return;
+  }
+  if(seatIndex<0){
+    seatActions.style.display="none";
+    inviteActions.style.display="grid";
+    const freeSeats=(currentSeats||[]).map((seat,index)=>({seat,index})).filter(({seat,index})=>
+      !seat && currentSeatLocks?.[index]!==true
+    );
+    if(freeSeats.length){
+      freeSeats.forEach(({index})=>{
+        add(inviteActions,"Invite · Mic "+(index+1),async()=>{
+          const result=await emitWithReply("room-seat-invite",{seat:index+1,userId:String(member.id)});
+          toast(result.ok?"Seat invitation sent.":(result.message||"Invite nahi bheja gaya."));
+        },"#315b91");
+      });
+    }else{
+      const empty=document.createElement("div");
+      empty.textContent="No empty unlocked seat available.";
+      empty.style.cssText="grid-column:1/-1;color:#cbd5e1;font-size:12px;padding:8px";
+      inviteActions.appendChild(empty);
+    }
+    add(inviteActions,"Kick out",async()=>{
+      if(!confirm((member.name||"User")+" ko poore room se kick karna hai?"))return;
+      const result=await emitWithReply("kick-member",{userId:String(member.id)});
+      toast(result.ok?"User room se kick ho gaya.":(result.message||"Kick nahi hua."));
+      if(result.ok)closeMemberProfile();
+    },"#a52b43");
+    return;
+  }
+
+  inviteActions.style.display="none";
+  seatActions.style.display="grid";
+  const seatNumber=seatIndex+1;
+  const occupant=currentMembers.find(item=>String(item.id)===String(member.id))||member;
+  let isMuted=occupant.moderationMuted===true;
+  const muteButton=add(seatActions,isMuted?"Unmute":"Mute",async()=>{
+    const nextMuted=!isMuted;
+    const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted:nextMuted});
+    if(result.ok){
+      isMuted=nextMuted;
+      muteButton.textContent=isMuted?"Unmute":"Mute";
+      occupant.moderationMuted=isMuted;
+    }
+    toast(result.ok?(nextMuted?"User muted.":"Mic restriction removed; user must turn their mic on."):(result.message||"Mic control failed."));
+  },isMuted?"#475569":"#9a5b16");
+  add(seatActions,"Leave",async()=>{
+    if(!confirm((member.name||"User")+" ko Mic Seat se hatana hai?"))return;
+    const result=await emitWithReply("room-seat-leave",{userId:String(member.id)});
+    toast(result.ok?"User seat se hata diya gaya.":(result.message||"Seat se nahi hata."));
+    if(result.ok){seatActions.style.display="none";renderSeats();}
+  },"#475569");
+  let locked=currentSeatLocks?.[seatIndex]===true;
+  const lockButton=add(seatActions,locked?"Unlock":"Lock",async()=>{
+    const nextLocked=!locked;
+    const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked:nextLocked});
+    if(result.ok){
+      locked=nextLocked;
+      lockButton.textContent=locked?"Unlock":"Lock";
+      currentSeatLocks[seatIndex]=locked;
+    }
+    toast(result.ok?(nextLocked?"Seat locked.":"Seat unlocked."):(result.message||"Lock update failed."));
+  },"#315b91");
+  add(seatActions,"Kick out",async()=>{
+    if(!confirm((member.name||"User")+" ko poore room se kick karna hai?"))return;
+    const result=await emitWithReply("kick-member",{userId:String(member.id)});
+    toast(result.ok?"User room se kick ho gaya.":(result.message||"Kick nahi hua."));
+    if(result.ok)closeMemberProfile();
+  },"#a52b43");
+}
+
+/* ==========================================
    OPEN MEMBER PROFILE
 ========================================== */
 
@@ -4035,6 +4443,7 @@ async function openMemberProfile(member) {
   }
 
   activeMemberProfileId = targetId;
+  ensureMiniProfileRoomActions(member);
 
   const requestToken = ++memberProfileRequestToken;
 
@@ -4090,10 +4499,8 @@ async function openMemberProfile(member) {
     "No bio added"
   );
 
-  setProfileText(
-    "memberProfileCountry",
-    member.country
-  );
+  setProfileText("memberProfileCountry", member.country);
+  renderMiniProfileIdentity(member);
 
   setProfileText(
     "memberProfileGender",
@@ -4184,10 +4591,8 @@ async function openMemberProfile(member) {
     "No bio added"
   );
 
-  setProfileText(
-    "memberProfileCountry",
-    profile.country
-  );
+  setProfileText("memberProfileCountry", profile.country);
+  renderMiniProfileIdentity({...member,...profile,id:targetId});
 
   setProfileText(
     "memberProfileGender",
@@ -4224,6 +4629,7 @@ async function openMemberProfile(member) {
     profile.isFollowing
   );
 
+  ensureMiniProfileRoomActions({...member,...profile,id:targetId});
   updateMemberFollowButton();
 }
 

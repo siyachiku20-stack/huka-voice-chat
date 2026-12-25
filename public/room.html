@@ -313,6 +313,26 @@
     </div>
   </div>
 
+  <!-- PRIVATE CHAT MODAL -->
+  <div class="modal hidden" id="privateChatModal">
+    <div class="modal-box private-chat-box">
+      <div class="modal-header">
+        <div class="private-chat-heading">
+          <img id="privateChatAvatar" src="/assets/default-avatar.png" alt="">
+          <h3 id="privateChatTitle">Private Chat</h3>
+        </div>
+        <button class="close-modal" data-close="privateChatModal" aria-label="Close private chat">✕</button>
+      </div>
+      <div id="privateChatMessages" class="private-chat-messages" aria-live="polite">
+        <div class="private-chat-empty">Loading conversation…</div>
+      </div>
+      <form id="privateChatForm" class="private-chat-compose">
+        <input id="privateChatInput" type="text" maxlength="500" autocomplete="off" placeholder="Write a private message…" required>
+        <button id="privateChatSend" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
   <!-- YOUTUBE MODAL -->
   <div class="modal hidden" id="youtubeModal">
 
@@ -719,7 +739,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="gift3d.js?v=huka3d05"></script>
-<script src="room.js?v=svip-bike-video-01"></script>
+<script src="room.js?v=private-chat-01"></script>
   
 <!-- HUKA HALF-SCREEN MEMBER PROFILE -->
 <div id="memberProfileOverlay" class="member-profile-overlay hidden">
@@ -749,13 +769,15 @@
         User
       </div>
 
-      <div id="memberProfileId" class="member-profile-id">
-        ID: —
+      <div class="member-profile-id-row">
+        <div id="memberProfileId" class="member-profile-id">ID: —</div>
+        <button id="memberProfileCopyId" type="button" class="member-profile-copy-id">Copy</button>
       </div>
 
-      <div id="memberProfileBadge" class="member-profile-badge hidden">
-        SVIP
-      </div>
+      <div id="memberProfileGenderIcon" class="member-profile-gender-icon" aria-label="Gender"></div>
+      <div id="memberProfileLevel" class="member-profile-level">⭐ Level 1</div>
+      <div id="memberProfileBadge" class="member-profile-badge hidden">SVIP</div>
+      <div id="memberProfileMedals" class="member-profile-medals" aria-label="Achievement medals"></div>
 
     </div>
 
