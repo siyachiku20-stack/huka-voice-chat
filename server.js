@@ -2621,7 +2621,7 @@ app.post("/api/owner/google-identities/restore", requireHukaOwner, async (req, r
     if (dryRun) return res.json({ok:true,dryRun:true,message:"Preflight passed. No identity records were changed.",plan:responsePlan});
     const missing = plan.restoredItems;
     db.googleLoginAccounts ||= {}; for (const item of missing) db.googleLoginAccounts[item.uid]=item.hukaId;
-    db.nextGoogleUserId=Math.max(Number(db.nextGoogleUserId)||100011,nextGoogleUserId);
+    db.nextGoogleUserId=Math.max(Number(db.nextGoogleUserId)||100011,Number(plan.nextGoogleUserId)||100011);
     saveDB();
     recordOwnerActivity({type:"backup",action:"google_identity_restore",profileId:"100",userName:"Huka Owner",details:"Merged "+missing.length+" missing Google identity mapping(s) from backup "+backupId});
     return res.json({ok:true,dryRun:false,message:"Conflict-free missing mappings were restored. Existing mappings were not overwritten or deleted.",plan,restoredMappings:missing.length,restoredAt:Date.now()});
