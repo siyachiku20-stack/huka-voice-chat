@@ -4272,7 +4272,7 @@ function ensureMiniProfileRoomActions(member) {
     if(followActions) followActions.insertAdjacentElement("afterend",actions); else panel.appendChild(actions);
   }
   actions.replaceChildren();
-  if(followButton) actions.appendChild(followButton);
+  if(followButton){followButton.style.width="100%";followButton.style.maxWidth="none";followButton.style.padding="10px 3px";followButton.style.fontSize="clamp(10px,2.8vw,13px)";followButton.style.whiteSpace="nowrap";actions.appendChild(followButton);}
   let seatActions=$("memberProfileSeatActions");
   if(!seatActions){
     seatActions=document.createElement("div");seatActions.id="memberProfileSeatActions";
