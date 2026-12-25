@@ -9254,6 +9254,8 @@ if (!micOn && socket.data.bountyMicStartedAt) {
       }
     }
 
+    if (found) updateRoom(room);
+
     reply(callback, {
       ok: found,
       message: found ? "Muted" : "User not found"
