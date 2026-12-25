@@ -7470,6 +7470,38 @@ socket.on("unequip-bag-item", (data, callback) => {
     });
   });
 
+  // Public search for registered Huka members and rooms. Only public profile fields are returned.
+  socket.on("search-huka", (data, callback) => {
+    const user = getUser(socket);
+    if (!user) return reply(callback, { ok: false, message: "Register first", users: [], rooms: [] });
+    const query = clean(data?.query, 60).toLowerCase();
+    if (query.length < 2) return reply(callback, { ok: true, users: [], rooms: [] });
+    const users = Object.entries(db.profiles || {})
+      .filter(([id, profile]) => String(id) !== String(user.id) && (
+        String(id).toLowerCase().includes(query) ||
+        String(profile?.name || "").toLowerCase().includes(query)
+      ))
+      .slice(0, 20)
+      .map(([id, profile]) => ({
+        id: String(id),
+        name: String(profile?.name || "Huka User"),
+        avatar: String(profile?.avatar || ""),
+        level: Number(profile?.level) || 1
+      }));
+    const rooms = getRoomList()
+      .filter(room => String(room?.name || "").toLowerCase().includes(query) ||
+        String(room?.owner || room?.ownerName || "").toLowerCase().includes(query) ||
+        String(room?.id || "").toLowerCase().includes(query))
+      .slice(0, 20)
+      .map(room => ({
+        id: String(room.id),
+        name: String(room.name || "Voice Room"),
+        owner: String(room.owner || room.ownerName || "Room Host"),
+        members: Number(room.members) || 0
+      }));
+    reply(callback, { ok: true, users, rooms });
+  });
+
   socket.on("get-rooms", (data, callback) => {
     const roomList = getRoomList();
     socket.emit("room-list", roomList);
