@@ -2640,9 +2640,85 @@ function closeAllPeers() {
    INBOX
 ========================================== */
 
+let activePrivateChat = null;
+let privateChatHistory = [];
+
 function loadInbox() {
   socket.emit("get-inbox");
 }
+
+function getPrivateChatPeer(message) {
+  const me = String(userId);
+  return String(message.fromId) === me ? String(message.toId) : String(message.fromId);
+}
+
+function requestInboxMessages() {
+  return new Promise(resolve => {
+    socket.emit("get-inbox", result => resolve(result?.ok ? (result.messages || []) : []));
+  });
+}
+
+function openPrivateChat(member) {
+  if (!member || !member.id || String(member.id) === String(userId)) return;
+  activePrivateChat = { id: String(member.id), name: String(member.name || "Huka User"), avatar: member.avatar || "" };
+  $("privateChatTitle").textContent = activePrivateChat.name;
+  $("privateChatAvatar").src = activePrivateChat.avatar || "/assets/default-avatar.png";
+  $("privateChatInput").value = "";
+  showModal("privateChatModal");
+  requestInboxMessages().then(messages => {
+    privateChatHistory = messages;
+    renderPrivateChatThread();
+    $("privateChatInput").focus();
+  });
+}
+
+function renderPrivateChatThread() {
+  const box = $("privateChatMessages");
+  if (!box || !activePrivateChat) return;
+  box.replaceChildren();
+  const thread = privateChatHistory.filter(message => getPrivateChatPeer(message) === activePrivateChat.id);
+  if (!thread.length) {
+    const empty = document.createElement("div");
+    empty.className = "private-chat-empty";
+    empty.textContent = "Say hello to start a private conversation.";
+    box.appendChild(empty);
+    return;
+  }
+  thread.slice(-100).forEach(message => {
+    const row = document.createElement("div");
+    const mine = String(message.fromId) === String(userId);
+    row.className = "private-chat-bubble " + (mine ? "mine" : "theirs");
+    const body = document.createElement("div");
+    body.textContent = message.text || message.message || "";
+    const meta = document.createElement("small");
+    meta.textContent = (mine ? "You" : (message.from || activePrivateChat.name)) + " · " + getTime(message.time);
+    row.append(body, meta);
+    box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+$("privateChatForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activePrivateChat) return;
+  const input = $("privateChatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  const send = $("privateChatSend");
+  send.disabled = true;
+  socket.emit("send-dm", { to: activePrivateChat.id, text }, result => {
+    send.disabled = false;
+    if (!result?.ok) {
+      toast(result?.message || "Private message could not be sent.");
+      return;
+    }
+    privateChatHistory.push(result.message);
+    input.value = "";
+    renderPrivateChatThread();
+  });
+});
+
+
 
 $("inboxButton").addEventListener("click", () => {
   loadInbox();
@@ -2651,24 +2727,34 @@ $("inboxButton").addEventListener("click", () => {
 
 function renderInbox(messages) {
   const box = $("inboxMessages");
-
   if (!box) return;
-
-  box.innerHTML = "";
-
+  box.replaceChildren();
   if (!messages || messages.length === 0) {
-    box.textContent = "No new messages.";
+    box.textContent = "No messages yet.";
     return;
   }
-
-  messages.slice(-50).reverse().forEach(message => {
-    const row = document.createElement("div");
-
-    row.className = "system-message";
-
-    row.textContent =
-      `${message.from || "User"}: ${message.text || ""} (${getTime(message.time)})`;
-
+  const latestByPeer = new Map();
+  messages.forEach(message => {
+    const peerId = getPrivateChatPeer(message);
+    const previous = latestByPeer.get(peerId);
+    if (!previous || Number(message.time) > Number(previous.time)) latestByPeer.set(peerId, message);
+  });
+  [...latestByPeer.entries()].sort((a,b)=>Number(b[1].time)-Number(a[1].time)).forEach(([peerId,message]) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "private-inbox-row";
+    const peer = String(message.fromId) === String(userId)
+      ? { id: peerId, name: message.to || "Huka User" }
+      : { id: peerId, name: message.from || "Huka User" };
+    const preview = document.createElement("span");
+    preview.textContent = (String(message.fromId) === String(userId) ? "You: " : "") + (message.text || message.message || "");
+    const meta = document.createElement("small");
+    meta.textContent = peer.name + " · " + getTime(message.time);
+    row.append(meta, preview);
+    row.addEventListener("click", () => {
+      hideModal("inboxModal");
+      openPrivateChat(peer);
+    });
     box.appendChild(row);
   });
 }
@@ -3702,7 +3788,13 @@ socket.on("inbox-data", messages => {
 });
 
 socket.on("new-dm", message => {
-  toast("New inbox message from " + message.from);
+  privateChatHistory.push(message);
+  if (activePrivateChat && getPrivateChatPeer(message) === activePrivateChat.id) {
+    renderPrivateChatThread();
+  } else {
+    toast("New private message from " + (message.from || "Huka User"));
+  }
+  if (!$("inboxModal").classList.contains("hidden")) loadInbox();
 });
 
 socket.on("mic-update", data => {
@@ -4188,7 +4280,7 @@ function ensureMiniProfileRoomActions(member) {
     b.style.cssText="padding:11px 15px;border:0;border-radius:22px;background:#173d79;color:#fff;font-weight:700;cursor:pointer";
     b.addEventListener("click",handler);actions.appendChild(b);return b;
   };
-  add("Chat",()=>{$("chatInput")?.focus();$("chatInput")?.scrollIntoView({behavior:"smooth",block:"center"});});
+  add("Chat",()=>openPrivateChat(member));
   add("@ Mention",()=>{const input=$("chatInput");if(input){input.value=(input.value?input.value+" ":"")+"@"+(member.name||"User")+" ";input.focus();}else toast("Chat input nahi mila.");});
   add("🎁 Gift",()=>{openGiftPanel();selectedGiftReceiver=String(member.id);updateGiftReceivers();});
   if(!isCurrentRoomOwnerOrAdmin() || !currentMembers.some(item=>String(item.id)===String(member.id))) return;
