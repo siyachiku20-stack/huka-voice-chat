@@ -64,6 +64,7 @@ let username =
 let currentRoom = null;
 let currentMembers = [];
 let currentSeats = [];
+let currentSeatLocks = [];
 let roomKickedUsers = [];
 let roomJoinedHistory = [];
 let roomAdminsDirectory = [];
@@ -341,6 +342,7 @@ function joinRoom() {
     currentRoom = response.room;
 
     currentSeats = response.seats || [];
+    currentSeatLocks = response.room?.seatLocks || [];
     currentMembers = response.members || [];
     currentMembers.forEach(member=>hukaSeenRoomMemberIds.add(String(member?.id??member?.userId??"")));
     const ownLevelEntrance=currentMembers.find(member=>String(member?.id??member?.userId??"")===String(userId));
@@ -813,10 +815,10 @@ if (seatActiveSVIP) {
 }
 
     const status = document.createElement("small");
-
+    const locked = currentSeatLocks[i] === true;
     status.textContent = seat
-      ? member?.micOn === false ? "🔇 Muted" : "🎙️ Online"
-      : "";
+      ? (member?.moderationMuted ? "🔇 Admin Muted" : member?.micOn === false ? "🔇 Muted" : "🎙️ Online")
+      : (locked ? "🔒 Locked" : "");
 
     card.appendChild(avatar);
     card.appendChild(name);
@@ -833,8 +835,40 @@ if (seatActiveSVIP) {
   updateGiftReceivers();
 }
 
+function canManageSeatMenu() {
+  if (!currentRoom) return false;
+  const me=currentMembers.find(member=>String(member.id)===String(userId));
+  const seated=currentSeats.some(seat=>seat&&seat.socketId===socket.id);
+  return !seated&&(String(currentRoom.ownerId)===String(userId)||Boolean(me&&(me.isOwner||me.isAdmin)));
+}
+function closeSeatControlMenu(){document.getElementById("hukaSeatControlOverlay")?.remove();}
+function openSeatControlMenu(index){
+  closeSeatControlMenu();
+  const seatNumber=index+1, seat=currentSeats[index];
+  const occupant=seat?currentMembers.find(member=>member.socketId===seat.socketId):null;
+  const overlay=document.createElement("div");overlay.id="hukaSeatControlOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:18px";
+  const panel=document.createElement("div");panel.style.cssText="width:min(340px,100%);max-height:80vh;overflow:auto;background:#0b1d46;color:#fff;border:1px solid #5576c5;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0009";
+  const heading=document.createElement("h3");heading.textContent="Mic "+seatNumber;heading.style.cssText="margin:0 0 12px;font-size:18px";panel.appendChild(heading);
+  const addAction=(label,handler,disabled=false)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;button.style.cssText="display:block;width:100%;padding:12px;margin:7px 0;border:1px solid #5576c5;border-radius:10px;background:#142d60;color:#fff;font-weight:600;text-align:left;opacity:"+(disabled?".5":"1");button.addEventListener("click",async()=>{button.disabled=true;try{await handler();}finally{closeSeatControlMenu();}});panel.appendChild(button);};
+  addAction("Take",async()=>{const result=await emitWithReply("take-seat",seatNumber);toast(result.ok?"Seat joined!":(result.message||"Seat join failed."));},!!seat);
+  addAction("Invite",async()=>{
+    const available=currentMembers.filter(member=>String(member.id)!==String(userId));
+    if(!available.length){toast("Room mein invite karne ke liye koi aur member nahi hai.");return;}
+    const picker=document.createElement("div");picker.style.cssText="margin-top:8px;padding:10px;border:1px solid #5576c5;border-radius:10px";
+    const title=document.createElement("b");title.textContent="Room members";picker.appendChild(title);
+    available.forEach(member=>{const button=document.createElement("button");button.type="button";button.textContent=member.name+" · ID "+member.id;button.style.cssText="display:block;width:100%;padding:10px;margin-top:6px;border:0;border-radius:8px;background:#203e78;color:white;text-align:left";button.addEventListener("click",async()=>{const result=await emitWithReply("room-seat-invite",{seat:seatNumber,userId:member.id});toast(result.ok?"Invitation sent to "+member.name:(result.message||"Invite nahi bheja."));closeSeatControlMenu();});picker.appendChild(button);});
+    panel.appendChild(picker);
+  },!!seat||currentSeatLocks[index]===true);
+  if(seat&&occupant)addAction(occupant.moderationMuted?"Unmute":"Mute",async()=>{const muted=!occupant.moderationMuted;const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted});toast(result.ok?(muted?"Seat microphone muted.":"Admin mute restriction removed. User apna mic khud on kar sakta hai."):(result.message||"Mic control failed."));});
+  addAction(currentSeatLocks[index]===true?"Unlock":"Lock",async()=>{const locked=currentSeatLocks[index]!==true;const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked});toast(result.ok?(locked?"Seat locked.":"Seat unlocked."):(result.message||"Seat lock update failed."));});
+  addAction("Cancel",()=>{});
+  overlay.addEventListener("click",event=>{if(event.target===overlay)closeSeatControlMenu();});overlay.appendChild(panel);document.body.appendChild(overlay);
+}
+
 async function handleSeatClick(index) {
   const seat = currentSeats[index];
+  if(canManageSeatMenu()){openSeatControlMenu(index);return;}
 
   if (seat && seat.socketId !== socket.id) {
   const member = currentMembers.find(
@@ -3510,8 +3544,24 @@ socket.on("members-update", data => {
 
 socket.on("seats-update", seats => {
   currentSeats = seats || [];
-
   renderSeats();
+});
+
+socket.on("seat-locks-update", locks => {
+  currentSeatLocks = Array.isArray(locks) ? locks : [];
+  renderSeats();
+});
+
+socket.on("room-seat-invite", async invite => {
+  if (!invite?.token) return;
+  const accepted = window.confirm((invite.fromName || "Room Admin") + " ne aapko Seat " + invite.seat + " par invite kiya hai. Kya aap baithna chahte hain?");
+  const result = await emitWithReply("room-seat-invite-response", {token:invite.token,accept:accepted});
+  if (!result.ok) toast(result.message || "Invitation process nahi ho paya.");
+  else toast(accepted ? "Aap Seat " + invite.seat + " par baith gaye." : "Invitation decline kar di.");
+});
+
+socket.on("room-seat-invite-result", data => {
+  toast(data?.accepted ? (data.userName + " ne Seat " + data.seat + " accept ki.") : (data?.message || (data?.userName + " ne invitation decline ki.")));
 });
 
 socket.on("room-settings-update", settings => {
