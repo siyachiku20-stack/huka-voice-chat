@@ -97,6 +97,59 @@ body{margin:0;background:#f3f5fb;color:var(--ink);font-family:Arial,sans-serif;p
 #toast{position:fixed;z-index:80;bottom:88px;left:50%;transform:translateX(-50%);background:#263b69;color:#fff;border-radius:22px;padding:11px 16px;font-size:12px;display:none;max-width:90%}
 @media(min-width:600px){.app{padding-left:20px;padding-right:20px}.banner-wrap{height:220px}.banner h2{font-size:34px}.rooms{grid-template-columns:repeat(3,minmax(0,1fr))}.bottom{max-width:720px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0}}
 
+
+/* Reference-inspired Huka Popular home layout */
+body{background:#eafcff;padding-bottom:82px}
+.app{max-width:760px;background:linear-gradient(180deg,#d9fbff 0,#f7feff 260px,#fff 100%);padding:0 14px 24px;border-radius:0;box-shadow:none;margin:0 auto}
+.huka-home-header{height:64px;padding:0 4px;gap:8px}
+.huka-home-tabs{gap:26px;justify-content:flex-start}
+.huka-home-tabs .me-link{font-size:19px}
+.huka-home-tabs h1{font-size:27px;margin:0}
+.huka-home-tabs h1:after{display:none}
+.top-actions{gap:8px}
+.top-actions .icon-btn{font-size:31px;width:42px;height:42px;color:#111}
+.top-actions .home-btn{font-size:32px;background:transparent;width:42px;height:42px}
+.banner-wrap{height:168px;margin:10px 0 18px;border-radius:18px;background:linear-gradient(120deg,#9ceeff,#54c9ef 55%,#c3f6ff);overflow:hidden;box-shadow:0 4px 10px #4da9c522}
+.banner.support-banner{background:linear-gradient(120deg,#a9f2ff 0%,#73d8f4 52%,#c6f5ff 100%)}
+.banner.support-banner:before{content:'☁️  ✨  ☁️';position:absolute;left:12px;bottom:12px;font-size:28px;opacity:.8}
+.banner.support-banner:after{content:'💗';position:absolute;left:16%;bottom:20px;font-size:35px}
+.banner-copy{max-width:86%;text-align:center;margin:auto;z-index:2}
+.banner small{font-size:12px;letter-spacing:1px;color:#244c76}
+.banner h2{font-family:Georgia,serif;font-size:29px;line-height:1.05;margin:5px 0;color:#fff;text-shadow:2px 3px 2px #3d568d,-1px -1px #36517c}
+.banner p{font-size:12px;color:#18466d;font-weight:700;text-shadow:0 1px #fff}
+.banner-art{font-size:60px;position:absolute;right:18px;top:25px;z-index:1}
+.banner .dots{display:none}
+.banner.help{background:linear-gradient(115deg,#36125f,#a42b91 55%,#ef8a65)}
+.reference-feature-tiles{margin:18px 0 96px;gap:12px}
+.reference-feature-tiles .tile{height:148px;min-height:148px;border:2px solid #fff;border-radius:13px;padding:10px 4px;text-align:center;box-shadow:0 3px 8px #33445a1a}
+.reference-feature-tiles .tile span{font-size:19px;font-weight:900;font-style:italic;letter-spacing:.4px}
+.reference-feature-tiles .tile strong{font-size:42px;margin-top:12px}
+.reference-feature-tiles .tile small{font-size:10px}
+.reference-feature-tiles .tile.ranking{background:linear-gradient(145deg,#fff4b9,#ffd96a);color:#a46a1e}
+.reference-feature-tiles .tile.cp{background:linear-gradient(145deg,#ffd7f0,#e9a9e8);color:#a64d80}
+.reference-feature-tiles .tile.room{background:linear-gradient(145deg,#b5f8ef,#72d9e8);color:#238c9a}
+.countries,.section-head:not(.reference-room-heading),#featuredRooms{display:none!important}
+.reference-room-heading{margin:0 2px 10px;display:flex;align-items:center;gap:8px}
+.reference-room-heading h3{font-size:15px;margin-right:auto}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.room-card{position:relative;border:0!important;border-radius:20px!important;padding:0 0 10px!important;background:#fff!important;box-shadow:0 3px 12px #25384c18!important;overflow:hidden}
+.room-card .room-art{height:auto;aspect-ratio:1/1;width:100%;object-fit:cover;border:0;border-radius:20px;margin:0 0 8px;background:linear-gradient(135deg,#b9eaf2,#8c9fc9)}
+.room-card .room-name{font-size:16px;font-weight:500;color:#171717;padding:0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-card .room-meta{font-size:11px;color:#8994a8;padding:0 9px;margin-top:4px}
+.room-card .room-bottom{padding:0 9px;margin-top:7px}
+.room-card .room-type{display:none}
+.room-card .join{font-size:10px;padding:6px 11px}
+.reference-level,.reference-members{position:absolute;top:13px;border-radius:20px;background:#1119;color:#fff;font-size:12px;font-weight:700;padding:5px 9px}
+.reference-level{left:12px;background:#087c9dbd}
+.reference-members{right:12px}
+.reference-checkin{position:absolute;right:9px;top:46%;transform:translateY(-50%);border:0;border-radius:18px;background:#17cbd3;color:#fff;padding:8px 10px;font-size:11px;font-weight:700;box-shadow:0 3px 8px #0002}
+.create{margin:18px 0;padding:15px;border-radius:16px;background:#fff;box-shadow:0 3px 12px #25384c12}
+.reference-bottom{max-width:760px;margin:auto;left:0;right:0;border-radius:0;padding:8px 3px max(8px,env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0000000c}
+.reference-bottom a{font-size:13px;min-width:65px}
+.reference-bottom a span{font-size:27px}
+.reference-bottom a.active{color:#16c4ce}
+@media(max-width:420px){.app{padding-left:12px;padding-right:12px}.reference-feature-tiles{margin-bottom:88px}.reference-feature-tiles .tile{height:138px;min-height:138px}.reference-feature-tiles .tile span{font-size:17px}.banner-wrap{height:142px}.banner h2{font-size:26px}}
+
 /* HUKA HOME - SCREENSHOT DESIGN */
 
 body{
@@ -212,37 +265,25 @@ body{
 <main class="app">
 
 <header class="top huka-home-header">
-
-  <button class="icon-btn home-btn"
-    onclick="openMyRoom()">
-    🏠
-  </button>
-
   <div class="huka-home-tabs">
     <button type="button" class="me-link" id="mineRoomsButton" onclick="toggleMineRooms()">Mine</button>
     <h1>Popular</h1>
   </div>
-
   <div class="top-actions">
-    <button class="icon-btn"
-      onclick="searchRooms()"
-      aria-label="Search">🔍</button>
-
-    <button class="icon-btn"
-      onclick="openHomeLanguage()"
-      aria-label="Language">🌐</button>
+    <button class="icon-btn" onclick="searchRooms()" aria-label="Search">⌕</button>
+    <button class="icon-btn home-btn" onclick="openMyRoom()" aria-label="My room">⌂</button>
   </div>
-
 </header>
 
 <section class="banner-wrap" aria-label="Huka announcements">
   <article class="banner active support-banner" id="bannerWelcome">
+    <div class="welcome-cloud welcome-left">☁️</div>
     <div class="banner-copy">
-      <small>WELCOME TO HUKA VOICE CHAT</small>
-      <h2>Meet • Talk • Play</h2>
-      <p>Discover new friends, enjoy voice rooms and have fun together.</p>
+      <small>WELCOME TO</small>
+      <h2>Huka Community</h2>
+      <p>Join the community to get the latest update ✨</p>
     </div>
-    <div class="banner-art">💎</div>
+    <div class="banner-art">⭐</div>
   </article>
 
   <article class="banner help" id="bannerHelp">
@@ -266,52 +307,24 @@ body{
 <section id="maintenanceNotice" class="owner-home-notice maintenance" aria-live="polite"><b>Huka Maintenance</b><p>Huka Voice Chat is temporarily under maintenance. Please try again later.</p></section>
 
 <!-- HUKA RANKING ROOM FRIEND -->
-<section class="feature-tiles huka-feature-tiles">
-
-  <button class="tile ranking"
-    onclick="showInfo('Ranking','Huka Top Ranking')">
-    <span>👑 Ranking</span>
-    <strong>🏆</strong>
-    <small>Top Users</small>
+<section class="feature-tiles huka-feature-tiles reference-feature-tiles">
+  <button class="tile ranking" onclick="showInfo('Ranking','Huka Top Ranking')">
+    <span>RANKING</span><strong>👑</strong><small>Top Users</small>
   </button>
-
-  <button class="tile room"
-    onclick="document.getElementById('roomsHeading').scrollIntoView({behavior:'smooth'})">
-    <span>🎙 Room</span>
-    <strong>🎧</strong>
-    <small>Voice Rooms</small>
+  <button class="tile cp" onclick="showInfo('CP','Discover your Huka CP connections.')">
+    <span>CP</span><strong>💞</strong><small>Couple</small>
   </button>
-
-  <button class="tile friend"
-    onclick="showInfo('Friend','Find and connect with friends on Huka.')">
-    <span>👥 Friend</span>
-    <strong>💜</strong>
-    <small>Meet Friends</small>
+  <button class="tile room" onclick="document.querySelector('.create').scrollIntoView({behavior:'smooth',block:'center'})">
+    <span>ROOM</span><strong>🎙</strong><small>Voice Rooms</small>
   </button>
-
 </section>
 
-<section class="section-head"><h3>Explore by Country</h3></section>
-<nav class="countries">
-  <button class="country active" onclick="filterCountry('All',this)">🌐 All</button>
-  <button class="country" onclick="filterCountry('India',this)">🇮🇳 India</button>
-  <button class="country" onclick="filterCountry('KSA',this)">🇸🇦 KSA</button>
-  <button class="country" onclick="filterCountry('Bangladesh',this)">🇧🇩 Bangladesh</button>
-  <button class="country" onclick="filterCountry('Pakistan',this)">🇵🇰 Pakistan</button>
-</nav>
-
-<section class="section-head" id="roomsHeading">
-  <h3>Hottest Voice Rooms</h3>
+<section class="section-head reference-room-heading" id="roomsHeading">
+  <h3>Popular Huka Rooms</h3>
   <button onclick="loadRooms()">Refresh ↻</button>
-</section>
-<section class="featured" id="featuredRooms">
-  <div class="empty">Loading popular rooms...</div>
-</section>
-
-<section class="section-head">
-  <h3>Popular Rooms</h3>
   <span id="roomCount" style="font-size:11px;color:#929bad">Live rooms</span>
 </section>
+<section class="featured" id="featuredRooms" hidden></section>
 <section class="rooms" id="roomsList">
   <div class="empty">Connecting to Huka...</div>
 </section>
@@ -331,18 +344,10 @@ body{
 <div id="status">Connecting to Huka...</div>
 </main>
 
-<nav class="bottom">
-  <a class="active" href="index.html">
-    <span>⌂</span>Home
-  </a>
-
-  <a href="inbox.html">
-    <span>✉</span>Inbox
-  </a>
-
-  <a href="profile.html">
-    <span>👤</span>Me
-  </a>
+<nav class="bottom reference-bottom">
+  <a class="active" href="index.html"><span>⌂</span>Home</a>
+  <a href="inbox.html"><span>▤</span>Message</a>
+  <a href="profile.html"><span>◕</span>Me</a>
 </nav>
   
 <div class="modal" id="homeLanguageModal">
@@ -717,28 +722,34 @@ if (!r.dp) {
   art.style.background='linear-gradient(135deg,#273d8e,#a84aab)';
 }
     
+    const level=document.createElement('span');
+    level.className='reference-level';
+    level.textContent='◆ '+(r.level||1);
+    const members=document.createElement('span');
+    members.className='reference-members';
+    members.textContent='☷ '+(r.members||0);
+    const checkIn=document.createElement('button');
+    checkIn.className='reference-checkin';
+    checkIn.textContent='Check In';
+    checkIn.onclick=(event)=>{event.stopPropagation();claimDaily();};
     const name=document.createElement('div');
     name.className='room-name';
-    name.textContent=r.name||'Huka Room';
-
+    name.textContent=(r.country==='India'?'🇮🇳 ':'')+(r.owner||r.name||'Huka Host');
     const meta=document.createElement('div');
     meta.className='room-meta';
-    meta.textContent='👑 '+(r.owner||'Host')+' · 👥 '+(r.members||0)+'/'+(r.seats||9);
-
+    meta.textContent=r.name||'Huka Voice Room';
     const bottom=document.createElement('div');
     bottom.className='room-bottom';
-
     const type=document.createElement('span');
     type.className='room-type';
     type.textContent='🎙 Voice Room';
-
     const join=document.createElement('button');
     join.className='join';
     join.textContent='Join';
-    join.onclick=()=>joinRoom(r.id);
-
+    join.onclick=(event)=>{event.stopPropagation();joinRoom(r.id);};
     bottom.append(type,join);
-    card.append(art,name,meta,bottom);
+    card.append(art,level,members,checkIn,name,meta,bottom);
+    card.onclick=()=>joinRoom(r.id);
     list.append(card);
   });
 }
