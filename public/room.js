@@ -4305,10 +4305,12 @@ function ensureMiniProfileRoomActions(member) {
   seatActions.style.display="grid";
   const seatNumber=seatIndex+1;
   const occupant=currentMembers.find(item=>String(item.id)===String(member.id))||member;
-  const isMuted=occupant.moderationMuted===true||occupant.micOn===false;
-  add(seatActions,isMuted?"Unmute":"Mute",async()=>{
-    const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted:!isMuted});
-    toast(result.ok?(!isMuted?"User muted.":"Mic restriction removed; user must turn their mic on."):(result.message||"Mic control failed."));
+  let isMuted=occupant.moderationMuted===true||occupant.micOn===false;
+  const muteButton=add(seatActions,isMuted?"Unmute":"Mute",async()=>{
+    const nextMuted=!isMuted;
+    const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted:nextMuted});
+    if(result.ok){isMuted=nextMuted;muteButton.textContent=isMuted?"Unmute":"Mute";}
+    toast(result.ok?(nextMuted?"User muted.":"Mic restriction removed; user must turn their mic on."):(result.message||"Mic control failed."));
   },isMuted?"#475569":"#9a5b16");
   add(seatActions,"Leave",async()=>{
     if(!confirm((member.name||"User")+" ko Mic Seat se hatana hai?"))return;
@@ -4316,10 +4318,12 @@ function ensureMiniProfileRoomActions(member) {
     toast(result.ok?"User seat se hata diya gaya.":(result.message||"Seat se nahi hata."));
     if(result.ok){seatActions.style.display="none";renderSeats();}
   },"#475569");
-  const locked=currentSeatLocks[seatIndex]===true;
-  add(seatActions,locked?"Unlock":"Lock",async()=>{
-    const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked:!locked});
-    toast(result.ok?(locked?"Seat unlocked.":"Seat locked."):(result.message||"Lock update failed."));
+  let locked=currentSeatLocks[seatIndex]===true;
+  const lockButton=add(seatActions,locked?"Unlock":"Lock",async()=>{
+    const nextLocked=!locked;
+    const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked:nextLocked});
+    if(result.ok){locked=nextLocked;lockButton.textContent=locked?"Unlock":"Lock";currentSeatLocks[seatIndex]=locked;}
+    toast(result.ok?(nextLocked?"Seat locked.":"Seat unlocked."):(result.message||"Lock update failed."));
   },"#315b91");
   add(seatActions,"Kick out",async()=>{
     if(!confirm((member.name||"User")+" ko poore room se kick karna hai?"))return;
