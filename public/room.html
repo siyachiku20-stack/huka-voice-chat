@@ -313,6 +313,26 @@
     </div>
   </div>
 
+  <!-- PRIVATE CHAT MODAL -->
+  <div class="modal hidden" id="privateChatModal">
+    <div class="modal-box private-chat-box">
+      <div class="modal-header">
+        <div class="private-chat-heading">
+          <img id="privateChatAvatar" src="/assets/default-avatar.png" alt="">
+          <h3 id="privateChatTitle">Private Chat</h3>
+        </div>
+        <button class="close-modal" data-close="privateChatModal" aria-label="Close private chat">✕</button>
+      </div>
+      <div id="privateChatMessages" class="private-chat-messages" aria-live="polite">
+        <div class="private-chat-empty">Loading conversation…</div>
+      </div>
+      <form id="privateChatForm" class="private-chat-compose">
+        <input id="privateChatInput" type="text" maxlength="500" autocomplete="off" placeholder="Write a private message…" required>
+        <button id="privateChatSend" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
   <!-- YOUTUBE MODAL -->
   <div class="modal hidden" id="youtubeModal">
 
