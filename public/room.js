@@ -835,11 +835,12 @@ if (seatActiveSVIP) {
   updateGiftReceivers();
 }
 
-function canManageSeatMenu() {
+function canManageSeatMenu(index) {
   if (!currentRoom) return false;
   const me=currentMembers.find(member=>String(member.id)===String(userId));
-  const seated=currentSeats.some(seat=>seat&&seat.socketId===socket.id);
-  return !seated&&(String(currentRoom.ownerId)===String(userId)||Boolean(me&&(me.isOwner||me.isAdmin)));
+  const isOwnerOrAdmin=String(currentRoom.ownerId)===String(userId)||Boolean(me&&(me.isOwner||me.isAdmin));
+  const clickedSeat=currentSeats[index];
+  return isOwnerOrAdmin && (!clickedSeat || clickedSeat.socketId!==socket.id);
 }
 function closeSeatControlMenu(){document.getElementById("hukaSeatControlOverlay")?.remove();}
 function openSeatControlMenu(index){
@@ -868,7 +869,7 @@ function openSeatControlMenu(index){
 
 async function handleSeatClick(index) {
   const seat = currentSeats[index];
-  if(canManageSeatMenu()){openSeatControlMenu(index);return;}
+  if(canManageSeatMenu(index)){openSeatControlMenu(index);return;}
 
   if (seat && seat.socketId !== socket.id) {
   const member = currentMembers.find(
