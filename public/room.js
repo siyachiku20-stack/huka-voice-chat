@@ -4055,6 +4055,54 @@ async function toggleMemberFollow() {
 /* ==========================================
    MINI PROFILE ROOM ACTIONS
 ========================================== */
+function countryFlagEmoji(profile) {
+  const direct=String(profile?.countryCode||profile?.country_code||"").trim().toUpperCase();
+  const country=String(profile?.country||"").trim().toLowerCase();
+  const known={india:"IN","united states":"US","usa":"US","united kingdom":"GB","uk":"GB","nepal":"NP","bangladesh":"BD","pakistan":"PK","sri lanka":"LK","uae":"AE","united arab emirates":"AE","canada":"CA","australia":"AU","japan":"JP","china":"CN","france":"FR","germany":"DE","italy":"IT","brazil":"BR","russia":"RU"};
+  const code=/^[A-Z]{2}$/.test(direct)?direct:(known[country]||"");
+  return code ? String.fromCodePoint(...[...code].map(ch=>127397+ch.charCodeAt(0))) : "";
+}
+
+function renderMiniProfileIdentity(profile) {
+  const gender=String(profile?.gender||"").toLowerCase();
+  const genderIcon=gender==="male"?"♂":gender==="female"?"♀":gender==="other"?"⚧":"";
+  const genderNode=$("memberProfileGenderIcon");
+  if(genderNode) genderNode.textContent=genderIcon ? genderIcon+" "+(profile.gender||"") : "";
+  const level=Math.max(1,Math.min(100,Number(profile?.level)||1));
+  const levelNode=$("memberProfileLevel");
+  if(levelNode) levelNode.textContent="⭐ Level "+level;
+  const countryNode=$("memberProfileCountry");
+  if(countryNode){
+    const flag=countryFlagEmoji(profile);
+    const country=String(profile?.country||"").trim();
+    countryNode.textContent=[flag,country||"Not set"].filter(Boolean).join(" ");
+  }
+  const medalsNode=$("memberProfileMedals");
+  if(medalsNode){
+    medalsNode.replaceChildren();
+    const medals=Array.isArray(profile?.medals)?profile.medals.filter(item=>item&&item.earned):[];
+    medals.slice(0,8).forEach(medal=>{
+      const chip=document.createElement("span");
+      chip.className="member-profile-medal";
+      chip.textContent=[medal.icon||"🏅",medal.name||"Medal"].join(" ");
+      chip.title=medal.description||medal.name||"Achievement medal";
+      medalsNode.appendChild(chip);
+    });
+    if(!medals.length){
+      const empty=document.createElement("span");empty.className="member-profile-medal locked";empty.textContent="🏅 No medals yet";medalsNode.appendChild(empty);
+    }
+  }
+  const copy=$("memberProfileCopyId");
+  if(copy){
+    const displayId=String(profile?.displayId||profile?.id||"");
+    copy.onclick=async()=>{
+      if(!displayId || displayId==="Huka User"){toast("Huka ID is hidden.");return;}
+      try{await navigator.clipboard.writeText(displayId);toast("Huka ID copied.");}
+      catch(error){toast("Copy unavailable on this browser.");}
+    };
+  }
+}
+
 function isCurrentRoomOwnerOrAdmin() {
   if (!currentRoom) return false;
   const me=currentMembers.find(item=>String(item.id)===String(userId));
@@ -4095,9 +4143,9 @@ function buildOwnerMenu(member,button) {
   const menu=document.createElement("div"); menu.id="memberProfileOwnerMenu";
   menu.style.cssText="position:absolute;top:98px;right:12px;z-index:6;min-width:190px;padding:8px;background:#0b1d46;border:1px solid #5576c5;border-radius:12px;box-shadow:0 12px 30px #0008;display:grid;gap:6px";
   const isAdminTarget=roomAdminsDirectory.some(entry=>String(entry.userId)===String(member.id) && !entry.isOwner) || currentMembers.some(x=>String(x.id)===String(member.id)&&x.isAdmin);
-  const action=(label,eventName,success,confirmText)=>{
-    const b=document.createElement("button"); b.type="button"; b.textContent=label;
-    b.style.cssText="width:100%;padding:10px;border:0;border-radius:8px;background:#173d79;color:#fff;text-align:left;font-weight:700;cursor:pointer";
+  const action=(label,eventName,success,confirmText,disabled=false)=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=label; b.disabled=disabled;
+    b.style.cssText="width:100%;padding:10px;border:0;border-radius:8px;background:"+(disabled?"#475569":"#173d79")+";color:#fff;text-align:left;font-weight:700;cursor:"+(disabled?"not-allowed":"pointer")+";opacity:"+(disabled?".55":"1");
     b.addEventListener("click",async()=>{
       if(!isCurrentRoomOwner()){toast("Only the Room Owner can do this.");menu.remove();return;}
       if(confirmText && !confirm(confirmText)) return;
@@ -4109,8 +4157,8 @@ function buildOwnerMenu(member,button) {
     });
     menu.appendChild(b);
   };
-  if(isAdminTarget) action("Remove Admin","remove-room-admin","Admin removed.","Is member ko Admin se hatana hai?");
-  else action("Add Admin","add-room-admin","Admin added.","Is member ko Room Admin banana hai?");
+  action("Add Admin","add-room-admin","Admin added.","Is member ko Room Admin banana hai?",isAdminTarget);
+  action("Remove Admin","remove-room-admin","Admin removed.","Is member ko Admin se hatana hai?",!isAdminTarget);
   action("Kick Member","kick-member","Member removed from room.","Is member ko room se kick karna hai?");
   action("Force Mute","force-mute","Member muted.","Is member ka mic mute karna hai?");
   const close=document.createElement("button");close.type="button";close.textContent="Cancel";
@@ -4255,10 +4303,8 @@ async function openMemberProfile(member) {
     "No bio added"
   );
 
-  setProfileText(
-    "memberProfileCountry",
-    member.country
-  );
+  setProfileText("memberProfileCountry", member.country);
+  renderMiniProfileIdentity(member);
 
   setProfileText(
     "memberProfileGender",
@@ -4349,10 +4395,8 @@ async function openMemberProfile(member) {
     "No bio added"
   );
 
-  setProfileText(
-    "memberProfileCountry",
-    profile.country
-  );
+  setProfileText("memberProfileCountry", profile.country);
+  renderMiniProfileIdentity({...member,...profile,id:targetId});
 
   setProfileText(
     "memberProfileGender",
