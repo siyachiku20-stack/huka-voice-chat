@@ -4264,36 +4264,78 @@ function ensureMiniProfileRoomActions(member) {
   const panel=document.querySelector(".member-profile-panel");
   if(!panel) return;
   const followButton=ensureMemberFollowButton();
+  const followActions=$("memberProfileFollowActions");
   let actions=$("memberProfileRoomActions");
   if(!actions){
-    actions=document.createElement("div");actions.id="memberProfileRoomActions";
+    actions=document.createElement("div");
+    actions.id="memberProfileRoomActions";
     actions.style.cssText="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:14px";
-    const followActions=$("memberProfileFollowActions");
-    if(followActions) followActions.insertAdjacentElement("afterend",actions); else panel.appendChild(actions);
+    if(followActions) followActions.insertAdjacentElement("afterend",actions);
+    else panel.appendChild(actions);
   }
   actions.replaceChildren();
-  if(followButton){followButton.style.width="100%";followButton.style.maxWidth="none";followButton.style.padding="10px 3px";followButton.style.fontSize="clamp(10px,2.8vw,13px)";followButton.style.whiteSpace="nowrap";actions.appendChild(followButton);}
+  if(followButton){
+    followButton.style.width="100%";
+    followButton.style.maxWidth="none";
+    followButton.style.margin="0";
+    followButton.style.padding="10px 3px";
+    followButton.style.fontSize="clamp(10px,2.8vw,13px)";
+    followButton.style.whiteSpace="nowrap";
+    actions.appendChild(followButton);
+  }
+  // Keep the existing Block action separate; the requested four primary actions stay on one row.
+  if(followActions){
+    followActions.style.display="flex";
+    followActions.style.justifyContent="flex-end";
+    followActions.style.width="100%";
+    followActions.style.marginTop="8px";
+  }
   let seatActions=$("memberProfileSeatActions");
   if(!seatActions){
-    seatActions=document.createElement("div");seatActions.id="memberProfileSeatActions";
+    seatActions=document.createElement("div");
+    seatActions.id="memberProfileSeatActions";
     seatActions.style.cssText="display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:8px";
     actions.insertAdjacentElement("afterend",seatActions);
   }
   seatActions.replaceChildren();
+  let inviteActions=$("memberProfileInviteActions");
+  if(!inviteActions){
+    inviteActions=document.createElement("div");
+    inviteActions.id="memberProfileInviteActions";
+    inviteActions.style.cssText="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin-top:8px";
+    seatActions.insertAdjacentElement("afterend",inviteActions);
+  }
+  inviteActions.replaceChildren();
   ensureMiniProfileOwnerMenu(member);
   document.getElementById("memberProfileSeatInvitePicker")?.remove();
   if(!member || String(member.id)===String(userId)){
-    actions.style.display="none";seatActions.style.display="none";return;
+    actions.style.display="none";
+    seatActions.style.display="none";
+    inviteActions.style.display="none";
+    return;
   }
   actions.style.display="grid";
   const add=(row,label,handler,color="#173d79")=>{
-    const b=document.createElement("button");b.type="button";b.textContent=label;
-    b.style.cssText="min-width:0;width:100%;padding:10px 3px;border:0;border-radius:12px;background:"+color+";color:#fff;font-size:clamp(10px,2.8vw,13px);font-weight:700;white-space:nowrap;cursor:pointer";
-    b.addEventListener("click",handler);row.appendChild(b);return b;
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=label;
+    button.style.cssText="min-width:0;width:100%;padding:10px 3px;border:0;border-radius:12px;background:"+color+";color:#fff;font-size:clamp(10px,2.8vw,13px);font-weight:700;white-space:nowrap;cursor:pointer";
+    button.addEventListener("click",handler);
+    row.appendChild(button);
+    return button;
   };
   add(actions,"Private Chat",()=>openPrivateChat(member));
-  add(actions,"@ Mention",()=>{const input=$("chatInput");if(input){input.value=(input.value?input.value+" ":"")+"@"+(member.name||"User")+" ";input.focus();}else toast("Chat input nahi mila.");});
-  add(actions,"Gift",()=>{openGiftPanel();selectedGiftReceiver=String(member.id);updateGiftReceivers();});
+  add(actions,"@ Mention",()=>{
+    const input=$("chatInput");
+    if(input){input.value=(input.value?input.value+" ":"")+"@"+(member.name||"User")+" ";input.focus();}
+    else toast("Chat input nahi mila.");
+  });
+  add(actions,"Gift",()=>{
+    openGiftPanel();
+    selectedGiftReceiver=String(member.id);
+    updateGiftReceivers();
+  });
+
   const isRoomStaff=isCurrentRoomOwnerOrAdmin() && currentMembers.some(item=>String(item.id)===String(member.id));
   const seatIndex=(currentSeats||[]).findIndex(seat=>{
     if(!seat)return false;
@@ -4301,15 +4343,52 @@ function ensureMiniProfileRoomActions(member) {
     const occupant=currentMembers.find(item=>String(item.socketId||"")===String(seat.socketId||""));
     return Boolean(occupant&&String(occupant.id)===String(member.id));
   });
-  if(!isRoomStaff || seatIndex<0){seatActions.style.display="none";return;}
+  if(!isRoomStaff){
+    seatActions.style.display="none";
+    inviteActions.style.display="none";
+    return;
+  }
+  if(seatIndex<0){
+    seatActions.style.display="none";
+    inviteActions.style.display="grid";
+    const freeSeats=(currentSeats||[]).map((seat,index)=>({seat,index})).filter(({seat,index})=>
+      !seat && currentSeatLocks?.[index]!==true
+    );
+    if(freeSeats.length){
+      freeSeats.forEach(({index})=>{
+        add(inviteActions,"Invite · Mic "+(index+1),async()=>{
+          const result=await emitWithReply("room-seat-invite",{seat:index+1,userId:String(member.id)});
+          toast(result.ok?"Seat invitation sent.":(result.message||"Invite nahi bheja gaya."));
+        },"#315b91");
+      });
+    }else{
+      const empty=document.createElement("div");
+      empty.textContent="No empty unlocked seat available.";
+      empty.style.cssText="grid-column:1/-1;color:#cbd5e1;font-size:12px;padding:8px";
+      inviteActions.appendChild(empty);
+    }
+    add(inviteActions,"Kick out",async()=>{
+      if(!confirm((member.name||"User")+" ko poore room se kick karna hai?"))return;
+      const result=await emitWithReply("kick-member",{userId:String(member.id)});
+      toast(result.ok?"User room se kick ho gaya.":(result.message||"Kick nahi hua."));
+      if(result.ok)closeMemberProfile();
+    },"#a52b43");
+    return;
+  }
+
+  inviteActions.style.display="none";
   seatActions.style.display="grid";
   const seatNumber=seatIndex+1;
   const occupant=currentMembers.find(item=>String(item.id)===String(member.id))||member;
-  let isMuted=occupant.moderationMuted===true||occupant.micOn===false;
+  let isMuted=occupant.moderationMuted===true;
   const muteButton=add(seatActions,isMuted?"Unmute":"Mute",async()=>{
     const nextMuted=!isMuted;
     const result=await emitWithReply("room-seat-mic",{seat:seatNumber,muted:nextMuted});
-    if(result.ok){isMuted=nextMuted;muteButton.textContent=isMuted?"Unmute":"Mute";}
+    if(result.ok){
+      isMuted=nextMuted;
+      muteButton.textContent=isMuted?"Unmute":"Mute";
+      occupant.moderationMuted=isMuted;
+    }
     toast(result.ok?(nextMuted?"User muted.":"Mic restriction removed; user must turn their mic on."):(result.message||"Mic control failed."));
   },isMuted?"#475569":"#9a5b16");
   add(seatActions,"Leave",async()=>{
@@ -4318,11 +4397,15 @@ function ensureMiniProfileRoomActions(member) {
     toast(result.ok?"User seat se hata diya gaya.":(result.message||"Seat se nahi hata."));
     if(result.ok){seatActions.style.display="none";renderSeats();}
   },"#475569");
-  let locked=currentSeatLocks[seatIndex]===true;
+  let locked=currentSeatLocks?.[seatIndex]===true;
   const lockButton=add(seatActions,locked?"Unlock":"Lock",async()=>{
     const nextLocked=!locked;
     const result=await emitWithReply("room-seat-lock",{seat:seatNumber,locked:nextLocked});
-    if(result.ok){locked=nextLocked;lockButton.textContent=locked?"Unlock":"Lock";currentSeatLocks[seatIndex]=locked;}
+    if(result.ok){
+      locked=nextLocked;
+      lockButton.textContent=locked?"Unlock":"Lock";
+      currentSeatLocks[seatIndex]=locked;
+    }
     toast(result.ok?(nextLocked?"Seat locked.":"Seat unlocked."):(result.message||"Lock update failed."));
   },"#315b91");
   add(seatActions,"Kick out",async()=>{
