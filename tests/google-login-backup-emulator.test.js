@@ -161,7 +161,7 @@ async function seedIdentityBackup(backupId) {
     { uid: "test-google-uid", hukaId: "100011", kind: "user" },
     { uid: "restore-google-uid", hukaId: "100012", kind: "user" }
   ];
-  await backupRef.set({ createdAt: Date.now(), status: "completed", googleAuthMappingsBackedUp: records.length });
+  await backupRef.set({ createdAt: Date.now(), status: "completed", identitySnapshotConsistent: false, googleAuthMappingsBackedUp: records.length });
   const recordRef = backupRef.collection("auth").doc("google_users").collection("records");
   for (const item of records) await recordRef.doc(firestoreDocId(item.uid)).set(item);
   await backupRef.collection("auth").doc("meta").set({ nextGoogleUserId: 100013 });
@@ -181,18 +181,18 @@ test("Google identity restore dry-run detects missing mapping without changing l
   assert.equal(db.googleLoginAccounts["restore-google-uid"], undefined);
 });
 
-test("Google identity restore applies only the conflict-free missing mapping and advances allocator", async () => {
+test("Google identity restore refuses Apply for an inconsistent backup without changing live identity data", async () => {
   await seedIdentityBackup("backup-apply-test-001");
   const response = mockResponse();
   await restoreHandler({
     body: { backupId: "backup-apply-test-001", dryRun: false, confirmText: "RESTORE GOOGLE IDENTITIES" }
   }, response);
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.payload.ok, true);
-  assert.equal(response.payload.restoredMappings, 1);
+  assert.equal(response.statusCode, 409);
+  assert.equal(response.payload.ok, false);
+  assert.match(response.payload.message, /not a verified consistent snapshot/i);
   const live = await firestore.collection("huka_voice_chat_auth").doc("registry").collection("google_users").get();
-  assert.equal(live.size, 2);
-  assert.equal(db.googleLoginAccounts["restore-google-uid"], "100012");
+  assert.equal(live.size, 1);
+  assert.equal(db.googleLoginAccounts["restore-google-uid"], undefined);
   const meta = await firestore.collection("huka_voice_chat_auth").doc("meta").get();
-  assert.equal(meta.data().nextGoogleUserId, 100013);
+  assert.equal(meta.data().nextGoogleUserId, 100012);
 });
