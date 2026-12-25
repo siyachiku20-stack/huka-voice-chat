@@ -4085,7 +4085,7 @@ function ensureMiniProfileOwnerMenu(member) {
     button=document.createElement("button");
     button.id="memberProfileOwnerMenuButton"; button.type="button"; button.textContent="⋮";
     button.setAttribute("aria-label","Room Owner actions");
-    button.style.cssText="position:absolute;top:12px;right:12px;width:38px;height:38px;border:0;border-radius:50%;background:#173d79;color:#fff;font-size:25px;font-weight:700;cursor:pointer;z-index:5";
+    button.style.cssText="position:absolute;top:56px;right:12px;width:38px;height:38px;border:0;border-radius:50%;background:#173d79;color:#fff;font-size:25px;font-weight:700;cursor:pointer;z-index:5";
     panel.appendChild(button);
     button.addEventListener("click",event=>{
       event.stopPropagation();
@@ -4100,9 +4100,8 @@ function buildOwnerMenu(member,button) {
   const panel=document.querySelector(".member-profile-panel");
   if(!panel || !isCurrentRoomOwner()) return;
   const menu=document.createElement("div"); menu.id="memberProfileOwnerMenu";
-  menu.style.cssText="position:absolute;top:54px;right:12px;z-index:6;min-width:190px;padding:8px;background:#0b1d46;border:1px solid #5576c5;border-radius:12px;box-shadow:0 12px 30px #0008;display:grid;gap:6px";
-  const admins=Array.isArray(currentRoom.admins)?currentRoom.admins.map(String):[];
-  const isAdminTarget=admins.includes(String(member.id)) || currentMembers.some(x=>String(x.id)===String(member.id)&&x.isAdmin);
+  menu.style.cssText="position:absolute;top:98px;right:12px;z-index:6;min-width:190px;padding:8px;background:#0b1d46;border:1px solid #5576c5;border-radius:12px;box-shadow:0 12px 30px #0008;display:grid;gap:6px";
+  const isAdminTarget=roomAdminsDirectory.some(entry=>String(entry.userId)===String(member.id) && !entry.isOwner) || currentMembers.some(x=>String(x.id)===String(member.id)&&x.isAdmin);
   const action=(label,eventName,success,confirmText)=>{
     const b=document.createElement("button"); b.type="button"; b.textContent=label;
     b.style.cssText="width:100%;padding:10px;border:0;border-radius:8px;background:#173d79;color:#fff;text-align:left;font-weight:700;cursor:pointer";
