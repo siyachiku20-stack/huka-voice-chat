@@ -1425,54 +1425,20 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 <!-- WALLET MODAL -->
 
 <div class="modal" id="walletModal">
-  <div class="modal-box">
+  <div class="modal-box" style="max-width:460px;background:#fffaf0;border:1px solid #f0d28b;border-radius:20px;padding:20px;">
 
-    <h2>💰 My Wallet</h2>
+    <h2 style="margin:0 0 18px;color:#67430b;text-align:center;">💰 Wallet</h2>
 
-    <div class="info-row">
-      <span>Coins</span>
-      <strong id="walletCoins">0</strong>
+    <div style="padding:24px 18px;border-radius:18px;background:linear-gradient(135deg,#5b3908 0%,#b77b18 48%,#f4d77d 100%);color:#fff;text-align:center;box-shadow:0 8px 22px rgba(111,75,14,.2);">
+      <div style="font-size:12px;font-weight:700;letter-spacing:1.5px;opacity:.95;">MY COINS</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;">
+        <span aria-hidden="true" style="font-size:34px;">🪙</span>
+        <strong id="walletCoins" style="font-size:34px;line-height:1.15;color:#fff;font-weight:800;">0</strong>
+      </div>
+      <div style="font-size:12px;margin-top:9px;opacity:.9;">Huka Coin Balance</div>
     </div>
 
-    <div class="info-row">
-      <span>Diamonds</span>
-      <strong id="walletDiamonds">0</strong>
-    </div>
-
-    <button class="secondary" style="width:100%;margin-top:12px"
-      onclick="loadWalletHistory()">
-      📜 Wallet History
-    </button>
-    
-<!-- SVIP DAILY REWARD -->
-<div id="svipDailyRewardBox"
-     style="margin-top:18px;padding:15px;border-radius:15px;
-     background:linear-gradient(135deg,#35105f,#a52caa,#e34a9d);
-     color:white;text-align:center;">
-
-  <h3>👑 SVIP Daily Reward</h3>
-
-  <div id="svipDailyRewardInfo">
-    Loading Reward...
-  </div>
-
-  <button id="claimSVIPRewardBtn"
-          class="primary"
-          style="width:100%;margin-top:12px;"
-          onclick="claimSVIPDailyReward()">
-    🎁 Claim Daily Coins
-  </button>
-
-  <div id="svipDailyRewardTimer"
-       style="font-size:12px;margin-top:10px;">
-  </div>
-
-</div>
-    
-    <div id="walletHistory"
-      style="font-size:12px;margin-top:12px"></div>
-
-    <button class="primary" style="width:100%;margin-top:12px"
+    <button class="primary" style="width:100%;margin-top:18px"
       onclick="closeModal('walletModal')">
       Close
     </button>
@@ -3587,8 +3553,8 @@ async function openWallet() {
         }
     }
 
+    // Fetch the signed-in Huka user's authoritative coin balance.
     await loadWalletHistory();
-    await loadSVIPDailyReward();
 }
 
 async function loadWalletHistory() {
