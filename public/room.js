@@ -1,3 +1,39 @@
+
+// Huka SVIP frame sheet: split the 11 supplied designs at runtime.
+const HUKA_SVIP_FRAME_SHEET = "/assets/4353c557-bf6b-4afa-bac7-4efaada58314.webp";
+let hukaSvipSheetPromise;
+function renderHukaSvipFrame(level) {
+  const n = Number(level);
+  if (!Number.isInteger(n) || n < 1 || n > 11) return Promise.reject(new Error("Invalid SVIP frame level"));
+  if (!hukaSvipSheetPromise) {
+    hukaSvipSheetPromise = new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("SVIP frame sheet could not load"));
+      image.src = HUKA_SVIP_FRAME_SHEET;
+    });
+  }
+  return hukaSvipSheetPromise.then(image => {
+    const topRow = n <= 6;
+    const cols = topRow ? 6 : 5;
+    const index = topRow ? n - 1 : n - 7;
+    const cellW = image.naturalWidth / cols;
+    const sx = Math.round(index * cellW);
+    const sw = Math.round((index + 1) * cellW) - sx;
+    const sy = Math.round(image.naturalHeight * (topRow ? 0.245 : 0.555));
+    const sh = image.naturalHeight - sy;
+    const sourceH = topRow ? Math.round(image.naturalHeight * 0.30) : sh;
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 320;
+    const ctx = canvas.getContext("2d");
+    const scale = Math.min(300 / sw, 300 / sourceH);
+    const dw = sw * scale, dh = sourceH * scale;
+    ctx.drawImage(image, sx, sy, sw, sourceH, (320-dw)/2, (320-dh)/2, dw, dh);
+    return canvas.toDataURL("image/png");
+  });
+}
+
 function hukaStaffTagInfo(role) {
   const tags = {
     owner: ["👑 OWNER", "#F5B800", "#241600"],
@@ -761,8 +797,7 @@ function renderSeats() {
       ) {
         const svipFrame = document.createElement("img");
 
-        svipFrame.src =
-          `/assets/svip_${String(svipLevel).padStart(2, "0")}.png`;
+        renderHukaSvipFrame(svipLevel).then(src => { if (svipFrame.isConnected) svipFrame.src = src; }).catch(() => svipFrame.remove());
 
         svipFrame.alt = `SVIP ${svipLevel} Frame`;
         svipFrame.className = "room-svip-frame";
@@ -1050,8 +1085,7 @@ function renderMembers() {
     ) {
       const svipFrame = document.createElement("img");
 
-      svipFrame.src =
-        `/assets/svip_${String(svipLevel).padStart(2, "0")}.png`;
+      renderHukaSvipFrame(svipLevel).then(src => { if (svipFrame.isConnected) svipFrame.src = src; }).catch(() => svipFrame.remove());
 
       svipFrame.alt = `SVIP ${svipLevel} Frame`;
       svipFrame.className = "member-svip-frame";
