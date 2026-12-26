@@ -864,7 +864,18 @@ button {
       z-index: 1;
   }
 
-   .svip-profile-frame {
+   .huka-owner-animated-dp-frame {
+    display:none;
+    position:absolute;
+    width:128%;
+    height:128%;
+    left:-14%;
+    top:-14%;
+    object-fit:contain;
+    z-index:5;
+    pointer-events:none;
+  }
+  .svip-profile-frame {
     position: absolute;
     width: 112%;
     height: 112%;
@@ -1141,6 +1152,9 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
              alt="SVIP Frame"
              style="display:none;">
         <div id="profileOwnerFrameStage" class="svip-profile-frame" style="display:none;pointer-events:none;"></div>
+        <video id="hukaOwnerAnimatedDpFrame" class="huka-owner-animated-dp-frame" muted autoplay loop playsinline preload="metadata" aria-hidden="true">
+          <source src="/assets/Rotating_circular_avatar_frame_a…_e11da576.mp4" type="video/mp4">
+        </video>
       
      </div>
 
@@ -3169,6 +3183,18 @@ function renderProfile() {
     }
 
     updateProfileCoverUI();
+
+    // Owner-only animated avatar frame (reserved for Huka ID 100001)
+    const ownerAnimatedFrame = $("hukaOwnerAnimatedDpFrame");
+    if (ownerAnimatedFrame) {
+        const isReservedOwner = String(displayUserId) === "100001";
+        ownerAnimatedFrame.style.display = isReservedOwner ? "block" : "none";
+        if (isReservedOwner) {
+            ownerAnimatedFrame.play().catch(() => {});
+        } else {
+            ownerAnimatedFrame.pause();
+        }
+    }
 
     // Active Frame
     const frameBox = $("avatarFrame");
