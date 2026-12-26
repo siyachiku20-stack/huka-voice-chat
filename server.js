@@ -9873,6 +9873,27 @@ if (!micOn && socket.data.bountyMicStartedAt) {
     reply(callback, { ok: true, coins: Number(profile.coins) || 0, diamonds: Number(profile.diamonds) || 0, history: profile.walletHistory || [] });
   });
 
+  // Return only actual Coin recharge transactions for the signed-in user's own profile.
+  socket.on("get-coin-recharge-records", callback => {
+    const profile = getProfile(socket);
+    if (!profile) return reply(callback, { ok: false, message: "Register first" });
+
+    const rechargeTypes = new Set(["coin_recharge", "coins_recharge", "coin_topup", "coin_top_up", "payment_coin_recharge"]);
+    const records = (Array.isArray(profile.walletHistory) ? profile.walletHistory : [])
+      .filter(item => rechargeTypes.has(String(item?.type || "").toLowerCase()))
+      .slice(0, 100)
+      .map(item => ({
+        coins: Number(item.coins ?? item.coinsAdded ?? item.amount) || 0,
+        paidAmount: item.paidAmount ?? item.pricePaid ?? item.currencyAmount ?? "",
+        price: item.price ?? "",
+        paymentMethod: String(item.paymentMethod || item.method || "").slice(0, 60),
+        orderId: String(item.orderId || item.transactionId || item.id || "").slice(0, 120),
+        status: String(item.status || "Successful").slice(0, 30),
+        date: Number(item.date || item.createdAt || item.timestamp) || 0
+      }));
+    reply(callback, { ok: true, records });
+  });
+
 const SVIP_PLANS = [
   { id: "svip1", level: 1, price: 1000000 },
   { id: "svip2", level: 2, price: 2500000 },
