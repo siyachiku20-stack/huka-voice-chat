@@ -1996,7 +1996,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
        style="font-size:13px;margin:10px 0 0;">
       0 / 100 XP
     </p>
-    <div class="cp-days-panel"><span id="cpDaysTogether">0 Days</span><small>CP JOURNEY TOGETHER</small></div>
+    <div class="cp-days-panel"><span id="cpHeroDaysTogether">0 Days</span><small>CP JOURNEY TOGETHER</small></div>
 
   </div>
 
@@ -6377,12 +6377,14 @@ window.backToCPMenu = function() {
 function renderCPAnniversary(partner) {
     const startDate = $("cpStartDate");
     const daysText = $("cpDaysTogether");
+    const heroDaysText = $("cpHeroDaysTogether");
     const nextDate = $("cpNextAnniversary");
     const message = $("cpAnniversaryMessage");
 
     if (!partner || !partner.pairedAt) {
         if (startDate) startDate.textContent = "Not available";
         if (daysText) daysText.textContent = "0 Days";
+        if (heroDaysText) heroDaysText.textContent = "0 Days";
         if (nextDate) nextDate.textContent = "Not available";
         if (message) {
             message.textContent = "CP partner milne par journey shuru hogi ❤️";
@@ -6409,9 +6411,8 @@ function renderCPAnniversary(partner) {
         startDate.textContent = start.toLocaleDateString("en-IN");
     }
 
-    if (daysText) {
-        daysText.textContent = days + " Days ❤️";
-    }
+    if (daysText) daysText.textContent = days + " Days ❤️";
+    if (heroDaysText) heroDaysText.textContent = days + " Days";
 
     if (nextDate) {
         nextDate.textContent = next.toLocaleDateString("en-IN");
