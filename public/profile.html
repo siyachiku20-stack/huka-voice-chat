@@ -2687,6 +2687,7 @@ function emitRequest(eventName, data = {}) {
 
         let completed = false;
 
+        const timeoutMs = eventName === "delete-my-account" ? 60000 : 10000;
         const timer = setTimeout(() => {
             if (!completed) {
                 completed = true;
@@ -2701,7 +2702,7 @@ function emitRequest(eventName, data = {}) {
                     message: "Server response nahi mila: " + eventName
                 });
             }
-        }, 10000);
+        }, timeoutMs);
 
         const callback = (result) => {
             if (completed) return;
@@ -7766,7 +7767,7 @@ function openSettingPage(type) {
             <h4>2. App and feature data</h4>
             <p>Huka's database stores information needed for profiles, voice-room participation, room and family features, inbox messages, notifications, follows, gifts and virtual-coin records, Store items, support tickets, reports, moderation and security events. The exact fields depend on the features you use.</p>
             <h4>3. Microphone</h4>
-            <p>The app may request microphone permission so you can speak in voice-chat rooms. You can manage this permission in your device settings. The reviewed app code does not establish a routine audio-recording or audio-archive feature; do not assume room audio is recorded.</p>
+            <p>The app may request microphone permission so you can speak in live voice-chat rooms. You can manage this permission in your device settings. This policy does not promise that voice sessions are recorded or stored.</p>
             <h4>4. Storage and service providers</h4>
             <p>Huka uses Firebase Authentication to verify sign-in and Firebase Firestore to store application data. The backend is hosted through Render. These providers process information as needed to provide the service, subject to their own terms and privacy documentation.</p>
             <h4>5. Why information is used</h4>
