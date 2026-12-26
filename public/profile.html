@@ -7547,6 +7547,9 @@ function openSettingPage(type) {
         "about-privacy": "Privacy Policy",
         "about-contact": "Contact Us",
         "about-delete": "Delete Account",
+        "about-community": "Community Guidelines",
+        "about-safety": "Safety Center",
+        "about-info": "About Huka",
         logout: "Logout",
         mobile: "Mobile Number Login",
         google: "Google Login",
@@ -7700,7 +7703,10 @@ function openSettingPage(type) {
             ["terms", "📜", "Terms of Service", "Huka इस्तेमाल करने के नियम और शर्तें"],
             ["privacy", "🔒", "Privacy Policy", "आपकी जानकारी और प्राइवेसी"],
             ["contact", "🎧", "Contact Us", "Huka Support से संपर्क करें"],
-            ["delete", "🗑️", "Delete Account", "अकाउंट हटाने का अनुरोध भेजें"]
+            ["delete", "🗑️", "Delete Account", "अकाउंट हटाने का अनुरोध भेजें"],
+            ["community", "🤝", "Community Guidelines", "सभी users के लिए community rules"],
+            ["safety", "🛡️", "Safety Center", "Report, block और account safety"],
+            ["info", "💜", "About Huka", "App information और support details"]
         ];
         content.innerHTML = '<div style="padding:8px 2px 16px;color:#765d80;line-height:1.5"><div style="padding:18px;border-radius:16px;background:linear-gradient(120deg,#f8eaff,#fff0f8);color:#67358a;margin-bottom:14px"><div style="font-size:22px;font-weight:900">💜 About Huka Voice Chat</div><div style="font-size:12px;margin-top:5px">Huka app information, policies and support.</div></div><div id="hukaAboutLinks" style="display:grid;gap:10px"></div></div>';
         const list = $("hukaAboutLinks");
@@ -7727,6 +7733,22 @@ function openSettingPage(type) {
             button.addEventListener("click", () => openSettingPage("about-" + page));
             list.appendChild(button);
         });
+        return;
+    }
+
+
+    if (type === "about-community") {
+        content.innerHTML = '<div style="color:#51316c;line-height:1.65"><h3>🤝 Huka Community Guidelines</h3><p>Huka Voice Chat should be welcoming and respectful for everyone. Follow these rules in profiles, messages, voice rooms, families and events.</p><h4>Be respectful</h4><p>Do not bully, harass, threaten, discriminate against or repeatedly target another person. Respect boundaries and stop unwanted contact.</p><h4>Keep people safe</h4><p>Do not share private information, impersonate someone, scam users, spam, or pressure anyone to send Coins, gifts or money.</p><h4>Use rooms responsibly</h4><p>Do not disrupt voice rooms, misuse microphone access, evade room restrictions or interfere with moderators.</p><h4>Appropriate content</h4><p>Do not post unlawful, exploitative, abusive or otherwise harmful content. Follow applicable age requirements and local laws.</p><h4>Enforcement</h4><p>Users can block or report concerns. Huka may review reports and take action, including content removal or account restrictions, when appropriate.</p><p>Need help? Open About → Contact Us.</p></div>';
+        return;
+    }
+
+    if (type === "about-safety") {
+        content.innerHTML = '<div style="color:#51316c;line-height:1.65"><h3>🛡️ Huka Safety Center</h3><p>Use these tools to help protect your account and make Huka safer.</p><h4>Report a concern</h4><p>Use the in-app report option or Contact Us to tell Huka Support about abusive behaviour, suspicious accounts or safety concerns. Include only the information needed.</p><h4>Block unwanted contact</h4><p>Block users you do not want to interact with. Review your blocked list in Settings → Blocked Users.</p><h4>Protect your account</h4><p>Never share passwords, one-time codes, recovery codes or sign-in links. Use your own Google account and keep your device secure.</p><h4>Microphone and privacy</h4><p>Allow microphone access only when you choose voice features. Manage app permissions in device settings.</p><h4>Immediate danger</h4><p>Huka support is not an emergency service. If someone is in immediate danger, contact local emergency services or a trusted adult.</p><p>For help, open About → Contact Us.</p></div>';
+        return;
+    }
+
+    if (type === "about-info") {
+        content.innerHTML = '<div style="color:#51316c;line-height:1.65"><div style="padding:18px;border-radius:16px;background:linear-gradient(120deg,#f8eaff,#fff0f8);margin-bottom:14px"><h3 style="margin:0">💜 Huka Voice Chat</h3><p>Connect, chat and enjoy voice rooms with the Huka community.</p></div><h4>App information</h4><p>App name: Huka Voice Chat</p><p>Official website: <a href="https://huka-voice-chat.onrender.com" target="_blank" rel="noopener">huka-voice-chat.onrender.com</a></p><h4>Policies and help</h4><p>Read the Terms of Service, Privacy Policy and Community Guidelines from this About section. For questions or support, use Contact Us.</p><p>Official support contact details appear when configured by Huka Owner.</p></div>';
         return;
     }
 
