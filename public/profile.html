@@ -2388,7 +2388,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     </div>
     <label for="supportCategory">Issue Category</label>
     <select id="supportCategory" style="width:100%;padding:12px;border:1px solid #ddc5ed;border-radius:10px;background:#fff;color:#30233b">
-      <option>Account & Login</option><option>Coins & Wallet</option><option>SVIP</option><option>Payment</option><option>Report a User</option><option>Technical Issue</option><option>Other</option>
+      <option>Account & Login</option><option>Account Deletion</option><option>Coins & Wallet</option><option>SVIP</option><option>Payment</option><option>Report a User</option><option>Technical Issue</option><option>Other</option>
     </select>
     <label for="supportSubject">Subject</label>
     <input id="supportSubject" maxlength="80" placeholder="Short title for your issue">
@@ -7542,6 +7542,10 @@ function openSettingPage(type) {
     const titles = {
         blocked: "Blocked Users",
         about: "About",
+        "about-terms": "Terms of Service",
+        "about-privacy": "Privacy Policy",
+        "about-contact": "Contact Us",
+        "about-delete": "Delete Account",
         logout: "Logout",
         mobile: "Mobile Number Login",
         google: "Google Login",
@@ -7695,7 +7699,7 @@ function openSettingPage(type) {
             ["terms", "📜", "Terms of Service", "Huka इस्तेमाल करने के नियम और शर्तें"],
             ["privacy", "🔒", "Privacy Policy", "आपकी जानकारी और प्राइवेसी"],
             ["contact", "🎧", "Contact Us", "Huka Support से संपर्क करें"],
-            ["delete", "🗑️", "Delete Account", "अकाउंट हटाने और डेटा डिलीशन की जानकारी"]
+            ["delete", "🗑️", "Delete Account", "अकाउंट हटाने का अनुरोध भेजें"]
         ];
         content.innerHTML = '<div style="padding:8px 2px 16px;color:#765d80;line-height:1.5"><div style="padding:18px;border-radius:16px;background:linear-gradient(120deg,#f8eaff,#fff0f8);color:#67358a;margin-bottom:14px"><div style="font-size:22px;font-weight:900">💜 About Huka Voice Chat</div><div style="font-size:12px;margin-top:5px">Huka app information, policies and support.</div></div><div id="hukaAboutLinks" style="display:grid;gap:10px"></div></div>';
         const list = $("hukaAboutLinks");
@@ -7764,7 +7768,7 @@ function openSettingPage(type) {
         content.innerHTML = `
           <div style="color:#51316c;line-height:1.6">
             <h3>🎧 Contact Huka Support</h3>
-            <p>Choose the support option that best matches your issue. Please provide only the information needed to explain the problem. Never share passwords, OTPs or recovery codes.</p>
+            <p>Choose the support option that best matches your issue. Please provide only the information needed to explain the problem. Never share passwords, OTPs or recovery codes. Choose Account Deletion for account-removal requests.</p>
             <div style="display:grid;gap:10px;margin-top:14px">
               <button id="hukaAboutSupportCenter" type="button" style="padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#9333ea,#ec4899);color:#fff;font-weight:700">🎧 Customer Support / Submit a Ticket</button>
               <button id="hukaAboutContactManager" type="button" style="padding:14px;border:1px solid #ead7f7;border-radius:12px;background:#fff;color:#653783;font-weight:700">📩 Contact Huka Manager</button>
@@ -7788,7 +7792,7 @@ function openSettingPage(type) {
             <p style="padding:12px;border-radius:12px;background:#fff5fc;font-size:12px">In-app automatic deletion is not enabled from this screen yet. This page does not delete your account; it explains how to submit a request.</p>
             <button id="hukaDeleteSupport" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#9333ea,#ec4899);color:#fff;font-weight:700">🎧 Contact Support about deletion</button>
           </div>`;
-        $("hukaDeleteSupport")?.addEventListener("click", openSupportCenter);
+        $("hukaDeleteSupport")?.addEventListener("click", () => openSupportCategory("Account Deletion"));
         return;
     }
     if (type === "backup") {
