@@ -139,6 +139,7 @@ let db = {
   coinSellers: {},
   coinSales: [],
   ownerRewardCatalog: {},
+  accountDeletionAudit: {},
   googleAccounts: {},
   rooms: {},
   inbox: {},
@@ -309,7 +310,8 @@ const FIRESTORE_MAPS = [
   "giftTransactions",
   "coinSellers",
   "coinSales",
-  "ownerRewardCatalog"
+  "ownerRewardCatalog",
+  "accountDeletionAudit"
 ];
 
 const FIRESTORE_ROOT = "huka_voice_chat";
@@ -10740,6 +10742,94 @@ socket.on("leave-family", callback => {
     addWalletHistory(p, "reward", reward, `CD-KEY ${code}`); saveDB();
     socket.emit("profile-update", { id: u.id, coins: p.coins });
     reply(callback, { ok: true, reward, coins: p.coins, message: `You received ${reward.toLocaleString()} Coins` });
+  });
+
+  socket.on("delete-my-account", async (data, callback) => {
+    const user = getUser(socket);
+    const profile = getProfile(socket);
+    if (!user || !profile) return reply(callback, { ok: false, message: "Please log in again before deleting your account." });
+    if (!firebaseReady || !firestore) return reply(callback, { ok: false, message: "Account deletion is temporarily unavailable. Please contact Huka Support." });
+    const userId = String(user.id);
+    const googleUid = String(socket.data.googleUid || "");
+    if (!googleUid || String(socket.data.userId || "") !== userId) return reply(callback, { ok: false, message: "Your verified Google session could not be confirmed. Please log in again." });
+    let decoded;
+    try {
+      decoded = await admin.auth().verifyIdToken(String(data?.idToken || ""));
+    } catch (_) {
+      return reply(callback, { ok: false, message: "Your Google session has expired. Please log in again and retry." });
+    }
+    if (String(decoded.uid || "") !== googleUid) return reply(callback, { ok: false, message: "Account verification failed. Please log in again." });
+    if (userId === "100001") return reply(callback, { ok: false, message: "The primary Owner account cannot be deleted from the user screen. Contact the project administrator for a verified ownership and transfer review." });
+
+    try {
+      // Leave active rooms before removing the account record.
+      leaveRoom(socket);
+      const before = cloneForFirestore(db);
+      const identityKeys = new Set(["userid","profileid","memberid","fromid","toid","senderid","receiverid","createdby","updatedby","targetid","inviterid","inviteeid","hostuserid","adminuserid","staffuserid","googleuid","uid"]);
+      const idListKeys = new Set(["following","followers","memberids","userids","blockedids","adminids","moderatorids","hostids"]);
+      const scrubReferences = (value, parentKey = "") => {
+        if (Array.isArray(value)) {
+          return value
+            .filter(item => {
+              if (item && typeof item === "object") {
+                return !Object.entries(item).some(([key, itemValue]) => identityKeys.has(String(key).toLowerCase()) && (String(itemValue) === userId || String(itemValue) === googleUid));
+              }
+              return !(idListKeys.has(String(parentKey).toLowerCase()) && (String(item) === userId || String(item) === googleUid));
+            })
+            .map(item => scrubReferences(item, parentKey));
+        }
+        if (!value || typeof value !== "object") return value;
+        const matchesDeletedUser = Object.entries(value).some(([key, itemValue]) =>
+          identityKeys.has(String(key).toLowerCase()) && (String(itemValue) === userId || String(itemValue) === googleUid)
+        );
+        const cleaned = {};
+        for (const [key, itemValue] of Object.entries(value)) {
+          const normalizedKey = String(key).toLowerCase();
+          if (identityKeys.has(normalizedKey) && (String(itemValue) === userId || String(itemValue) === googleUid)) continue;
+          if (matchesDeletedUser && ["name","username","displayname","avatar","email","googleemail"].includes(normalizedKey)) {
+            cleaned[key] = normalizedKey === "avatar" ? "" : "Deleted User";
+            continue;
+          }
+          cleaned[key] = scrubReferences(itemValue, key);
+        }
+        return cleaned;
+      };
+
+      delete db.profiles[userId];
+      delete db.googleAccounts[googleUid];
+      for (const mapName of ["inbox","notifications","blockedUsers","staffRoles","coinSellers"]) {
+        if (db[mapName] && typeof db[mapName] === "object") delete db[mapName][userId];
+      }
+      db.supportTickets = Object.fromEntries(Object.entries(db.supportTickets || {}).filter(([, ticket]) => String(ticket?.userId || "") !== userId));
+      db.cpRequests = Object.fromEntries(Object.entries(db.cpRequests || {}).filter(([, request]) => String(request?.fromId || "") !== userId && String(request?.toId || "") !== userId));
+      for (const mapName of FIRESTORE_MAPS) {
+        if (["profiles","googleAccounts","inbox","notifications","blockedUsers","staffRoles","coinSellers","supportTickets","cpRequests","accountDeletionAudit"].includes(mapName)) continue;
+        if (db[mapName] && typeof db[mapName] === "object") db[mapName] = scrubReferences(db[mapName], mapName);
+      }
+      db.accountDeletionAudit ||= {};
+      const deletionId = "DEL-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+      db.accountDeletionAudit[deletionId] = { id: deletionId, completedAt: Date.now(), outcome: "completed" };
+      const auditEntries = Object.entries(db.accountDeletionAudit).sort((a,b) => Number(b[1]?.completedAt || 0) - Number(a[1]?.completedAt || 0)).slice(0, 500);
+      db.accountDeletionAudit = Object.fromEntries(auditEntries);
+
+      saveDB();
+      await persistFirestoreSnapshot(cloneForFirestore(db));
+      await admin.auth().deleteUser(googleUid);
+
+      for (const [socketId, onlineUser] of online.entries()) {
+        if (String(onlineUser.id) === userId) {
+          online.delete(socketId);
+          const connectedSocket = io.sockets.sockets.get(socketId);
+          if (connectedSocket && connectedSocket.id !== socket.id) connectedSocket.disconnect(true);
+        }
+      }
+      reply(callback, { ok: true, message: "Your Huka account and linked Google sign-in have been deleted." });
+      setTimeout(() => socket.disconnect(true), 250);
+      io.emit("online-count", getPublicOnlineCount());
+    } catch (error) {
+      console.error("Huka account deletion failed:", error?.message || error);
+      return reply(callback, { ok: false, message: "We could not complete account deletion. Your request was not confirmed as complete. Please contact Huka Support." });
+    }
   });
 
   socket.on("create-support-ticket", (data, callback) => {
