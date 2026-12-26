@@ -10767,13 +10767,18 @@ socket.on("leave-family", callback => {
       leaveRoom(socket);
       before = cloneForFirestore(db);
       const identityKeys = new Set(["userid","profileid","memberid","fromid","toid","senderid","receiverid","createdby","updatedby","targetid","inviterid","inviteeid","hostuserid","adminuserid","staffuserid","googleuid","uid"]);
-      const idListKeys = new Set(["following","followers","memberids","userids","blockedids","adminids","moderatorids","hostids"]);
+      const idListKeys = new Set(["following","followers","memberids","userids","blockedids","adminids","moderatorids","hostids","members","users","participants","admins","moderators","hosts","memberlist"]);
       const scrubReferences = (value, parentKey = "") => {
         if (Array.isArray(value)) {
           return value
             .filter(item => {
               if (item && typeof item === "object") {
-                return !Object.entries(item).some(([key, itemValue]) => identityKeys.has(String(key).toLowerCase()) && (String(itemValue) === userId || String(itemValue) === googleUid));
+                return !Object.entries(item).some(([key, itemValue]) => {
+                  const normalizedKey = String(key).toLowerCase();
+                  const identityMatch = identityKeys.has(normalizedKey) && (String(itemValue) === userId || String(itemValue) === googleUid);
+                  const listEntryMatch = idListKeys.has(String(parentKey).toLowerCase()) && ["id","hukaid"].includes(normalizedKey) && String(itemValue) === userId;
+                  return identityMatch || listEntryMatch;
+                });
               }
               return !(idListKeys.has(String(parentKey).toLowerCase()) && (String(item) === userId || String(item) === googleUid));
             })
