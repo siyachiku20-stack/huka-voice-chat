@@ -10748,7 +10748,7 @@ socket.on("leave-family", callback => {
     if (!user || !profile) return reply(callback, {ok:false,message:"Please login first."});
     db.supportTickets ||= {};
     const category = clean(data?.category, 40) || "Other";
-    const allowedCategories = ["Account & Login","Coins & Wallet","SVIP","Payment","Report a User","Technical Issue","Other"];
+    const allowedCategories = ["Account & Login","Account Deletion","Coins & Wallet","SVIP","Payment","Report a User","Technical Issue","Other"];
     if (!allowedCategories.includes(category)) return reply(callback,{ok:false,message:"Choose a valid support category."});
     const subject = clean(data?.subject, 80);
     const message = clean(data?.message, 1500);
