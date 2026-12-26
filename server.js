@@ -5294,10 +5294,10 @@ function ensureCPProfile(profile) {
 }
 
 function getCPLevel(xp) {
-  return Math.max(
+  return Math.min(30, Math.max(
     1,
     Math.floor(Math.sqrt(Math.max(0, Number(xp) || 0) / 100)) + 1
-  );
+  ));
 }
 
 function getCPProgress(profile) {
@@ -5312,8 +5312,8 @@ function getCPProgress(profile) {
   return {
     level,
     totalXP: xp,
-    currentXP: xp - currentXP,
-    requiredXP: nextXP - currentXP
+    currentXP: level >= 30 ? 0 : xp - currentXP,
+    requiredXP: level >= 30 ? 0 : nextXP - currentXP
   };
 }
 
