@@ -192,22 +192,20 @@ try {
 
 // Public Paid Store profile frame: available to every user; Owner-only frame remains separate.
 db.ownerRewardCatalog ||= {};
-if (!Object.values(db.ownerRewardCatalog).some(item => item && item.name === "Golden" && item.assetUrl === "/assets/fdc0732a3b66489fa67a33518bb7f2b9.gif")) {
-  db.ownerRewardCatalog.golden_profile_frame = {
-    id: "golden_profile_frame",
-    name: "Golden",
-    type: "frame",
-    assetUrl: "/assets/fdc0732a3b66489fa67a33518bb7f2b9.gif",
-    assetFormat: "gif",
-    levelRequired: 1,
-    distribution: "paid",
-    priceCoins: 50000,
-    createdAt: Date.now(),
-    enabled: true
-  };
-  try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
-  catch (error) { console.error("Golden frame catalog save failed:", error.message); }
-}
+db.ownerRewardCatalog.golden_profile_frame = {
+  ...(db.ownerRewardCatalog.golden_profile_frame || {}),
+  id: "golden_profile_frame",
+  name: "Golden",
+  type: "frame",
+  assetUrl: "/assets/fdc0732a3b66489fa67a33518bb7f2b9.gif",
+  assetFormat: "gif",
+  levelRequired: 1,
+  distribution: "paid",
+  priceCoins: 500000,
+  enabled: true
+};
+try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
+catch (error) { console.error("Golden frame catalog save failed:", error.message); }
 
 const FIRESTORE_MAPS = [
   "profiles",
