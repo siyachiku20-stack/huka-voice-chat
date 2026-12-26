@@ -1438,10 +1438,18 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
       <div style="font-size:12px;margin-top:9px;opacity:.9;">Huka Coin Balance</div>
     </div>
 
-    <button class="primary" style="width:100%;margin-top:18px"
-      onclick="closeModal('walletModal')">
-      Close
-    </button>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:16px;border:1px solid #b8e7f5;border-radius:16px;background:linear-gradient(135deg,#f0fcff,#dff5ff);">
+      <div><div style="font-size:12px;font-weight:800;letter-spacing:1px;color:#28718d;">MY DIAMONDS</div><div style="font-size:12px;color:#527889;margin-top:5px;">Huka Diamond Balance</div></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span aria-hidden="true" style="font-size:28px;">💎</span><strong id="walletDiamonds" style="font-size:25px;color:#236b8a;">0</strong></div>
+    </div>
+
+    <section style="margin-top:14px;padding:16px;border:1px solid #e8d5a1;border-radius:16px;background:linear-gradient(135deg,#fff9e9,#fff0c9);">
+      <div style="display:flex;align-items:center;gap:10px;"><span aria-hidden="true" style="font-size:30px;">🎁</span><div><strong style="display:block;color:#79500b;font-size:16px;">SVIP Daily Reward</strong><span id="svipDailyRewardInfo" style="display:block;margin-top:4px;color:#876b39;font-size:12px;">Checking reward status...</span></div></div>
+      <div id="svipDailyRewardTimer" style="margin-top:10px;color:#876b39;font-size:12px;"></div>
+      <button id="claimSVIPRewardBtn" class="primary" style="width:100%;margin-top:12px;" onclick="claimSVIPDailyReward()" disabled>Checking...</button>
+    </section>
+
+    <button class="primary" style="width:100%;margin-top:18px" onclick="closeModal('walletModal')">Close</button>
 
   </div>
 </div>
@@ -3553,8 +3561,9 @@ async function openWallet() {
         }
     }
 
-    // Fetch the signed-in Huka user's authoritative coin balance.
+    // Fetch the signed-in Huka user's authoritative balances and SVIP reward status.
     await loadWalletHistory();
+    await loadSVIPDailyReward();
 }
 
 async function loadWalletHistory() {
