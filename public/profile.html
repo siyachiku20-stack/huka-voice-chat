@@ -1140,8 +1140,18 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 #cpModal .cp-pill-tabs button{min-height:46px;border:1px solid #fff9;border-radius:24px;background:linear-gradient(100deg,#d36ac5,#b94ab6);color:#fff;font-weight:900;font-size:14px}
 #cpModal .cp-pill-tabs button.active{background:linear-gradient(100deg,#ffe1a0,#f05b8e);color:#fff}
 #cpModal .cp-exp-card{margin:12px 0;padding:14px;border:1px solid #fff;border-radius:18px;background:linear-gradient(145deg,#e77acb,#b94db7);box-shadow:0 5px 15px #753b9d44;color:#fff}
-#cpModal .cp-level-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:15px 0;padding:12px 5px;border:1px solid #fff;border-radius:16px;background:#f8eaff;color:#81438f;text-align:center}
-#cpModal .cp-level-strip span{font-size:23px;display:block}#cpModal .cp-level-strip b{font-size:10px}
+#cpModal .cp-level-strip{display:flex;gap:6px;margin:15px 0;padding:10px 8px;border:1px solid #fff;border-radius:16px;background:#f8eaff;color:#81438f;text-align:center;overflow-x:auto;scrollbar-width:thin}
+#cpModal .cp-level-step{flex:0 0 48px;padding:7px 3px;border-radius:11px;background:#eadcf7;opacity:.58;border:1px solid #d8c2ea}
+#cpModal .cp-level-step span{font-size:21px;display:block}#cpModal .cp-level-step b{font-size:10px;display:block}
+#cpModal .cp-level-step.is-unlocked{opacity:1;background:linear-gradient(145deg,#ffe5a7,#f5a4d6);border-color:#fff;box-shadow:0 0 9px #ffb5e7}
+#cpModal .cp-level-step.is-current{transform:translateY(-3px);background:linear-gradient(145deg,#fff2a8,#ff73c8);box-shadow:0 0 14px #ffdc62;border:2px solid #fff}
+#cpModal .cp-main-profile[data-cp-tier="2"]{background:linear-gradient(145deg,#6234c9,#a65be8,#4d238f)!important;border-color:#d9c0ff!important}
+#cpModal .cp-main-profile[data-cp-tier="3"]{background:linear-gradient(145deg,#075f9c,#27a6d5,#193b9a)!important;border-color:#a7eaff!important}
+#cpModal .cp-main-profile[data-cp-tier="4"]{background:linear-gradient(145deg,#8a5700,#f0bd35,#78410a)!important;border-color:#fff0a6!important}
+#cpModal .cp-main-profile[data-cp-tier="5"]{background:linear-gradient(145deg,#8b174c,#f04d91,#59147e)!important;border-color:#ffd1eb!important}
+#cpModal .cp-main-profile[data-cp-tier="6"]{background:linear-gradient(145deg,#075b57,#18b6a0,#174a8b)!important;border-color:#b7fff0!important}
+#cpModal .cp-main-profile[data-cp-tier="7"]{background:linear-gradient(145deg,#30105f,#8b3fd1,#d5a4ff)!important;border-color:#f0d7ff!important}
+#cpModal .cp-main-profile[data-cp-tier="8"]{background:linear-gradient(145deg,#151b45,#466bd2,#9a4bd5)!important;border-color:#d9e7ff!important}
 #cpModal .cp-reward-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 #cpModal .cp-reward-card{min-width:0;min-height:116px;padding:12px 5px;border:1px solid #fff;border-radius:13px;background:linear-gradient(145deg,#d8b4ff,#d96dcc);color:#fff;text-align:center}
 #cpModal .cp-reward-card strong{display:block;margin-top:7px;font-size:11px}#cpModal .cp-reward-card span{display:block;font-size:35px;line-height:42px}
@@ -2004,7 +2014,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
   <div class="cp-pill-tabs"><button type="button" class="active" onclick="cpShowMainTab('privileges',this)">Privileges</button><button type="button" onclick="cpShowMainTab('rings',this)">Ring Gallery</button></div>
   <div id="cpPrivilegesContent"><div class="cp-exp-card">
   <b>👑 CP EXP: <span id="cpTotalXPLabel">0</span></b><p>Earn CP EXP together to unlock next level.</p>
-  <div class="cp-level-strip"><div><span>🌹</span><b>Lv.1</b></div><div><span>💜</span><b>Lv.2</b></div><div><span>💙</span><b>Lv.3</b></div><div><span>👑</span><b>Lv.4</b></div><div><span>💗</span><b>Lv.5</b></div><div><span>💎</span><b>Lv.6</b></div></div>
+  <div class="cp-level-strip" id="cpLevelStrip" aria-label="CP Levels 1 to 30"></div>
   <div class="cp-reward-grid"><div class="cp-reward-card"><span>💍</span><strong>Gift</strong></div><div class="cp-reward-card"><span>💞</span><strong>CP Icon</strong></div><div class="cp-reward-card"><span>🏅</span><strong>Badge</strong></div><div class="cp-reward-card"><span>💐</span><strong>Privilege Ring</strong></div><div class="cp-reward-card"><span>🖼️</span><strong>Couple Card</strong></div><div class="cp-reward-card"><span>😘</span><strong>Interaction</strong></div></div></div></div>
   <div id="cpRingsContent" style="display:none" class="cp-exp-card"><h3>💍 Ring Gallery</h3><p>CP Level ke saath unlock hone wale rings yahan dikhenge.</p><div class="cp-reward-grid"><div class="cp-reward-card"><span>💍</span><strong>Classic Ring</strong></div><div class="cp-reward-card"><span>💖</span><strong>Heart Ring</strong></div><div class="cp-reward-card"><span>💎</span><strong>Royal Ring</strong></div></div></div>
 
@@ -6280,9 +6290,25 @@ function renderCPSpace(data) {
         }
     }
 
-    // CP LEVEL
-    const level = Number(progress.level || 1);
+    // CP LEVEL + LEVEL-BASED VISUAL THEME
+    const level = Math.min(30, Math.max(1, Number(progress.level || 1)));
     const totalXP = Number(progress.totalXP || 0);
+    const cpHero = document.querySelector("#cpModal .cp-main-profile");
+    const cpTier = Math.min(8, Math.floor((level - 1) / 4) + 1);
+    if (cpHero) cpHero.dataset.cpTier = String(cpTier);
+    const cpLevelStrip = $("cpLevelStrip");
+    if (cpLevelStrip) {
+        const levelIcons = ["🌹","💜","💙","👑","💗","💎","🪽","✨","🌟","💍","🦋","🌈","🔥","🌺","🪷","⚜️","💫","🪄","🏆","🦚","🌙","☀️","🪽","🐉","🦄","👑","💠","🌌","🔱","💖"];
+        cpLevelStrip.innerHTML = Array.from({length:30}, (_, index) => {
+            const itemLevel = index + 1;
+            const state = itemLevel < level ? "is-unlocked" : itemLevel === level ? "is-unlocked is-current" : "";
+            return `<div class="cp-level-step ${state}" aria-label="CP Level ${itemLevel}"><span>${levelIcons[index]}</span><b>Lv.${itemLevel}</b></div>`;
+        }).join("");
+        const currentStep = cpLevelStrip.querySelector(".is-current");
+        if (currentStep) currentStep.scrollIntoView({block:"nearest",inline:"center"});
+    }
+    const heartCore = document.querySelector("#cpModal .cp-heart-core");
+    if (heartCore) heartCore.textContent = ["💗","💜","💙","👑","💖","💎","🪽","🌟"][cpTier - 1];
     const currentXP = Number(progress.currentXP || 0);
 
     const requiredXP = Math.max(
