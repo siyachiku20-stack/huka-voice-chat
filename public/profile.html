@@ -2514,7 +2514,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
     <button onclick="openSettingPage('blocked')">🚫 Blocked Users <span>›</span></button>
 
-    <button onclick="openSettingPage('about')">💜 About Huka Voice Chat <span>›</span></button>
+    <button onclick="openSettingPage('about')">💜 About <span>›</span></button>
 
     <button onclick="openSettingPage('logout')">🚪 Logout <span>›</span></button>
 
@@ -7541,7 +7541,7 @@ function backToSettings() {
 function openSettingPage(type) {
     const titles = {
         blocked: "Blocked Users",
-        about: "About Huka Voice Chat",
+        about: "About",
         logout: "Logout",
         mobile: "Mobile Number Login",
         google: "Google Login",
@@ -7691,50 +7691,106 @@ function openSettingPage(type) {
     }
 
     if (type === "about") {
-        content.innerHTML = `
-            <div style="margin:16px;padding:22px 18px;text-align:center;border-radius:20px;background:linear-gradient(135deg,#32164f,#a83291);color:#fff;box-shadow:0 8px 24px #6b287733;">
-                <div style="font-size:42px;">💜</div>
-                <h2 style="margin:8px 0 5px;">Huka Voice Chat</h2>
-                <p style="margin:0;font-size:13px;opacity:.92;">Connect • Chat • Enjoy</p>
-                <p style="margin:12px 0 0;font-size:13px;">A place to meet people, join voice rooms, chat and enjoy community features.</p>
-            </div>
-            <div style="padding:0 14px 20px;display:grid;gap:10px;">
-                <details open style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
-                    <summary style="font-weight:700;cursor:pointer;">📱 App Information</summary>
-                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">App name: Huka Voice Chat<br>Purpose: Voice rooms, messaging, gifts and community features.</p>
-                </details>
-                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
-                    <summary style="font-weight:700;cursor:pointer;">📜 Terms &amp; Conditions</summary>
-                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Use Huka respectfully. Do not misuse features, harass others, impersonate people or attempt to access accounts that are not yours. Follow applicable laws and the app's community rules.</p>
-                </details>
-                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
-                    <summary style="font-weight:700;cursor:pointer;">🔒 Privacy Policy</summary>
-                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Account and profile information is used to provide app features, protect accounts and support the service. Do not share passwords, verification codes or private information in chats. Contact support for privacy questions.</p>
-                </details>
-                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
-                    <summary style="font-weight:700;cursor:pointer;">🛡️ Community Guidelines</summary>
-                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Be kind and respectful. No bullying, threats, scams, impersonation, spam or sharing someone else's private information. Report concerns through Customer Service.</p>
-                </details>
-                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
-                    <summary style="font-weight:700;cursor:pointer;">👑 About Developer</summary>
-                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Huka Voice Chat is developed and maintained by the Huka team.</p>
-                </details>
-                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
-                    <summary style="font-weight:700;cursor:pointer;">🆕 What's New</summary>
-                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Check app announcements for the latest features, improvements and important updates.</p>
-                </details>
-                <button id="aboutContactSupport" type="button" style="border:0;border-radius:13px;padding:14px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;font-weight:700;">📩 Official Contact</button>
-                <details style="background:#fff5fc;border:1px solid #f0d5ed;border-radius:13px;padding:13px;color:#49304f;">
-                    <summary style="font-weight:700;cursor:pointer;">©️ Copyright</summary>
-                    <p style="font-size:13px;line-height:1.6;margin:10px 0 0;">Huka Voice Chat name, branding and original app content are reserved to their respective owners. Do not copy or misuse them without permission.</p>
-                </details>
-            </div>
-        `;
-        const contactButton = $("aboutContactSupport");
-        if (contactButton) contactButton.addEventListener("click", contactManager);
+        const rows = [
+            ["terms", "📜", "Terms of Service", "Huka इस्तेमाल करने के नियम और शर्तें"],
+            ["privacy", "🔒", "Privacy Policy", "आपकी जानकारी और प्राइवेसी"],
+            ["contact", "🎧", "Contact Us", "Huka Support से संपर्क करें"],
+            ["delete", "🗑️", "Delete Account", "अकाउंट हटाने और डेटा डिलीशन की जानकारी"]
+        ];
+        content.innerHTML = '<div style="padding:8px 2px 16px;color:#765d80;line-height:1.5"><div style="padding:18px;border-radius:16px;background:linear-gradient(120deg,#f8eaff,#fff0f8);color:#67358a;margin-bottom:14px"><div style="font-size:22px;font-weight:900">💜 About Huka Voice Chat</div><div style="font-size:12px;margin-top:5px">Huka app information, policies and support.</div></div><div id="hukaAboutLinks" style="display:grid;gap:10px"></div></div>';
+        const list = $("hukaAboutLinks");
+        rows.forEach(([page, icon, title, description]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.style.cssText = "display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid #efd8fa;border-radius:14px;background:#fff;color:#51316c;text-align:left;";
+            const symbol = document.createElement("span");
+            symbol.textContent = icon;
+            symbol.style.cssText = "font-size:24px;width:34px;text-align:center;";
+            const details = document.createElement("span");
+            details.style.cssText = "flex:1;min-width:0;";
+            const heading = document.createElement("strong");
+            heading.textContent = title;
+            heading.style.cssText = "display:block;font-size:14px;";
+            const note = document.createElement("small");
+            note.textContent = description;
+            note.style.cssText = "display:block;margin-top:4px;color:#8a7894;font-size:11px;";
+            const arrow = document.createElement("span");
+            arrow.textContent = "›";
+            arrow.style.cssText = "font-size:24px;color:#a18aaa;";
+            details.append(heading, note);
+            button.append(symbol, details, arrow);
+            button.addEventListener("click", () => openSettingPage("about-" + page));
+            list.appendChild(button);
+        });
         return;
     }
 
+    if (type === "about-terms") {
+        content.innerHTML = `
+          <div style="color:#51316c;line-height:1.65">
+            <h3>📜 Huka Terms of Service</h3>
+            <p>By using Huka Voice Chat, you agree to follow these terms and the applicable laws.</p>
+            <h4>1. Account responsibility</h4><p>Use an account you are authorized to access. Keep your sign-in details and verification codes private. Do not impersonate another person or share another user's private information.</p>
+            <h4>2. Respectful community</h4><p>Do not harass, threaten, bully, scam, spam or target other users. Do not use voice rooms, messages, profiles or events to share unlawful, abusive or harmful content.</p>
+            <h4>3. Safety and moderation</h4><p>Use report and block tools when needed. Huka may review reports and apply moderation measures under its community and safety rules.</p>
+            <h4>4. Features and virtual items</h4><p>Coins, gifts, frames, memberships and other in-app features are digital features governed by the rules shown in Huka. Do not attempt to exploit, manipulate or misuse them.</p>
+            <h4>5. Service availability</h4><p>Features may change, be temporarily unavailable or require updates for security and maintenance.</p>
+            <h4>6. Violations</h4><p>Accounts or content that violate these rules may be restricted or reviewed. Users can contact Huka Support to raise a concern.</p>
+            <h4>7. Updates</h4><p>These terms may be updated when Huka features or legal requirements change. The latest version should be published on the official Huka website.</p>
+            <p style="font-size:11px;color:#8a7894">This in-app draft must be reviewed and matched to Huka's final operating rules before public release.</p>
+          </div>`;
+        return;
+    }
+
+    if (type === "about-privacy") {
+        content.innerHTML = `
+          <div style="color:#51316c;line-height:1.65">
+            <h3>🔒 Huka Privacy Policy</h3>
+            <p>Huka uses information needed to provide account, profile, voice-room, messaging, safety and support features.</p>
+            <h4>1. Information handled</h4><p>This may include your Huka ID, profile details you provide, Google sign-in identifiers and information returned during sign-in, room and app activity, support requests, and settings you choose.</p>
+            <h4>2. Microphone and device permissions</h4><p>Microphone access is used for voice-chat features when you choose to join or speak in a room. You can manage app permissions in your device settings.</p>
+            <h4>3. How information is used</h4><p>Information is used to operate Huka, maintain accounts, provide requested features, protect users, respond to support requests and maintain service security.</p>
+            <h4>4. Sharing and service providers</h4><p>Information may be processed by service providers that help operate Huka, such as authentication and hosting providers. Huka should not sell personal information.</p>
+            <h4>5. Security and retention</h4><p>Reasonable safeguards should be used to protect account information. Information is retained only as needed for service, safety, legal and account-management purposes.</p>
+            <h4>6. Your choices</h4><p>You can manage device permissions and contact Huka about access, correction or deletion requests. Some information may need to be retained where legally required or necessary for security.</p>
+            <h4>7. Children and age requirements</h4><p>Huka must follow applicable age and child-safety requirements. Do not provide false age information or use the service if you are not eligible under the applicable rules.</p>
+            <h4>8. Policy updates and contact</h4><p>Changes to this policy will be reflected in the official published version. Use Contact Us in Huka to ask a privacy question.</p>
+            <p style="font-size:11px;color:#8a7894">This is a draft for the app UI, not a substitute for the final verified policy and public policy URL required for release.</p>
+          </div>`;
+        return;
+    }
+
+    if (type === "about-contact") {
+        content.innerHTML = `
+          <div style="color:#51316c;line-height:1.6">
+            <h3>🎧 Contact Huka Support</h3>
+            <p>Choose the support option that best matches your issue. Please provide only the information needed to explain the problem. Never share passwords, OTPs or recovery codes.</p>
+            <div style="display:grid;gap:10px;margin-top:14px">
+              <button id="hukaAboutSupportCenter" type="button" style="padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#9333ea,#ec4899);color:#fff;font-weight:700">🎧 Customer Support / Submit a Ticket</button>
+              <button id="hukaAboutContactManager" type="button" style="padding:14px;border:1px solid #ead7f7;border-radius:12px;background:#fff;color:#653783;font-weight:700">📩 Contact Huka Manager</button>
+            </div>
+            <p style="font-size:12px;color:#8a7894">Official contact details and links will appear when configured by Huka Owner.</p>
+          </div>`;
+        $("hukaAboutSupportCenter")?.addEventListener("click", openSupportCenter);
+        $("hukaAboutContactManager")?.addEventListener("click", contactManager);
+        return;
+    }
+
+    if (type === "about-delete") {
+        content.innerHTML = `
+          <div style="color:#51316c;line-height:1.65">
+            <h3>🗑️ Delete Huka Account</h3>
+            <p>Account deletion is a permanent request. Before proceeding, make sure you understand that access to your Huka account and associated profile data may be lost.</p>
+            <h4>What to do</h4>
+            <p>Contact Huka Support and select Account &amp; Login. Include your Huka ID and clearly request account deletion. Do not send your password, OTP or recovery codes.</p>
+            <h4>What happens next</h4>
+            <p>Huka Support must verify the request and explain the deletion timeline and any information that must be retained for legal or security reasons.</p>
+            <p style="padding:12px;border-radius:12px;background:#fff5fc;font-size:12px">In-app automatic deletion is not enabled from this screen yet. This page does not delete your account; it explains how to submit a request.</p>
+            <button id="hukaDeleteSupport" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#9333ea,#ec4899);color:#fff;font-weight:700">🎧 Contact Support about deletion</button>
+          </div>`;
+        $("hukaDeleteSupport")?.addEventListener("click", openSupportCenter);
+        return;
+    }
     if (type === "backup") {
         const card = (icon, title, value, note) => {
             const item = document.createElement("div");
