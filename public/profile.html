@@ -7733,15 +7733,25 @@ function openSettingPage(type) {
         content.innerHTML = `
           <div style="color:#51316c;line-height:1.65">
             <h3>📜 Huka Terms of Service</h3>
-            <p>By using Huka Voice Chat, you agree to follow these terms and the applicable laws.</p>
-            <h4>1. Account responsibility</h4><p>Use an account you are authorized to access. Keep your sign-in details and verification codes private. Do not impersonate another person or share another user's private information.</p>
-            <h4>2. Respectful community</h4><p>Do not harass, threaten, bully, scam, spam or target other users. Do not use voice rooms, messages, profiles or events to share unlawful, abusive or harmful content.</p>
-            <h4>3. Safety and moderation</h4><p>Use report and block tools when needed. Huka may review reports and apply moderation measures under its community and safety rules.</p>
-            <h4>4. Features and virtual items</h4><p>Coins, gifts, frames, memberships and other in-app features are digital features governed by the rules shown in Huka. Do not attempt to exploit, manipulate or misuse them.</p>
-            <h4>5. Service availability</h4><p>Features may change, be temporarily unavailable or require updates for security and maintenance.</p>
-            <h4>6. Violations</h4><p>Accounts or content that violate these rules may be restricted or reviewed. Users can contact Huka Support to raise a concern.</p>
-            <h4>7. Updates</h4><p>These terms may be updated when Huka features or legal requirements change. The latest version should be published on the official Huka website.</p>
-            <p style="font-size:11px;color:#8a7894">This in-app draft must be reviewed and matched to Huka's final operating rules before public release.</p>
+            <p>These terms govern access to Huka Voice Chat. By creating or using an account, you agree to follow these terms and applicable laws.</p>
+            <h4>1. Account and sign-in</h4>
+            <p>Use only an account you are authorized to access. Huka uses Google sign-in through Firebase Authentication. Keep your device and sign-in credentials secure. Do not impersonate others, create misleading profiles or attempt to access another user's account.</p>
+            <h4>2. Community conduct</h4>
+            <p>Do not harass, threaten, bully, scam, spam, exploit or target other users. Do not use voice rooms, messages, profiles or events to share unlawful, abusive, exploitative or otherwise harmful content, or to expose another person's private information.</p>
+            <h4>3. Voice rooms and permissions</h4>
+            <p>Use microphone access only for the voice features you choose to use. Respect room owners, moderators and other participants. Do not disrupt rooms or evade moderation, blocks or account restrictions.</p>
+            <h4>4. Reports, blocks and moderation</h4>
+            <p>You may use available report, block and support features to raise concerns. Huka may review account activity and reports, restrict access or remove content when reasonably needed to protect users, enforce these terms or comply with law.</p>
+            <h4>5. Virtual items and balances</h4>
+            <p>Coins, gifts, frames, memberships and other Store items are digital features for use within Huka. Their price, duration and availability are shown in the app. They are not a bank balance or a promise of cash value. Do not exploit bugs or attempt unauthorized transfers or manipulation.</p>
+            <h4>6. Account deletion</h4>
+            <p>You can permanently delete your Huka account through About → Delete Account. Deletion removes access to the Huka ID and the account data covered by the deletion process. Some limited records may be retained where needed for legal, security or transaction-integrity purposes.</p>
+            <h4>7. Service availability and changes</h4>
+            <p>Huka may change, suspend or discontinue features for maintenance, safety, security or operational reasons. We do not guarantee uninterrupted availability.</p>
+            <h4>8. Eligibility and safety</h4>
+            <p>Use Huka only if you meet the age and eligibility requirements that apply to the service and your location. Do not provide a false age or bypass applicable restrictions. Follow all applicable laws.</p>
+            <h4>9. Updates and support</h4>
+            <p>These terms may be updated as Huka changes. Use About → Contact Us to submit a support request or ask a question about these terms.</p>
           </div>`;
         return;
     }
@@ -7750,16 +7760,23 @@ function openSettingPage(type) {
         content.innerHTML = `
           <div style="color:#51316c;line-height:1.65">
             <h3>🔒 Huka Privacy Policy</h3>
-            <p>Huka uses information needed to provide account, profile, voice-room, messaging, safety and support features.</p>
-            <h4>1. Information handled</h4><p>This may include your Huka ID, profile details you provide, Google sign-in identifiers and information returned during sign-in, room and app activity, support requests, and settings you choose.</p>
-            <h4>2. Microphone and device permissions</h4><p>Microphone access is used for voice-chat features when you choose to join or speak in a room. You can manage app permissions in your device settings.</p>
-            <h4>3. How information is used</h4><p>Information is used to operate Huka, maintain accounts, provide requested features, protect users, respond to support requests and maintain service security.</p>
-            <h4>4. Sharing and service providers</h4><p>Information may be processed by service providers that help operate Huka, such as authentication and hosting providers. Huka should not sell personal information.</p>
-            <h4>5. Security and retention</h4><p>Reasonable safeguards should be used to protect account information. Information is retained only as needed for service, safety, legal and account-management purposes.</p>
-            <h4>6. Your choices</h4><p>You can manage device permissions and contact Huka about access, correction or deletion requests. Some information may need to be retained where legally required or necessary for security.</p>
-            <h4>7. Children and age requirements</h4><p>Huka must follow applicable age and child-safety requirements. Do not provide false age information or use the service if you are not eligible under the applicable rules.</p>
-            <h4>8. Policy updates and contact</h4><p>Changes to this policy will be reflected in the official published version. Use Contact Us in Huka to ask a privacy question.</p>
-            <p style="font-size:11px;color:#8a7894">This is a draft for the app UI, not a substitute for the final verified policy and public policy URL required for release.</p>
+            <p>This policy describes the information handled by the current Huka Voice Chat app and backend.</p>
+            <h4>1. Account and profile information</h4>
+            <p>When you sign in, Huka verifies a Firebase Authentication ID token. The backend uses the Firebase user ID and may store the linked Google email, Huka ID, display name and profile details you submit, such as avatar, bio, country and gender. Do not add information you do not want shown in your profile.</p>
+            <h4>2. App and feature data</h4>
+            <p>Huka's database stores information needed for profiles, voice-room participation, room and family features, inbox messages, notifications, follows, gifts and virtual-coin records, Store items, support tickets, reports, moderation and security events. The exact fields depend on the features you use.</p>
+            <h4>3. Microphone</h4>
+            <p>The app may request microphone permission so you can speak in voice-chat rooms. You can manage this permission in your device settings. The reviewed app code does not establish a routine audio-recording or audio-archive feature; do not assume room audio is recorded.</p>
+            <h4>4. Storage and service providers</h4>
+            <p>Huka uses Firebase Authentication to verify sign-in and Firebase Firestore to store application data. The backend is hosted through Render. These providers process information as needed to provide the service, subject to their own terms and privacy documentation.</p>
+            <h4>5. Why information is used</h4>
+            <p>Information is used to sign you in, operate profiles and rooms, deliver app features, maintain virtual-item and transaction records, respond to support requests, enforce safety rules and protect the service.</p>
+            <h4>6. Retention and deletion</h4>
+            <p>You can use Delete Account in About to request immediate account deletion. Huka removes the profile and account-linked records handled by the deletion routine and deletes the linked Firebase Authentication user. Limited transaction, security or moderation information may remain in reduced form where needed for service integrity or legal obligations.</p>
+            <h4>7. Security and your choices</h4>
+            <p>Do not share passwords, one-time codes or recovery credentials. You can manage microphone permissions on your device, edit profile information where the app allows, or contact Huka Support about privacy questions.</p>
+            <h4>8. Contact and changes</h4>
+            <p>Use About → Contact Us to submit a support ticket. This policy may be updated when Huka's features or data practices change.</p>
           </div>`;
         return;
     }
@@ -7784,15 +7801,32 @@ function openSettingPage(type) {
         content.innerHTML = `
           <div style="color:#51316c;line-height:1.65">
             <h3>🗑️ Delete Huka Account</h3>
-            <p>Account deletion is a permanent request. Before proceeding, make sure you understand that access to your Huka account and associated profile data may be lost.</p>
-            <h4>What to do</h4>
-            <p>Contact Huka Support and select Account &amp; Login. Include your Huka ID and clearly request account deletion. Do not send your password, OTP or recovery codes.</p>
-            <h4>What happens next</h4>
-            <p>Huka Support must verify the request and explain the deletion timeline and any information that must be retained for legal or security reasons.</p>
-            <p style="padding:12px;border-radius:12px;background:#fff5fc;font-size:12px">In-app automatic deletion is not enabled from this screen yet. This page does not delete your account; it explains how to submit a request.</p>
-            <button id="hukaDeleteSupport" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#9333ea,#ec4899);color:#fff;font-weight:700">🎧 Contact Support about deletion</button>
+            <p>Deleting your account permanently removes your Huka profile and ends access to this Huka ID. Your linked Firebase Authentication account is also deleted after the server verifies your current Google sign-in.</p>
+            <h4>Before you continue</h4>
+            <ul><li>This action cannot be undone.</li><li>Your profile, account-linked messages, notifications and support tickets are removed where held in Huka's account data.</li><li>Some transaction, security or moderation records may be retained in a reduced form where needed for service integrity or legal obligations.</li><li>The primary Owner account is protected and cannot be deleted from this screen.</li></ul>
+            <p>For security, stay signed in to the Google account linked to this Huka ID. Never share your password, OTP or recovery codes.</p>
+            <button id="hukaDeleteAccountNow" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#b91c1c,#e11d48);color:#fff;font-weight:800">Permanently Delete My Account</button>
+            <p id="hukaDeleteAccountStatus" role="status" style="font-size:12px;color:#765d80;margin-top:10px"></p>
           </div>`;
-        $("hukaDeleteSupport")?.addEventListener("click", () => openSupportCategory("Account Deletion"));
+        $("hukaDeleteAccountNow")?.addEventListener("click", async () => {
+            if (!window.confirm("Permanently delete this Huka account and its linked Google sign-in? This cannot be undone.")) return;
+            const button = $("hukaDeleteAccountNow");
+            const status = $("hukaDeleteAccountStatus");
+            button.disabled = true;
+            button.textContent = "Deleting account...";
+            status.textContent = "Verifying your Google sign-in and deleting account data...";
+            try {
+                const result = await emitWithAck("delete-my-account", { idToken: hukaIdToken });
+                if (!result || result.ok !== true) throw new Error(result?.message || "Account deletion could not be completed.");
+                status.textContent = "Account deleted. Signing out...";
+                try { await hukaAuth.signOut(); } catch (_) {}
+                setTimeout(() => window.location.replace("/login.html"), 500);
+            } catch (error) {
+                button.disabled = false;
+                button.textContent = "Permanently Delete My Account";
+                status.textContent = error?.message || "Account deletion failed. Contact Huka Support.";
+            }
+        });
         return;
     }
     if (type === "backup") {
