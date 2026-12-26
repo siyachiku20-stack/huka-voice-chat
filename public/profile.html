@@ -7816,7 +7816,7 @@ function openSettingPage(type) {
             button.textContent = "Deleting account...";
             status.textContent = "Verifying your Google sign-in and deleting account data...";
             try {
-                const result = await emitWithAck("delete-my-account", { idToken: hukaIdToken });
+                const result = await emitRequest("delete-my-account", { idToken: hukaIdToken });
                 if (!result || result.ok !== true) throw new Error(result?.message || "Account deletion could not be completed.");
                 status.textContent = "Account deleted. Signing out...";
                 try { await hukaAuth.signOut(); } catch (_) {}
