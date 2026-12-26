@@ -257,6 +257,7 @@ db.ownerRewardCatalog.image_5_frame = {
   priceCoins: 300999,
   durationDays: 3,
   enabled: true
+};
 db.ownerRewardCatalog.emerald_inferno_frame = {
   ...(db.ownerRewardCatalog.emerald_inferno_frame || {}),
   id: "emerald_inferno_frame",
@@ -282,7 +283,6 @@ db.ownerRewardCatalog.image_2_frame = {
   priceCoins: 300999,
   durationDays: 3,
   enabled: true
-};
 };
 try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 catch (error) { console.error("Paid profile frame catalog save failed:", error.message); }
