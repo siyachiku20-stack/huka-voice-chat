@@ -1715,13 +1715,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
   <div class="svip-full-tabs"><button class="active" type="button" onclick="switchSVIPTab('svip',this)">SVIP</button><button type="button" onclick="switchSVIPTab('my',this)">My</button></div>
   <div id="svipShowcaseArea">
    <div class="svip-showcase">
-    <div class="svip-stage"><img id="svipHeroBadge" src="/assets/svip_06.png" alt="SVIP badge"><h2 id="svipHeroLevel">SVIP 6</h2><p id="svipHeroName">Golden Royal</p></div>
+    <div class="svip-stage"><img id="svipHeroBadge" src="" alt="SVIP badge"><h2 id="svipHeroLevel">SVIP 6</h2><p id="svipHeroName">Golden Royal</p></div>
     <div class="svip-level-rail" id="svipLevelRail"></div>
    </div>
    <div class="svip-identification">Identification <small id="svipIdentificationCount">9/9</small></div>
    <div class="svip-reward-grid">
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('tag')"><div class="svip-reward-art">🏷️</div><b>SVIP Tag</b><small>Tap for details</small></button>
-    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('badge')"><div class="svip-reward-art"><img id="svipRewardBadge" src="/assets/svip_06.png" alt="SVIP Badge"></div><b>SVIP Badge</b><small>Tap for details</small></button>
+    <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('badge')"><div class="svip-reward-art"><img id="svipRewardBadge" src="" alt="SVIP Badge"></div><b>SVIP Badge</b><small>Tap for details</small></button>
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('entry')"><div class="svip-reward-art">🚪</div><b>Entry Effect</b><small>Tap for details</small></button>
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('frame')"><div class="svip-reward-art">🖼️</div><b>Profile Frame</b><small>Tap for details</small></button>
     <button class="svip-reward-tile" type="button" onclick="showSVIPRewardDetail('effects')"><div class="svip-reward-art">✨</div><b>Special Effects</b><small>Tap for details</small></button>
@@ -3892,15 +3892,21 @@ function switchSVIPTab(tab, button) {
 }
 
 function selectSVIPLevel(level) {
-  selectedSVIPLevel = Number(level) || 1;
-  const style = SVIP_LEVEL_STYLES[selectedSVIPLevel - 1] || {name:"Royal"};
-  const imageNumber = String(selectedSVIPLevel).padStart(2,"0");
-  $("svipHeroBadge").src = `/assets/svip_${imageNumber}.png`;
-  $("svipRewardBadge").src = `/assets/svip_${imageNumber}.png`;
-  $("svipHeroLevel").textContent = `SVIP ${selectedSVIPLevel}`;
+  selectedSVIPLevel = Math.max(1, Math.min(11, Number(level) || 1));
+  const selected = selectedSVIPLevel;
+  const style = SVIP_LEVEL_STYLES[selected - 1] || {name:"Royal"};
+  $("svipHeroLevel").textContent = `SVIP ${selected}`;
   $("svipHeroName").textContent = style.name;
   document.querySelectorAll("#svipLevelRail button").forEach(button => {
-    button.classList.toggle("active", Number(button.dataset.level) === selectedSVIPLevel);
+    button.classList.toggle("active", Number(button.dataset.level) === selected);
+  });
+  renderHukaSvipFrame(selected).then(src => {
+    if (selectedSVIPLevel !== selected) return;
+    $("svipHeroBadge").src = src;
+    $("svipRewardBadge").src = src;
+  }).catch(() => {
+    $("svipHeroBadge").removeAttribute("src");
+    $("svipRewardBadge").removeAttribute("src");
   });
 }
 
@@ -3948,8 +3954,8 @@ async function openSVIP() {
     button.type = "button";
     button.dataset.level = String(level);
     const img = document.createElement("img");
-    img.src = `/assets/svip_${String(level).padStart(2,"0")}.png`;
     img.alt = `SVIP ${level}`;
+    renderHukaSvipFrame(level).then(src => { if (img.isConnected) img.src = src; }).catch(() => { img.alt = `SVIP ${level} preview unavailable`; });
     const label = document.createElement("span");
     label.textContent = `SVIP ${level}`;
     button.append(img,label);
@@ -8481,12 +8487,7 @@ startHukaAuthSocket(socket);
   box-shadow: 0 0 12px #c45bda;
   }
   
-/* HUKA SVIP 1 PREMIUM GLOW */
-
-#profileSVIPFrame[src*="svip_01.png"] {
-    animation: svip1Glow 2s ease-in-out infinite;
-    transform: none !important;
-}
+/* Legacy per-file SVIP PNG selector removed; the new supplied SVIP artwork is used for all levels. */
 
 @keyframes svip1Glow {
     0%, 100% {
