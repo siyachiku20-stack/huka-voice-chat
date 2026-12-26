@@ -231,6 +231,19 @@ db.ownerRewardCatalog.gold_crown_frame = {
   durationDays: 3,
   enabled: true
 };
+db.ownerRewardCatalog.pink_heart_frame = {
+  ...(db.ownerRewardCatalog.pink_heart_frame || {}),
+  id: "pink_heart_frame",
+  name: "Pink Heart",
+  type: "frame",
+  assetUrl: "/assets/pink_heart_wings_frame.gif",
+  assetFormat: "gif",
+  levelRequired: 1,
+  distribution: "paid",
+  priceCoins: 500000,
+  durationDays: 3,
+  enabled: true
+};
 try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 catch (error) { console.error("Paid profile frame catalog save failed:", error.message); }
 
@@ -341,9 +354,9 @@ async function loadFirestoreDB() {
       giftTransactions: Array.isArray(remote.giftTransactions) ? remote.giftTransactions : [],
       coinSellers: remote.coinSellers || {},
       coinSales: Array.isArray(remote.coinSales) ? remote.coinSales : [],
-      ownerRewardCatalog: { ...(remote.ownerRewardCatalog || {}), ...(db.ownerRewardCatalog?.golden_profile_frame ? { golden_profile_frame: db.ownerRewardCatalog.golden_profile_frame } : {}), ...(db.ownerRewardCatalog?.gold_wings_frame ? { gold_wings_frame: db.ownerRewardCatalog.gold_wings_frame } : {}), ...(db.ownerRewardCatalog?.gold_crown_frame ? { gold_crown_frame: db.ownerRewardCatalog.gold_crown_frame } : {}) }
+      ownerRewardCatalog: { ...(remote.ownerRewardCatalog || {}), ...(db.ownerRewardCatalog?.golden_profile_frame ? { golden_profile_frame: db.ownerRewardCatalog.golden_profile_frame } : {}), ...(db.ownerRewardCatalog?.gold_wings_frame ? { gold_wings_frame: db.ownerRewardCatalog.gold_wings_frame } : {}), ...(db.ownerRewardCatalog?.gold_crown_frame ? { gold_crown_frame: db.ownerRewardCatalog.gold_crown_frame } : {}), ...(db.ownerRewardCatalog?.pink_heart_frame ? { pink_heart_frame: db.ownerRewardCatalog.pink_heart_frame } : {}) }
     };
-    if (db.ownerRewardCatalog?.golden_profile_frame || db.ownerRewardCatalog?.gold_wings_frame || db.ownerRewardCatalog?.gold_crown_frame) await persistFirestoreSnapshot(db);
+    if (db.ownerRewardCatalog?.golden_profile_frame || db.ownerRewardCatalog?.gold_wings_frame || db.ownerRewardCatalog?.gold_crown_frame || db.ownerRewardCatalog?.pink_heart_frame) await persistFirestoreSnapshot(db);
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
     console.log("Firestore has no completed migration; preserving local database and syncing it");
