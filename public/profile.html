@@ -1429,18 +1429,24 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
     <h2 style="margin:0 0 18px;color:#67430b;text-align:center;">💰 Wallet</h2>
 
-    <div style="padding:24px 18px;border-radius:18px;background:linear-gradient(135deg,#5b3908 0%,#b77b18 48%,#f4d77d 100%);color:#fff;text-align:center;box-shadow:0 8px 22px rgba(111,75,14,.2);">
-      <div style="font-size:12px;font-weight:700;letter-spacing:1.5px;opacity:.95;">MY COINS</div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;">
-        <span aria-hidden="true" style="font-size:34px;">🪙</span>
-        <strong id="walletCoins" style="font-size:34px;line-height:1.15;color:#fff;font-weight:800;">0</strong>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+      <div style="min-width:0;min-height:116px;display:flex;flex-direction:column;justify-content:center;padding:14px 8px;border-radius:16px;background:linear-gradient(135deg,#5b3908 0%,#b77b18 48%,#f4d77d 100%);color:#fff;text-align:center;box-shadow:0 8px 22px rgba(111,75,14,.2);">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1px;opacity:.95;">GOLD COINS</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-width:0;">
+          <span aria-hidden="true" style="font-size:25px;">🪙</span>
+          <strong id="walletCoins" style="font-size:clamp(20px,5vw,27px);line-height:1.15;color:#fff;font-weight:800;overflow-wrap:anywhere;">0</strong>
+        </div>
+        <div style="font-size:10px;margin-top:8px;opacity:.9;">Huka Coin Balance</div>
       </div>
-      <div style="font-size:12px;margin-top:9px;opacity:.9;">Huka Coin Balance</div>
-    </div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:16px;border:1px solid #b8e7f5;border-radius:16px;background:linear-gradient(135deg,#f0fcff,#dff5ff);">
-      <div><div style="font-size:12px;font-weight:800;letter-spacing:1px;color:#28718d;">MY DIAMONDS</div><div style="font-size:12px;color:#527889;margin-top:5px;">Huka Diamond Balance</div></div>
-      <div style="display:flex;align-items:center;gap:8px;"><span aria-hidden="true" style="font-size:28px;">💎</span><strong id="walletDiamonds" style="font-size:25px;color:#236b8a;">0</strong></div>
+      <div style="min-width:0;min-height:116px;display:flex;flex-direction:column;justify-content:center;padding:14px 8px;border:1px solid #b8e7f5;border-radius:16px;background:linear-gradient(135deg,#f0fcff,#dff5ff);text-align:center;">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#28718d;">DIAMONDS</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-width:0;">
+          <span aria-hidden="true" style="font-size:25px;">💎</span>
+          <strong id="walletDiamonds" style="font-size:clamp(20px,5vw,27px);line-height:1.15;color:#236b8a;overflow-wrap:anywhere;">0</strong>
+        </div>
+        <div style="font-size:10px;margin-top:8px;color:#527889;">Huka Diamond Balance</div>
+      </div>
     </div>
 
     <section style="margin-top:14px;padding:16px;border:1px solid #e8d5a1;border-radius:16px;background:linear-gradient(135deg,#fff9e9,#fff0c9);">
