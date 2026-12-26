@@ -202,6 +202,7 @@ db.ownerRewardCatalog.golden_profile_frame = {
   levelRequired: 1,
   distribution: "paid",
   priceCoins: 500000,
+  durationDays: 3,
   enabled: true
 };
 try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
@@ -6902,7 +6903,7 @@ socket.on("get-bag", (data, callback) => {
   ];
 
   const customItems=granted.map(x=>({id:x.rewardId,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerGranted:true,expiresAt:Number(x.expiresAt)||0}));
-  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true&&x.distribution==="paid").map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:Number(x.priceCoins)||0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1}));
+  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true&&x.distribution==="paid").map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:Number(x.priceCoins)||0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1,durationDays:Number(x.durationDays)||0,expiresAt:Number((profile.ownerGrantedRewards||[]).find(r=>r.rewardId===x.id)?.expiresAt)||0})));
   reply(callback, {
     ok: true,
     items: [...BAG_ITEMS,...customItems],
@@ -6945,11 +6946,13 @@ socket.on("buy-bag-item", (data, callback) => {
     if((Number(profile.level)||1)<requiredLevel)return reply(callback,{ok:false,message:"You need Level "+requiredLevel+" to buy this item."});
     if((Number(profile.coins)||0)<price)return reply(callback,{ok:false,message:"Not enough Coins."});
     profile.coins-=price;
-    profile.ownerGrantedRewards.push({rewardId:itemId,name:custom.name,type:custom.type,assetUrl:custom.assetUrl,assetFormat:custom.assetFormat||"",levelRequired:custom.levelRequired,grantedAt:Date.now(),expiresAt:0,grantedBy:"store",reason:"Paid Store purchase"});
+    const purchasedAt=Date.now();
+    const durationDays=Math.max(0,Number(custom.durationDays)||0);
+    profile.ownerGrantedRewards.push({rewardId:itemId,name:custom.name,type:custom.type,assetUrl:custom.assetUrl,assetFormat:custom.assetFormat||"",levelRequired:custom.levelRequired,grantedAt:purchasedAt,expiresAt:durationDays>0?purchasedAt+durationDays*86400000:0,grantedBy:"store",reason:"Paid Store purchase"});
     profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
     addWalletHistory(profile,"purchase",-price,"Bought "+custom.name+" from Paid Store");
     user.coins=profile.coins;saveDB();socket.emit("profile-update",{id:user.id,coins:profile.coins});
-    return reply(callback,{ok:true,message:custom.name+" purchased and added to My Bag.",item:{id:itemId,name:custom.name,category:custom.type==="frame"?"frame":"entryEffect",price,assetUrl:custom.assetUrl,assetFormat:custom.assetFormat||""},coins:profile.coins});
+    return reply(callback,{ok:true,message:custom.name+" purchased and added to My Bag.",item:{id:itemId,name:custom.name,category:custom.type==="frame"?"frame":"entryEffect",price,assetUrl:custom.assetUrl,assetFormat:custom.assetFormat||"",expiresAt:durationDays>0?purchasedAt+durationDays*86400000:0},coins:profile.coins});
   }
   if (!item) return reply(callback,{ok:false,message:"Item not found or unavailable."});
 
