@@ -316,8 +316,9 @@ async function loadFirestoreDB() {
       giftTransactions: Array.isArray(remote.giftTransactions) ? remote.giftTransactions : [],
       coinSellers: remote.coinSellers || {},
       coinSales: Array.isArray(remote.coinSales) ? remote.coinSales : [],
-      ownerRewardCatalog: remote.ownerRewardCatalog || {}
+      ownerRewardCatalog: { ...(remote.ownerRewardCatalog || {}), ...(db.ownerRewardCatalog?.golden_profile_frame ? { golden_profile_frame: db.ownerRewardCatalog.golden_profile_frame } : {}) }
     };
+    if (db.ownerRewardCatalog?.golden_profile_frame) await persistFirestoreSnapshot(db);
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
     console.log("Firestore has no completed migration; preserving local database and syncing it");
