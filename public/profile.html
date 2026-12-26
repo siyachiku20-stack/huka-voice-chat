@@ -7061,7 +7061,7 @@ function renderDressItems() {
 
     let items = bagItems.filter(item => {
         if (currentDressCategory !== "all" && item.category !== currentDressCategory) return false;
-        if (currentDressView === "owned") return !item.ownerCatalog && isBagItemOwned(item);
+        if (currentDressView === "owned") return isBagItemOwned(item);
         if (currentDressView === "paid") return item.ownerCatalog === true && !isBagItemOwned(item);
         return item.ownerCatalog !== true;
     });
@@ -7176,6 +7176,16 @@ function renderDressItems() {
         const price = document.createElement("p");
         price.textContent = item.ownerCatalog ? "💰 " + Number(item.price||0).toLocaleString("en-IN") + " Coins · Paid Store" : (Number(item.price||0) === 0 ? "FREE" : "💰 " + Number(item.price).toLocaleString("en-IN") + " Coins");
         card.append(icon,title,category,price);
+        if (item.ownerCatalog && item.category === "frame" && Number(item.durationDays||0) > 0) {
+            const duration = document.createElement("p");
+            duration.style.cssText = "font-size:11px;color:#7b8495";
+            const expiry = Number(item.expiresAt||0);
+            if (isBagItemOwned(item) && expiry > Date.now()) {
+                const hours = Math.max(1,Math.ceil((expiry-Date.now())/3600000));
+                duration.textContent = "My Bag · " + (hours >= 24 ? Math.ceil(hours/24) + " days left" : hours + " hours left");
+            } else duration.textContent = "Access for " + Number(item.durationDays) + " days";
+            card.appendChild(duration);
+        }
         if (item.ownerCatalog || item.ownerGranted) {
             const preview = document.createElement("button");
             preview.className = "secondary";
