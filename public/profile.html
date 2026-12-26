@@ -6311,10 +6311,7 @@ function renderCPSpace(data) {
     if (heartCore) heartCore.textContent = ["💗","💜","💙","👑","💖","💎","🪽","🌟"][cpTier - 1];
     const currentXP = Number(progress.currentXP || 0);
 
-    const requiredXP = Math.max(
-        1,
-        Number(progress.requiredXP || 100)
-    );
+    const requiredXP = level >= 30 ? 0 : Math.max(1, Number(progress.requiredXP || 100));
 
     if ($("cpLevel")) {
         $("cpLevel").textContent = level;
@@ -6326,17 +6323,12 @@ function renderCPSpace(data) {
     if ($("cpTotalXPLabel")) $("cpTotalXPLabel").textContent = totalXP.toLocaleString("en-IN");
 
     if ($("cpXPText")) {
-        $("cpXPText").textContent =
-            currentXP.toLocaleString("en-IN") +
-            " / " +
-            requiredXP.toLocaleString("en-IN") +
-            " XP";
+        $("cpXPText").textContent = level >= 30
+            ? "MAX LEVEL • 30/30"
+            : currentXP.toLocaleString("en-IN") + " / " + requiredXP.toLocaleString("en-IN") + " XP";
     }
 
-    const percentage = Math.min(
-        100,
-        Math.max(0, (currentXP / requiredXP) * 100)
-    );
+    const percentage = level >= 30 ? 100 : Math.min(100, Math.max(0, (currentXP / requiredXP) * 100));
 
     if ($("cpXPBar")) {
         $("cpXPBar").style.width = percentage + "%";
