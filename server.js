@@ -256,6 +256,19 @@ db.ownerRewardCatalog.image_5_frame = {
   priceCoins: 300999,
   durationDays: 3,
   enabled: true
+db.ownerRewardCatalog.emerald_inferno_frame = {
+  ...(db.ownerRewardCatalog.emerald_inferno_frame || {}),
+  id: "emerald_inferno_frame",
+  name: "Emerald Inferno",
+  type: "frame",
+  assetUrl: "/assets/Emerald%20and%20Inferno%20Avatar%20Frames%20Animation.gif",
+  assetFormat: "gif",
+  levelRequired: 1,
+  distribution: "paid",
+  priceCoins: 999999,
+  durationDays: 3,
+  enabled: true
+};
 };
 try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 catch (error) { console.error("Paid profile frame catalog save failed:", error.message); }
@@ -367,9 +380,9 @@ async function loadFirestoreDB() {
       giftTransactions: Array.isArray(remote.giftTransactions) ? remote.giftTransactions : [],
       coinSellers: remote.coinSellers || {},
       coinSales: Array.isArray(remote.coinSales) ? remote.coinSales : [],
-      ownerRewardCatalog: { ...(remote.ownerRewardCatalog || {}), ...(db.ownerRewardCatalog?.golden_profile_frame ? { golden_profile_frame: db.ownerRewardCatalog.golden_profile_frame } : {}), ...(db.ownerRewardCatalog?.gold_wings_frame ? { gold_wings_frame: db.ownerRewardCatalog.gold_wings_frame } : {}), ...(db.ownerRewardCatalog?.gold_crown_frame ? { gold_crown_frame: db.ownerRewardCatalog.gold_crown_frame } : {}), ...(db.ownerRewardCatalog?.pink_heart_frame ? { pink_heart_frame: db.ownerRewardCatalog.pink_heart_frame } : {}), ...(db.ownerRewardCatalog?.image_5_frame ? { image_5_frame: db.ownerRewardCatalog.image_5_frame } : {}) }
+      ownerRewardCatalog: { ...(remote.ownerRewardCatalog || {}), ...(db.ownerRewardCatalog?.golden_profile_frame ? { golden_profile_frame: db.ownerRewardCatalog.golden_profile_frame } : {}), ...(db.ownerRewardCatalog?.gold_wings_frame ? { gold_wings_frame: db.ownerRewardCatalog.gold_wings_frame } : {}), ...(db.ownerRewardCatalog?.gold_crown_frame ? { gold_crown_frame: db.ownerRewardCatalog.gold_crown_frame } : {}), ...(db.ownerRewardCatalog?.pink_heart_frame ? { pink_heart_frame: db.ownerRewardCatalog.pink_heart_frame } : {}), ...(db.ownerRewardCatalog?.image_5_frame || db.ownerRewardCatalog?.emerald_inferno_frame ? { image_5_frame: db.ownerRewardCatalog.image_5_frame } : {}), ...(db.ownerRewardCatalog?.emerald_inferno_frame ? { emerald_inferno_frame: db.ownerRewardCatalog.emerald_inferno_frame } : {}) }
     };
-    if (db.ownerRewardCatalog?.golden_profile_frame || db.ownerRewardCatalog?.gold_wings_frame || db.ownerRewardCatalog?.gold_crown_frame || db.ownerRewardCatalog?.pink_heart_frame || db.ownerRewardCatalog?.image_5_frame) await persistFirestoreSnapshot(db);
+    if (db.ownerRewardCatalog?.golden_profile_frame || db.ownerRewardCatalog?.gold_wings_frame || db.ownerRewardCatalog?.gold_crown_frame || db.ownerRewardCatalog?.pink_heart_frame || db.ownerRewardCatalog?.image_5_frame || db.ownerRewardCatalog?.emerald_inferno_frame) await persistFirestoreSnapshot(db);
     console.log("Firestore database loaded:", remoteDocumentCount, "records");
   } else {
     console.log("Firestore has no completed migration; preserving local database and syncing it");
