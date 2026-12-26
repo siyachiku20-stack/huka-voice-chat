@@ -6966,7 +6966,7 @@ socket.on("get-bag", (data, callback) => {
   ];
 
   const customItems=granted.map(x=>({id:x.rewardId,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerGranted:true,expiresAt:Number(x.expiresAt)||0}));
-  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true&&x.distribution==="paid").map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:Number(x.priceCoins)||0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1,durationDays:Number(x.durationDays)||0,expiresAt:Number((profile.ownerGrantedRewards||[]).filter(r=>r.rewardId===x.id).sort((a,b)=>Number(b.grantedAt||0)-Number(a.grantedAt||0))[0]?.expiresAt)||0})));
+  const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true&&x.distribution==="paid").map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:Number(x.priceCoins)||0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1,durationDays:Number(x.durationDays)||0,expiresAt:Number((profile.ownerGrantedRewards||[]).filter(r=>r.rewardId===x.id).sort((a,b)=>Number(b.grantedAt||0)-Number(a.grantedAt||0))[0]?.expiresAt)||0}));
   reply(callback, {
     ok: true,
     items: [...BAG_ITEMS,...customItems],
