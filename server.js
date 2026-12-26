@@ -10761,10 +10761,11 @@ socket.on("leave-family", callback => {
     if (String(decoded.uid || "") !== googleUid) return reply(callback, { ok: false, message: "Account verification failed. Please log in again." });
     if (userId === "100001") return reply(callback, { ok: false, message: "The primary Owner account cannot be deleted from the user screen. Contact the project administrator for a verified ownership and transfer review." });
 
+    let before = null;
     try {
       // Leave active rooms before removing the account record.
       leaveRoom(socket);
-      const before = cloneForFirestore(db);
+      before = cloneForFirestore(db);
       const identityKeys = new Set(["userid","profileid","memberid","fromid","toid","senderid","receiverid","createdby","updatedby","targetid","inviterid","inviteeid","hostuserid","adminuserid","staffuserid","googleuid","uid"]);
       const idListKeys = new Set(["following","followers","memberids","userids","blockedids","adminids","moderatorids","hostids"]);
       const scrubReferences = (value, parentKey = "") => {
@@ -10803,7 +10804,7 @@ socket.on("leave-family", callback => {
       db.supportTickets = Object.fromEntries(Object.entries(db.supportTickets || {}).filter(([, ticket]) => String(ticket?.userId || "") !== userId));
       db.cpRequests = Object.fromEntries(Object.entries(db.cpRequests || {}).filter(([, request]) => String(request?.fromId || "") !== userId && String(request?.toId || "") !== userId));
       for (const mapName of FIRESTORE_MAPS) {
-        if (["profiles","googleAccounts","inbox","notifications","blockedUsers","staffRoles","coinSellers","supportTickets","cpRequests","accountDeletionAudit"].includes(mapName)) continue;
+        if (["googleAccounts","accountDeletionAudit"].includes(mapName)) continue;
         if (db[mapName] && typeof db[mapName] === "object") db[mapName] = scrubReferences(db[mapName], mapName);
       }
       db.accountDeletionAudit ||= {};
@@ -10828,6 +10829,15 @@ socket.on("leave-family", callback => {
       io.emit("online-count", getPublicOnlineCount());
     } catch (error) {
       console.error("Huka account deletion failed:", error?.message || error);
+      if (before) {
+        try {
+          db = before;
+          saveDB();
+          await persistFirestoreSnapshot(cloneForFirestore(db));
+        } catch (restoreError) {
+          console.error("Huka account deletion rollback failed:", restoreError?.message || restoreError);
+        }
+      }
       return reply(callback, { ok: false, message: "We could not complete account deletion. Your request was not confirmed as complete. Please contact Huka Support." });
     }
   });
