@@ -1439,7 +1439,8 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
         <div style="font-size:10px;margin-top:8px;opacity:.9;">Huka Coin Balance</div>
       </div>
 
-      <div style="min-width:0;min-height:116px;display:flex;flex-direction:column;justify-content:center;padding:14px 8px;border:1px solid #b8e7f5;border-radius:16px;background:linear-gradient(135deg,#f0fcff,#dff5ff);text-align:center;">
+      <div style="position:relative;min-width:0;min-height:116px;display:flex;flex-direction:column;justify-content:center;padding:22px 8px 14px;border:1px solid #b8e7f5;border-radius:16px;background:linear-gradient(135deg,#f0fcff,#dff5ff);text-align:center;">
+        <button type="button" onclick="openCoinRechargeRecords()" style="position:absolute;top:7px;right:8px;padding:3px 7px;border:1px solid #83cde3;border-radius:8px;background:#ffffffd9;color:#236b8a;font-size:10px;font-weight:800;line-height:1.4;">Record</button>
         <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#28718d;">DIAMONDS</div>
         <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-width:0;">
           <span aria-hidden="true" style="font-size:25px;">💎</span>
@@ -1457,6 +1458,18 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
     <button class="primary" style="width:100%;margin-top:18px" onclick="closeModal('walletModal')">Close</button>
 
+  </div>
+</div>
+
+<!-- COIN RECHARGE RECORDS MODAL -->
+<div class="modal" id="coinRechargeRecordsModal">
+  <div class="modal-box" style="max-width:460px;background:#f8fcff;border:1px solid #b8e7f5;border-radius:20px;padding:20px;">
+    <h2 style="margin:0 0 6px;color:#236b8a;text-align:center;">🪙 Recharge Record</h2>
+    <p style="margin:0 0 14px;text-align:center;color:#64808d;font-size:12px;">Gold Coin recharge history</p>
+    <div id="coinRechargeRecordsList" style="display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto;">
+      <div style="padding:18px;text-align:center;color:#64808d;">Loading records...</div>
+    </div>
+    <button class="primary" style="width:100%;margin-top:16px" onclick="closeModal('coinRechargeRecordsModal')">Close</button>
   </div>
 </div>
 
@@ -3570,6 +3583,47 @@ async function openWallet() {
     // Fetch the signed-in Huka user's authoritative balances and SVIP reward status.
     await loadWalletHistory();
     await loadSVIPDailyReward();
+}
+
+async function openCoinRechargeRecords() {
+    showModal("coinRechargeRecordsModal");
+    const list = $("coinRechargeRecordsList");
+    if (!list) return;
+    list.innerHTML = '<div style="padding:18px;text-align:center;color:#64808d;">Loading records...</div>';
+
+    const result = await emitRequest("get-coin-recharge-records", {});
+    if (!result || !result.ok) {
+        list.textContent = result?.message || "Recharge records load nahi hue.";
+        return;
+    }
+
+    const records = Array.isArray(result.records) ? result.records : [];
+    list.innerHTML = "";
+    if (!records.length) {
+        list.innerHTML = '<div style="padding:20px 14px;border:1px dashed #b8dce8;border-radius:12px;text-align:center;color:#64808d;">Abhi koi Coin Recharge record nahi hai.</div>';
+        return;
+    }
+
+    records.forEach((record) => {
+        const card = document.createElement("div");
+        card.style.cssText = "padding:12px;border:1px solid #d8eaf0;border-radius:12px;background:#fff;";
+        const top = document.createElement("div");
+        top.style.cssText = "display:flex;justify-content:space-between;gap:8px;align-items:center;";
+        const coins = document.createElement("strong");
+        coins.style.cssText = "color:#93610d;font-size:15px;";
+        coins.textContent = "+" + Number(record.coins || record.amount || 0).toLocaleString("en-IN") + " Coins";
+        const status = document.createElement("span");
+        status.style.cssText = "font-size:11px;font-weight:700;color:" + (record.status === "Successful" ? "#16834a" : record.status === "Failed" ? "#c0392b" : "#9a6a12") + ";";
+        status.textContent = record.status || "Pending";
+        top.append(coins, status);
+
+        const details = document.createElement("div");
+        details.style.cssText = "margin-top:7px;color:#607985;font-size:12px;line-height:1.7;";
+        const date = record.date ? new Date(Number(record.date)).toLocaleString("en-IN") : "Date unavailable";
+        details.textContent = date + " · " + (record.paidAmount || record.price || "Amount not available") + " · " + (record.paymentMethod || "Payment method unavailable") + (record.orderId ? " · Order: " + record.orderId : "");
+        card.append(top, details);
+        list.appendChild(card);
+    });
 }
 
 async function loadWalletHistory() {
