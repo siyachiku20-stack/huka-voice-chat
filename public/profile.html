@@ -7775,7 +7775,7 @@ function openSettingPage(type) {
             </div>
             <p style="font-size:12px;color:#8a7894">Official contact details and links will appear when configured by Huka Owner.</p>
           </div>`;
-        $("hukaAboutSupportCenter")?.addEventListener("click", openSupportCenter);
+        $("hukaAboutSupportCenter")?.addEventListener("click", () => openSupportCategory("Other"));
         $("hukaAboutContactManager")?.addEventListener("click", contactManager);
         return;
     }
