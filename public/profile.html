@@ -1118,6 +1118,38 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 @media(max-width:520px){.huka-level-content{padding:8px 12px 28px}.huka-level-hero{min-height:290px;padding:22px 16px}.huka-level-trophy{right:4px;width:38%;top:14px}.huka-level-trophy b{min-width:105px;font-size:19px;padding:7px}.huka-level-progress-row{max-width:75%;margin-top:30px}.huka-level-progress-label{font-size:14px}.huka-level-need{max-width:80%;line-height:1.4}.huka-level-ranges{gap:12px}.huka-level-range{min-height:170px;border-radius:18px}.huka-level-range-center{height:95px;flex-direction:column;gap:0}.huka-level-range-medal{font-size:30px}.huka-level-range-label{font-size:13px;padding:5px 9px}.huka-level-range-lock{height:48px}.huka-level-section-title{margin:48px 0 28px}}
 @media(max-width:360px){.huka-level-ranges{grid-template-columns:repeat(2,minmax(0,1fr))}.huka-level-user{max-width:68%}.huka-level-avatar{width:55px;height:55px;flex-basis:55px}}
 
+/* HUKA CP SPACE VISUAL REFRESH */
+#cpModal{padding:0!important;background:rgba(26,8,52,.78)!important;align-items:stretch!important;justify-content:stretch!important}
+#cpModal .modal-box{width:100%!important;max-width:560px!important;height:100%!important;max-height:100%!important;margin:auto!important;padding:14px 12px calc(28px + env(safe-area-inset-bottom))!important;border-radius:0!important;overflow-y:auto!important;color:#fff!important;background:radial-gradient(ellipse at 50% 8%,#f8d9ff,#caa3f6 42%,#a56bd7 75%,#7a3da8)!important}
+#cpModal .cp-page-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px;color:#fff;font-size:22px;font-weight:900;text-shadow:0 2px 8px #7835a8}
+#cpModal .cp-page-heading button{border:1px solid #fff9;border-radius:20px;padding:7px 13px;background:#ffe5f5;color:#8b397f;font-weight:800}
+#cpModal .cp-top-tabs{display:flex;justify-content:center;gap:36px;margin:0 0 12px;color:#fff;font-size:19px;font-weight:900;text-shadow:0 2px 5px #7740a0}
+#cpModal .cp-top-tabs span:first-child{border-bottom:3px solid #ffe77d;padding-bottom:5px}
+#cpModal .cp-main-profile{margin:0!important;padding:20px 12px 16px!important;border:1px solid #fff9!important;border-radius:28px!important;background:radial-gradient(circle at 50% 20%,#d7d5ff,#b58ce9 45%,#e6a7e6 76%,#b96ed1)!important;box-shadow:0 8px 25px #7737a955,inset 0 0 25px #fff7!important;overflow:hidden}
+#cpModal .cp-main-profile:before{content:"✦  ✧  ✦";display:block;text-align:center;color:#fff5c9;font-size:18px;letter-spacing:20px;margin-bottom:5px}
+#cpModal .cp-main-profile>h2{display:none}
+#cpModal .cp-main-profile>div:first-of-type{align-items:center!important;justify-content:space-between!important;gap:4px!important}
+#cpModal #cpSelfAvatar,#cpModal #cpPartnerAvatar,#cpModal #cpAddButton{width:76px!important;height:76px!important;border:4px solid #fff!important;box-shadow:0 0 0 4px #d9a8ff,0 4px 15px #66308a66}
+#cpModal #cpAddButton{font-size:48px!important;background:linear-gradient(145deg,#fff,#f4c9f3)!important}
+#cpModal #cpSelfName,#cpModal #cpPartnerName{font-size:12px!important;color:#fff!important;text-shadow:0 1px 5px #60307f;overflow-wrap:anywhere}
+#cpModal #cpPartnerInfo{font-size:10px;color:#fff}
+#cpModal .cp-heart-core{font-size:76px;line-height:1;filter:drop-shadow(0 0 15px #ff5ab9)}
+#cpModal .cp-days-panel{margin:18px auto 0;max-width:250px;padding:9px 12px;border:1px solid #fff9;border-radius:12px;background:linear-gradient(100deg,#9d3eb9,#e14eae);box-shadow:0 4px 12px #7737a955;color:#fff;text-align:center;font-weight:900}
+#cpModal .cp-days-panel small{display:block;font-size:10px;color:#ffe5fa}
+#cpModal .cp-pill-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:15px 0}
+#cpModal .cp-pill-tabs button{min-height:46px;border:1px solid #fff9;border-radius:24px;background:linear-gradient(100deg,#d36ac5,#b94ab6);color:#fff;font-weight:900;font-size:14px}
+#cpModal .cp-pill-tabs button.active{background:linear-gradient(100deg,#ffe1a0,#f05b8e);color:#fff}
+#cpModal .cp-exp-card{margin:12px 0;padding:14px;border:1px solid #fff;border-radius:18px;background:linear-gradient(145deg,#e77acb,#b94db7);box-shadow:0 5px 15px #753b9d44;color:#fff}
+#cpModal .cp-level-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:15px 0;padding:12px 5px;border:1px solid #fff;border-radius:16px;background:#f8eaff;color:#81438f;text-align:center}
+#cpModal .cp-level-strip span{font-size:23px;display:block}#cpModal .cp-level-strip b{font-size:10px}
+#cpModal .cp-reward-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#cpModal .cp-reward-card{min-width:0;min-height:116px;padding:12px 5px;border:1px solid #fff;border-radius:13px;background:linear-gradient(145deg,#d8b4ff,#d96dcc);color:#fff;text-align:center}
+#cpModal .cp-reward-card strong{display:block;margin-top:7px;font-size:11px}#cpModal .cp-reward-card span{display:block;font-size:35px;line-height:42px}
+#cpModal .cp-request-area{margin-top:14px;padding:13px;border:1px solid #fff9;border-radius:17px;background:#f5e5ff;color:#713a8c}
+#cpModal .cp-request-area h3{color:#8e3e9c}#cpModal .cp-request-area label{color:#75418c}
+#cpModal .cp-request-area input,#cpModal .cp-request-area select,#cpModal .cp-request-area textarea{border:1px solid #d7a6e9}
+@media(max-width:380px){#cpModal .cp-level-strip span{font-size:19px}#cpModal .cp-level-strip b{font-size:9px}#cpModal #cpSelfAvatar,#cpModal #cpPartnerAvatar,#cpModal #cpAddButton{width:64px!important;height:64px!important}}
+
 </style>
 </head>
 
@@ -1798,7 +1830,8 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 <div class="modal" id="cpModal">
   <div class="modal-box">
 
-    <h2>💞 CP Space</h2>
+    <div class="cp-page-heading"><span>‹　CP Space</span><button type="button" onclick="openCPSection('cpRulesPanel')">Rules</button></div>
+<div class="cp-top-tabs"><span>💞 CP</span><span>Friend</span></div>
 
 <!-- CP SPACE PROFILE HEADER -->
 
@@ -1852,11 +1885,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
     <div style="width:32%;text-align:center;">
 
-      <div style="
-        font-size:65px;
-        line-height:75px;
-        filter:drop-shadow(0 0 10px #ffb4f5);
-      ">💗</div>
+      <div class="cp-heart-core">💗</div>
 
       <div style="
         font-size:25px;
@@ -1967,9 +1996,17 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
        style="font-size:13px;margin:10px 0 0;">
       0 / 100 XP
     </p>
+    <div class="cp-days-panel"><span id="cpDaysTogether">0 Days</span><small>CP JOURNEY TOGETHER</small></div>
 
   </div>
 
+
+  <div class="cp-pill-tabs"><button type="button" class="active" onclick="cpShowMainTab('privileges',this)">Privileges</button><button type="button" onclick="cpShowMainTab('rings',this)">Ring Gallery</button></div>
+  <div id="cpPrivilegesContent"><div class="cp-exp-card">
+  <b>👑 CP EXP: <span id="cpTotalXPLabel">0</span></b><p>Earn CP EXP together to unlock next level.</p>
+  <div class="cp-level-strip"><div><span>🌹</span><b>Lv.1</b></div><div><span>💜</span><b>Lv.2</b></div><div><span>💙</span><b>Lv.3</b></div><div><span>👑</span><b>Lv.4</b></div><div><span>💗</span><b>Lv.5</b></div><div><span>💎</span><b>Lv.6</b></div></div>
+  <div class="cp-reward-grid"><div class="cp-reward-card"><span>💍</span><strong>Gift</strong></div><div class="cp-reward-card"><span>💞</span><strong>CP Icon</strong></div><div class="cp-reward-card"><span>🏅</span><strong>Badge</strong></div><div class="cp-reward-card"><span>💐</span><strong>Privilege Ring</strong></div><div class="cp-reward-card"><span>🖼️</span><strong>Couple Card</strong></div><div class="cp-reward-card"><span>😘</span><strong>Interaction</strong></div></div></div></div>
+  <div id="cpRingsContent" style="display:none" class="cp-exp-card"><h3>💍 Ring Gallery</h3><p>CP Level ke saath unlock hone wale rings yahan dikhenge.</p><div class="cp-reward-grid"><div class="cp-reward-card"><span>💍</span><strong>Classic Ring</strong></div><div class="cp-reward-card"><span>💖</span><strong>Heart Ring</strong></div><div class="cp-reward-card"><span>💎</span><strong>Royal Ring</strong></div></div></div>
 
   <!-- UNPAIR BUTTON -->
 
@@ -1987,7 +2024,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
 </div>
 
-    <h3 style="margin-top:20px;">💌 Send CP Request</h3>
+    <div class="cp-request-area"><h3 style="margin-top:4px;">💌 Send CP Request</h3>
 
     <label>Enter User ID</label>
     <input
@@ -2012,7 +2049,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
       No sent requests.
     </div>
 
-    <h3 style="margin-top:22px;">🏆 CP Ranking</h3>
+    </div><div class="cp-request-area"><h3 style="margin-top:4px;">🏆 CP Ranking</h3>
 
     <select id="cpRankingPeriod" onchange="loadCPRanking()">
       <option value="weekly">Weekly Ranking</option>
@@ -6117,6 +6154,7 @@ let currentCPData = null;
 
 async function openCPSpace() {
     showModal("cpModal");
+    cpShowMainTab("privileges");
   
     // OPEN CP MENU BY DEFAULT
     document.getElementById("cpRewardsMenu").style.display = "block";
@@ -6257,9 +6295,9 @@ function renderCPSpace(data) {
     }
 
     if ($("cpTotalXP")) {
-        $("cpTotalXP").textContent =
-            totalXP.toLocaleString("en-IN") + " XP";
+        $("cpTotalXP").textContent = totalXP.toLocaleString("en-IN") + " XP";
     }
+    if ($("cpTotalXPLabel")) $("cpTotalXPLabel").textContent = totalXP.toLocaleString("en-IN");
 
     if ($("cpXPText")) {
         $("cpXPText").textContent =
@@ -6292,6 +6330,12 @@ function renderCPSpace(data) {
     renderCPDailyTasks(data);
 }
  
+
+function cpShowMainTab(tab, button) {
+  const p=document.getElementById("cpPrivilegesContent"), r=document.getElementById("cpRingsContent");
+  if(p) p.style.display=tab==="privileges"?"block":"none"; if(r) r.style.display=tab==="rings"?"block":"none";
+  document.querySelectorAll("#cpModal .cp-pill-tabs button").forEach(b=>b.classList.toggle("active",b===button||(!button&&tab==="privileges"&&b.textContent.trim()==="Privileges")));
+}
 
 // CP SPACE MENU FUNCTIONS
 
