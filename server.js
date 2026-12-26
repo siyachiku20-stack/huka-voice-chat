@@ -889,29 +889,12 @@ function staffAssignableRoles(role) {
  const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20,coin_seller:0};
  return HUKA_STAFF_ROLES.filter(item=>item.id!=="super_admin"&&item.id!=="coin_seller"&&(rank[item.id]||0)<(rank[role]||0));
 }
+// Staff appointments and removals are Owner-only. Keep legacy staff endpoints closed.
 app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
- const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),role=String(req.body?.role||"").trim();
- if(!["super_admin","admin"].includes(actor.role))return res.status(403).json({ok:false,message:"Only Super Admin and Admin can create or assign staff."});
- if(!staffAssignableRoles(actor.role).some(item=>item.id===role))return res.status(403).json({ok:false,message:"Your role cannot assign this staff level."});
- if(!/^\d{4,20}$/.test(profileId))return res.status(400).json({ok:false,message:"Valid numeric Huka ID required."});
- const profile=db.profiles?.[profileId];if(!profile||String(profile.id)!==profileId)return res.status(404).json({ok:false,message:"User ID not found."});
- if(profileId==="100001"||profileId==="100")return res.status(403).json({ok:false,message:"Owner account is protected."});
- db.staffRoles||={};const current=db.staffRoles[profileId];
- if(current&&(current.ownerManaged===true||!current.assignedByRole||current.assignedByRole==="owner"))return res.status(403).json({ok:false,message:"This post was assigned by Owner Panel. Only the Owner can change or remove it."});
- const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
- if(current&&(rank[current.role]||0)>=(rank[actor.role]||0))return res.status(403).json({ok:false,message:"You cannot replace an equal or higher staff role."});
- db.staffRoles[profileId]={role,assignedAt:Date.now(),active:true,assignedById:String(actor.profileId),assignedByRole:actor.role,ownerManaged:false};saveDB();
- res.json({ok:true,profileId,role,roleName:HUKA_STAFF_ROLES.find(item=>item.id===role).name});
+  return res.status(403).json({ok:false,message:"Only Owner ID 100001 can assign staff roles."});
 });
 app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
- const actor=req.hukaStaff,profileId=String(req.body?.profileId||"").trim(),current=db.staffRoles?.[profileId];
- if(!effectiveHukaStaffModules(db.staffRoles?.[actor.profileId]).includes("staff_manage"))return res.status(403).json({ok:false,message:"Your Owner-assigned permissions do not allow staff management."});
- if(!current)return res.status(404).json({ok:false,message:"Staff assignment not found."});
- if(String(profileId)==="100001"||String(profileId)==="100")return res.status(403).json({ok:false,message:"Owner account is protected."});
- const rank={super_admin:90,admin:80,moderator:30,host:20,family:20,event_manager:20,support:20,finance:20,vip_manager:20,content_manager:20};
- if(current.ownerManaged===true||String(current.assignedByRole)==="owner"||String(current.assignedById)==="100001")return res.status(403).json({ok:false,message:"This post was assigned by Owner Panel. Only the Owner can remove it."});
- if((rank[current.role]||0)>=(rank[actor.role]||0)||String(current.assignedById)!==String(actor.profileId))return res.status(403).json({ok:false,message:"You can remove only lower-level staff you assigned."});
- delete db.staffRoles[profileId];saveDB();res.json({ok:true,profileId});
+  return res.status(403).json({ok:false,message:"Only Owner ID 100001 can remove staff roles."});
 });
 
 app.get("/api/staff/coin-seller-sales",requireHukaStaff,(req,res,next)=>requireStaffModule("coin_sales_view",req,res,next),(req,res)=>{const sales=Array.isArray(db.coinSales)?db.coinSales:[];res.set("Cache-Control","no-store");res.json({ok:true,totalSales:sales.length,recentSales:sales.slice(-100).reverse().map(x=>({sellerId:String(x.sellerId||""),buyerId:String(x.buyerId||""),amount:Number(x.amount)||0,status:String(x.status||""),commissionCoins:Number(x.commissionCoins)||0,at:Number(x.at)||0,reference:String(x.reference||"")}))});});
