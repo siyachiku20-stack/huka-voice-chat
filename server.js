@@ -7894,7 +7894,7 @@ if (String(room.ownerId) === String(user.id)) {
     if (savedVisit) Object.assign(savedVisit, visitCard);
     else joinedProfile.visitedRoomCards.unshift(visitCard);
     recordUserActivity(user.id,{type:"room",action:"room_join",details:"Joined a voice room",roomId:room.id,roomName:room.name||"Huka Room"});
-    joinedProfile.visitedRoomCards = joinedProfile.visitedRoomCards.slice(0, 200);
+    // Keep every visited room in the user's permanent Mine list; do not auto-expire older rooms.
     saveDB();
 
     joinedProfile.roomJoins =
