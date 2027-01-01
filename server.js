@@ -880,11 +880,19 @@ app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
   db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100002", assignedByRole: "owner", ownerManaged: true };
   db.coinSellers ||= {};
   if (role === "coin_seller") {
+    // Coin Seller access is independent from the single Staff Panel role.
+    // Preserve an existing Staff role (for example Super Admin) so one Huka ID
+    // can use both panels without either assignment revoking the other.
     const existingSeller = db.coinSellers[profileId] || {};
     db.coinSellers[profileId] = { profileId, name: String(profile.name || "Huka User"), active: true, stock: Math.max(0, Number(existingSeller.stock) || 0), commissionRate: Math.max(0, Number(existingSeller.commissionRate) || 0), createdAt: Number(existingSeller.createdAt) || Date.now(), updatedAt: Date.now() };
-  } else if (previousRole === "coin_seller" && db.coinSellers[profileId]) {
-    db.coinSellers[profileId].active = false;
-    db.coinSellers[profileId].updatedAt = Date.now();
+    if (previousRole && previousRole !== "coin_seller") {
+      db.staffRoles[profileId].role = previousRole;
+    } else {
+      db.staffRoles[profileId] = { role: "coin_seller", assignedAt: Date.now(), active: true, assignedById: "100002", assignedByRole: "owner", ownerManaged: true };
+    }
+  } else {
+    // Assigning a Staff Panel role must not deactivate independent Coin Seller access.
+    db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100002", assignedByRole: "owner", ownerManaged: true };
   }
   saveDB();
   res.json({ ok: true, profileId, role, roleName: HUKA_STAFF_ROLES.find(item => item.id === role).name });
@@ -2658,8 +2666,8 @@ app.post("/api/owner/coin-sellers/assign", requireHukaOwner, (req,res) => {
   const nextStock=Math.max(0,Number(existing?.stock)||0)+stock;
   if(!Number.isSafeInteger(nextStock)) return res.status(400).json({ok:false,message:"Seller stock would exceed the safe coin limit."});
   db.coinSellers[profileId]={profileId,name:String(db.profiles[profileId].name||"Huka User"),active:true,stock:nextStock,commissionRate,createdAt:Number(existing?.createdAt)||Date.now(),updatedAt:Date.now()};
-  db.staffRoles ||= {};
-  db.staffRoles[profileId]={role:"coin_seller",assignedAt:Date.now(),active:true,assignedById:"100002",assignedByRole:"owner"};
+  // Coin Seller access is stored independently in db.coinSellers.
+  // Do not overwrite an existing Super Admin/Admin/other Staff Panel role.
   recordOwnerActivity({type:"coin_seller",action:existing?"seller_stock_added":"seller_assigned",profileId,userName:String(db.profiles[profileId].name||"Huka User"),amount:stock,details:"Assigned/added "+stock+" Coins of seller inventory; commission "+commissionRate+"%"});
   saveDB();res.json({ok:true,message:existing?"Seller stock updated.":"Coin Seller assigned successfully.",seller:db.coinSellers[profileId]});
 });
