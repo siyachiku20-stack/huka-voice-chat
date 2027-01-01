@@ -679,23 +679,27 @@ function renderSeats() {
   const vipContainer = $("vipSeats");
   const normalContainer = $("normalSeats");
 
-  // Main seat grid is required; the legacy normal grid is optional.
-  if (!vipContainer) {
-    console.error("Huka seats: #vipSeats container missing");
+  // Keep the original two-section room layout: five VIP seats followed by
+  // the remaining microphone seats. Fall back to either available container.
+  const primaryContainer = vipContainer || normalContainer;
+  if (!primaryContainer) {
+    console.error("Huka seats: no seat container found");
     return;
   }
 
-  vipContainer.innerHTML = "";
-  vipContainer.style.display = "grid";
-  vipContainer.style.visibility = "visible";
-  vipContainer.style.minHeight = "120px";
-
+  if (vipContainer) {
+    vipContainer.innerHTML = "";
+    vipContainer.style.display = "grid";
+    vipContainer.style.visibility = "visible";
+    vipContainer.style.minHeight = "120px";
+  }
   if (normalContainer) {
     normalContainer.innerHTML = "";
-    normalContainer.style.display = "none";
+    normalContainer.style.display = "grid";
+    normalContainer.style.visibility = "visible";
   }
 
-  // Always render at least 9 clickable seats, even before seat data arrives.
+  // Always render at least nine seats, preserving server seat indexes.
   const count = Math.max(Array.isArray(currentSeats) ? currentSeats.length : 0, 9);
 
   for (let i = 0; i < count; i++) {
@@ -866,8 +870,10 @@ if (seatActiveSVIP) {
       handleSeatClick(i);
     });
 
-    // Keep every seat in one 4-column grid, in its actual seat order.
-    vipContainer.appendChild(card);
+    // First five seats stay in the VIP row; remaining seats use the
+    // normal microphone grid. Seat indexes remain unchanged for server actions.
+    const target = i < 5 && vipContainer ? vipContainer : (normalContainer || vipContainer);
+    target.appendChild(card);
   }
 
   updateGiftReceivers();
