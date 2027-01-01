@@ -559,11 +559,11 @@ function showHukaVehicleEntry(member) {
   document.querySelector(".huka-vehicle-entry-overlay")?.remove();
   const overlay = document.createElement("div");
   overlay.className = "huka-vehicle-entry-overlay";
-  overlay.style.cssText = "position:fixed;inset:0;z-index:99985;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#28105ddd,#080315cc 72%,transparent);animation:hukaVehicleEntryFade 8s ease forwards";
+  overlay.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:999999;display:grid;place-items:stretch;pointer-events:none;background:#080315;animation:hukaVehicleEntryFade 12s ease forwards";
   if (!document.getElementById("huka-vehicle-entry-style")) {
     const style = document.createElement("style");
     style.id = "huka-vehicle-entry-style";
-    style.textContent = "@keyframes hukaVehicleEntryFade{0%{opacity:0}8%,88%{opacity:1}100%{opacity:0}}@keyframes hukaVehicleDrive{0%{transform:translateX(-115vw) scale(.78)}65%{transform:translateX(0) scale(1)}100%{transform:translateX(115vw) scale(1.02)}}.huka-vehicle-entry-card{width:min(92vw,620px);display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;border:1px solid #c49aff;border-radius:22px;background:linear-gradient(135deg,#090313ee,#35105eee);color:#fff;box-shadow:0 0 34px #9b4dff99;animation:hukaVehicleDrive 7.5s ease-in-out forwards;overflow:hidden}.huka-vehicle-entry-media{width:100%;max-height:48vh;object-fit:contain;border-radius:15px;background:#05020b}.huka-vehicle-entry-icon{font-size:40px}.huka-vehicle-entry-name{font-size:18px;font-weight:900;text-align:center}.huka-vehicle-entry-user{font-size:12px;opacity:.85;text-align:center}";
+    style.textContent = "@keyframes hukaVehicleEntryFade{0%{opacity:0}5%,92%{opacity:1}100%{opacity:0}}.huka-vehicle-entry-card{position:relative;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);border:0;border-radius:0;background:radial-gradient(ellipse at center,#28105d,#080315 78%);color:#fff;box-shadow:none;overflow:hidden;animation:none}.huka-vehicle-entry-media{display:block;width:100%;height:calc(100dvh - 100px);max-height:none;object-fit:contain;border-radius:0;background:transparent}.huka-vehicle-entry-icon{font-size:clamp(70px,22vw,150px)}.huka-vehicle-entry-name{font-size:clamp(20px,5vw,30px);font-weight:900;text-align:center}.huka-vehicle-entry-user{font-size:14px;opacity:.9;text-align:center}";
     document.head.appendChild(style);
   }
   const card = document.createElement("div");
@@ -598,7 +598,7 @@ function showHukaVehicleEntry(member) {
   card.appendChild(details);
   overlay.appendChild(card);
   root.appendChild(overlay);
-  window.setTimeout(() => overlay.remove(), 8100);
+  window.setTimeout(() => overlay.remove(), 12100);
 }
 function getHukaLevelStyle(level,kind){
   const bubbles={5:["#24516c","#17304d"],15:["#087f91","#174c7b"],25:["#7848a7","#302052"],35:["#a94376","#4c285e"],50:["#a76c19","#49301b"],65:["#16845c","#153c36"],80:["#3588b4","#173b61"],100:["#d2a33c","#593b91"]};
@@ -4051,6 +4051,68 @@ async function toggleMemberFollow() {
 /* ==========================================
    OPEN MEMBER PROFILE
 ========================================== */
+
+
+let hukaPrivateChatTarget = null;
+function openHukaPrivateChat(targetId, targetName) {
+  const cleanId = String(targetId || "").trim();
+  if (!cleanId || cleanId === String(userId)) return toast("Apni ID par Private Chat nahi khol sakte.");
+  hukaPrivateChatTarget = { id: cleanId, name: String(targetName || "Huka User") };
+  const overlay = $("hukaPrivateChatModal");
+  const title = $("hukaPrivateChatTitle");
+  const list = $("hukaPrivateChatMessages");
+  if (!overlay || !list) return toast("Private Chat window nahi mili.");
+  title.textContent = "✉️ " + hukaPrivateChatTarget.name;
+  list.textContent = "Loading chat...";
+  overlay.classList.remove("hidden");
+  socket.emit("get-inbox", result => {
+    const messages = Array.isArray(result?.messages) ? result.messages : [];
+    renderHukaPrivateChat(messages);
+  });
+}
+function renderHukaPrivateChat(messages) {
+  const list = $("hukaPrivateChatMessages");
+  if (!list || !hukaPrivateChatTarget) return;
+  list.replaceChildren();
+  const relevant = (messages || []).filter(m =>
+    (String(m.fromId) === String(hukaPrivateChatTarget.id) && String(m.toId) === String(userId)) ||
+    (String(m.fromId) === String(userId) && String(m.toId) === String(hukaPrivateChatTarget.id))
+  );
+  if (!relevant.length) { list.textContent = "Start your private conversation."; return; }
+  relevant.slice(-100).forEach(m => {
+    const line = document.createElement("div");
+    line.style.cssText = "padding:9px 11px;margin:6px 0;border-radius:12px;max-width:88%;background:"+(String(m.fromId)===String(userId)?"#354b91":"#44245e")+";align-self:"+(String(m.fromId)===String(userId)?"flex-end":"flex-start")+";color:white;overflow-wrap:anywhere";
+    line.textContent = String(m.text || m.message || "");
+    list.appendChild(line);
+  });
+  list.scrollTop = list.scrollHeight;
+}
+$("memberProfileMessageButton")?.addEventListener("click", () => {
+  const id = activeMemberProfileId;
+  const name = $("memberProfileName")?.textContent || "Huka User";
+  closeMemberProfile();
+  openHukaPrivateChat(id, name);
+});
+$("hukaPrivateChatClose")?.addEventListener("click", () => $("hukaPrivateChatModal")?.classList.add("hidden"));
+$("hukaPrivateChatSend")?.addEventListener("click", () => {
+  const input = $("hukaPrivateChatInput");
+  const message = String(input?.value || "").trim();
+  if (!hukaPrivateChatTarget || !message) return;
+  socket.emit("send-dm", { to: hukaPrivateChatTarget.id, text: message }, result => {
+    if (!result?.ok) return toast(result?.message || "Message send nahi hua.");
+    input.value = "";
+    socket.emit("get-inbox", response => renderHukaPrivateChat(response?.messages || []));
+  });
+});
+$("hukaPrivateChatInput")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") $("hukaPrivateChatSend")?.click();
+});
+socket.on("new-dm", message => {
+  if (!hukaPrivateChatTarget || !message) return;
+  if (String(message.fromId) === String(hukaPrivateChatTarget.id) || String(message.toId) === String(hukaPrivateChatTarget.id)) {
+    socket.emit("get-inbox", response => renderHukaPrivateChat(response?.messages || []));
+  }
+});
 
 async function openMemberProfile(member) {
   hideModal("giftModal");
