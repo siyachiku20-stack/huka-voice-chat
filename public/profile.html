@@ -3103,7 +3103,7 @@ function renderProfile() {
     // The local authenticated Huka ID is the account being viewed. Prefer
     // canonical Huka ID fields over generic profile.id (which may be a doc key).
     const ownHukaId = String(getUserId() || "");
-    const profileHukaId = String(profile.userId || profile.hukaId || profile.hukaID || internalUserId || ownHukaId);
+    const profileHukaId = String(profile.userId || profile.hukaId || profile.hukaID || ownHukaId);
     const isOwnerAccount = ownHukaId === "100001" && profileHukaId === "100001";
     if (ownerButton) ownerButton.style.display = isOwnerAccount ? "flex" : "none";
     const coinSellerButton = $("coinSellerPanelButton");
