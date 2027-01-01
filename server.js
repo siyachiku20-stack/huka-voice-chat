@@ -2909,7 +2909,7 @@ document.getElementById("grantForm").addEventListener("submit", async function(e
 });
 
 /* TEMPORARY ONE-TIME TEST COIN GRANT
-   Fixed target: profile 100002 only.
+   Fixed target: profile 100003 only.
    Remove this route and HUKA_ADMIN_COIN_KEY after use. */
 app.post("/api/admin/grant-test-coins", (req, res) => {
   const configuredKey = process.env.HUKA_ADMIN_COIN_KEY || "";
@@ -2939,9 +2939,9 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
     });
   }
 
-  const profile = db.profiles["100002"];
+  const profile = db.profiles["100003"];
 
-  if (!profile || String(profile.id) !== "100002") {
+  if (!profile || String(profile.id) !== "100003") {
     return res.status(404).json({
       ok: false,
       message: "Profile 100001 was not found; no coins were changed"
@@ -2960,7 +2960,7 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
   profile.walletHistory = profile.walletHistory.slice(0, 100);
 
   db.adminCoinGrants[grantId] = {
-    profileId: "100002",
+    profileId: "100003",
     amount,
     grantedAt: Date.now()
   };
@@ -2968,10 +2968,10 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
   saveDB();
 
   for (const [socketId, user] of online.entries()) {
-    if (String(user.id) === "100002") {
+    if (String(user.id) === "100003") {
       user.coins = profile.coins;
       io.to(socketId).emit("profile-update", {
-        id: "100002",
+        id: "100003",
         coins: profile.coins
       });
     }
@@ -2979,7 +2979,7 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
 
   return res.json({
     ok: true,
-    profileId: "100002",
+    profileId: "100003",
     granted: amount,
     coins: profile.coins
   });
