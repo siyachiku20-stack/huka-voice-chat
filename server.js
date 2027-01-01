@@ -636,7 +636,16 @@ app.post("/api/owner/login", async (req, res) => {
     const uid = String(decoded.uid || "");
     const ownerProfileId = "100003";
     const profile = db.profiles?.[ownerProfileId];
-    const mappedProfileId = String(db.googleAccounts?.[uid] || "");
+    db.googleAccounts ||= {};
+    let mappedProfileId = String(db.googleAccounts[uid] || "");
+    // Safe recovery: rebuild only a missing reverse mapping when the existing
+    // profile already contains the exact UID verified by Firebase Auth.
+    // Never overwrite a mapping that points to another Huka ID.
+    if (profile && String(profile.googleUid || "") === uid && !mappedProfileId) {
+      db.googleAccounts[uid] = ownerProfileId;
+      mappedProfileId = ownerProfileId;
+      saveDB();
+    }
     if (!profile || String(profile.googleUid || "") !== uid || mappedProfileId !== ownerProfileId) {
       recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_google_login",profileId:ownerProfileId,details:"Google UID is not mapped to the designated Owner Huka ID"});
       saveDB();
