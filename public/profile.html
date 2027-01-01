@@ -3063,7 +3063,7 @@ function renderProfile() {
     const name = profile.name || getUserName();
     const avatar = profile.avatar || profile.dp || "";
     const internalUserId = profile.id || profile.userId || getUserId();
-    const displayUserId = profile.displayId || (String(internalUserId) === "100001" ? "100" : internalUserId);
+    const displayUserId = profile.displayId || (String(internalUserId) === "100003" ? "100" : internalUserId);
     const ownerButton = $("ownerPanelButton");
     const ownerSettingsButton = $("ownerPanelSettingsButton");
     // The local authenticated Huka ID is the account being viewed. Prefer
