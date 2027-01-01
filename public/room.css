@@ -782,10 +782,22 @@ button {
 
 /* Member DP */
 .member-avatar-frame {
+  position: relative;
   flex-shrink: 0;
-  overflow: hidden;
+  overflow: visible;
+  isolation: isolate;
   border-radius: 50%;
   box-shadow: 0 0 10px rgba(180, 80, 255, 0.6);
+}
+
+.member-svip-frame {
+  position: absolute;
+  inset: -18%;
+  width: 136%;
+  height: 136%;
+  object-fit: contain;
+  z-index: 6;
+  pointer-events: none;
 }
 
 .member-avatar-frame img {
@@ -838,12 +850,12 @@ button {
 
 .room-svip-frame {
   position: absolute;
-  width: 125%;
-  height: 125%;
-  left: -12.5%;
-  top: -12.5%;
+  width: 136%;
+  height: 136%;
+  left: -18%;
+  top: -18%;
   object-fit: contain;
-  z-index: 5;
+  z-index: 6;
   pointer-events: none;
 }
 
