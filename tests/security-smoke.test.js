@@ -66,3 +66,16 @@ test("Owner and Staff panels include their expected security workflows", () => {
   assert.match(ownerPage, /Permission/i);
   assert.match(staffPage, /approval/i);
 });
+
+
+test("Owner identity is Huka ID 100002", () => {
+  assert.match(server, /const ownerProfileId = "100002"/);
+  assert.match(ownerPage, /Huka ID 100002/);
+});
+
+test("One-time test coin grant remains isolated to its original profile", () => {
+  const grantRoute = server.slice(server.indexOf('app.post("/api/admin/grant-test-coins"'), server.indexOf("const ALLOWED_SEATS", server.indexOf('app.post("/api/admin/grant-test-coins"')));
+  assert.match(grantRoute, /db\.profiles\["100003"\]/);
+  assert.match(grantRoute, /profileId: "100003"/);
+  assert.doesNotMatch(grantRoute, /100002/);
+});
