@@ -5122,3 +5122,16 @@ img.greedy-game-icon-floating {
   flex-direction:column !important;
   align-items:center !important;
 }
+
+
+/* MATCH LOWER MIC SEAT COLOURS TO THE UPPER VIP SEATS */
+#vipSeats .seat-avatar,
+#normalSeats .seat-avatar {
+  color:#ffd77a !important;
+  background:radial-gradient(circle,#49301f,#17100d) !important;
+  border:3px solid #f58c70 !important;
+  box-shadow:0 0 8px rgba(255,145,110,.5),inset 0 0 10px rgba(255,215,122,.18) !important;
+}
+#normalSeats .seat-card.empty-seat .seat-avatar {
+  filter:sepia(.7) saturate(1.25) !important;
+}
