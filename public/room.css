@@ -5147,3 +5147,29 @@ img.greedy-game-icon-floating {
 #normalSeats .seat-card.empty-seat .seat-avatar {
   filter:sepia(.7) saturate(1.25) !important;
 }
+
+
+/* Keep SVIP artwork outside the circular photo clip and show the full HD frame. */
+.seat-card .seat-avatar img.room-svip-frame {
+  position: absolute !important;
+  width: 136% !important;
+  height: 136% !important;
+  left: -18% !important;
+  top: -18% !important;
+  object-fit: contain !important;
+  border-radius: 0 !important;
+  z-index: 10 !important;
+  pointer-events: none !important;
+}
+
+.member-avatar-frame img.member-svip-frame {
+  position: absolute !important;
+  width: 136% !important;
+  height: 136% !important;
+  left: -18% !important;
+  top: -18% !important;
+  object-fit: contain !important;
+  border-radius: 0 !important;
+  z-index: 10 !important;
+  pointer-events: none !important;
+}
