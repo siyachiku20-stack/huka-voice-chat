@@ -66,3 +66,9 @@ test("Owner and Staff panels include their expected security workflows", () => {
   assert.match(ownerPage, /Permission/i);
   assert.match(staffPage, /approval/i);
 });
+
+
+test("Owner identity is Huka ID 100002", () => {
+  assert.match(server, /const ownerProfileId = "100002"/);
+  assert.match(ownerPage, /Huka ID 100002/);
+});
