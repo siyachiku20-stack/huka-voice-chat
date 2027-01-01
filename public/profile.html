@@ -1336,7 +1336,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button class="menu-item" onclick="openPage('Dress')">
+  <button type="button" class="menu-item" onclick="openDress()">
     <span class="menu-icon dress">🪷</span>
     <span class="menu-label" data-huka="dress">Dress</span>
     <span class="menu-arrow">›</span>
@@ -8135,7 +8135,7 @@ socket.on("disconnect", () => {
 document.querySelectorAll(".modal").forEach((modal) => {
     modal.addEventListener("click", (event) => {
         if (event.target === modal) {
-            modal.style.display = "none";
+            closeModal(modal.id);
         }
     });
 });
