@@ -1318,7 +1318,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button class="menu-item" onclick="openCPSpace()">
+  <button type="button" class="menu-item" onclick="openCPSpace()">
     <span class="menu-icon cp">💞</span>
     <span class="menu-label" data-huka="cpSpace">CP Space</span>
     <span class="menu-arrow">›</span>
@@ -1342,7 +1342,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button class="menu-item" onclick="openCDKey()">
+  <button type="button" class="menu-item" onclick="openCDKey()">
     <span class="menu-icon cdkey">🔐</span>
     <span class="menu-label">CD-KEY</span>
     <span class="menu-arrow">›</span>
@@ -1361,13 +1361,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button class="menu-item" onclick="openSupportCenter()">
+  <button type="button" class="menu-item" onclick="openSupportCenter()">
     <span class="menu-icon service">🎧</span>
     <span class="menu-label" data-huka="customerService">Customer Service</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button class="menu-item" onclick="openFeedback()">
+  <button type="button" class="menu-item" onclick="openFeedback()">
     <span class="menu-icon help">❔</span>
     <span class="menu-label" data-huka="helpFeedback">Help & Feedback</span>
     <span class="menu-arrow">›</span>
@@ -9186,171 +9186,4 @@ async function openFollowing() {
 
 <script src="/language.js" defer></script>
 </body>
-</html>  
- 
-            height:68px;
-            border-radius:50%;
-            object-fit:cover;
-            flex-shrink:0;
-        `;
-
-        const details = document.createElement("div");
-        details.style.cssText = "flex:1;min-width:0;";
-
-        const name = document.createElement("div");
-        name.textContent = follower.name || "User";
-        name.style.cssText = `
-            font-size:16px;
-            font-weight:bold;
-            color:#30233b;
-            overflow-wrap:anywhere;
-        `;
-
-        const id = document.createElement("div");
-        id.textContent = "ID: " + (follower.userId || "");
-        id.style.cssText = `
-            font-size:12px;
-            color:#8c8192;
-            margin-top:5px;
-        `;
-
-        details.append(name, id);
-        row.append(avatar, details);
-        content.appendChild(row);
-    });
-}  
-  
-/* ---------- FULL SCREEN FOLLOWING ---------- */
-
-async function openFollowing() {
-    const page = document.getElementById("profileListSection");
-    if (!page) return;
-
-    page.style.cssText = `
-        display:flex;
-        position:fixed;
-        inset:0;
-        width:100%;
-        height:100%;
-        z-index:999999;
-        background:#fff5dc;
-        flex-direction:column;
-        overflow:hidden;
-        padding:0;
-        margin:0;
-    `;
-
-    page.innerHTML = `
-        <div style="
-            height:55px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            position:relative;
-            background:#fff5dc;
-            flex-shrink:0;
-        ">
-            <button onclick="closeProfileList()" style="
-                position:absolute;
-                left:15px;
-                border:0;
-                background:none;
-                font-size:30px;
-                color:#333;
-            ">‹</button>
-
-            <h2 style="margin:0;color:#29202e;">Following</h2>
-        </div>
-
-        <div id="profileListContent" style="
-            flex:1;
-            overflow-y:auto;
-            padding:10px 15px;
-        ">Loading...</div>
-    `;
-
-    const result = await emitRequest("get-profile", {
-        userId: getUserId()
-    });
-
-    const content = document.getElementById("profileListContent");
-
-    if (!result || result.ok === false) {
-        content.textContent = "Following load nahi hua.";
-        return;
-    }
-
-    const following = result.profile?.following || [];
-
-    content.innerHTML = "";
-
-    if (!following.length) {
-        content.textContent = "Abhi aap kisi ko follow nahi kar rahe.";
-        return;
-    }
-
-    following.forEach(item => {
-        const userId = String(
-            typeof item === "object" ? item.userId || item.id : item
-        );
-
-        const row = document.createElement("div");
-
-        row.style.cssText = `
-            display:flex;
-            align-items:center;
-            gap:12px;
-            min-height:90px;
-            border-bottom:1px solid #eadfc9;
-            padding:10px 0;
-        `;
-
-        const avatar = document.createElement("img");
-        avatar.src = typeof item === "object"
-            ? item.avatar || "https://placehold.co/100"
-            : "https://placehold.co/100";
-
-        avatar.style.cssText = `
-            width:68px;
-            height:68px;
-            border-radius:50%;
-            object-fit:cover;
-            flex-shrink:0;
-        `;
-
-        const details = document.createElement("div");
-        details.style.cssText = "flex:1;min-width:0;";
-
-        const name = document.createElement("div");
-        name.textContent = typeof item === "object"
-            ? item.name || "User"
-            : "User";
-
-        name.style.cssText = `
-            font-size:16px;
-            font-weight:bold;
-            color:#30233b;
-            overflow-wrap:anywhere;
-        `;
-
-        const id = document.createElement("div");
-        id.textContent = "ID: " + userId;
-        id.style.cssText = `
-            font-size:12px;
-            color:#8c8192;
-            margin-top:5px;
-        `;
-
-        details.append(name, id);
-        row.append(avatar, details);
-        content.appendChild(row);
-    });
-}
-  
-</script>
-  
-
-<script src="/language.js" defer></script>
-</body>
-</html>  
- 
+</html>
