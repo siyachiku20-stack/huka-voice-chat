@@ -296,6 +296,14 @@
     </div>
   </div>
   
+  <div class="modal hidden" id="hukaPrivateChatModal" style="z-index:1000000">
+    <div class="modal-box" style="width:min(94vw,520px);height:min(82vh,680px);display:flex;flex-direction:column">
+      <div class="modal-header"><h3 id="hukaPrivateChatTitle">✉️ Private Chat</h3><button type="button" id="hukaPrivateChatClose" class="close-modal">✕</button></div>
+      <div id="hukaPrivateChatMessages" style="flex:1;min-height:180px;overflow-y:auto;display:flex;flex-direction:column;padding:10px"></div>
+      <div style="display:flex;gap:8px;padding-top:10px"><input id="hukaPrivateChatInput" maxlength="500" placeholder="Write a private message..." style="flex:1;min-width:0"><button type="button" id="hukaPrivateChatSend" class="primary-button">Send</button></div>
+    </div>
+  </div>
+
   <!-- INBOX MODAL -->
   <div class="modal hidden" id="inboxModal">
 
@@ -780,6 +788,8 @@
       </div>
 
     </div>
+
+    <button type="button" id="memberProfileMessageButton" class="primary-button" style="width:100%;margin:14px 0">✉️ Private Chat</button>
 
     <div class="member-profile-stats">
 
