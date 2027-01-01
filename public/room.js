@@ -675,6 +675,15 @@ function getLevelVehicleIcon(level) {
   return ({25:"🏍️",35:"🏎️",45:"🚗",55:"🏎️",65:"🛵",75:"🚙",85:"🏆",95:"🚀"})[Number(level)] || "🚘";
 }
 
+// Draw empty microphone seats immediately; the room snapshot will replace them
+// when the server connection is ready.
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!currentSeats.length) renderSeats();
+  }, { once: true });
+} else if (!currentSeats.length) {
+  renderSeats();
+}
 function renderSeats() {
   const vipContainer = $("vipSeats");
   const normalContainer = $("normalSeats");
@@ -5119,7 +5128,7 @@ function startMiniTicTacToe() {
     cells.map((_,i)=>'<button type="button" data-ttt-cell="'+i+'"></button>').join("") +
     '</div><button type="button" class="mini-game-restart" id="miniTicRestart">↻ Restart</button>');
   $("greedyMiniGameStage").querySelectorAll("[data-ttt-cell]").forEach((b,i)=>b.addEventListener("click",()=>{if(done||cells[i])return;cells[i]=turn;turn=turn==="X"?"O":"X";draw();}));
-  $("miniTicRestart").addEventListener("click",startMiniTicTacToe);
+  $("miniTicRestart")?.addEventListener("click",startMiniTicTacToe);
 }
 function startMiniReaction() {
   showMiniGameStage("Quick Tap", '<p class="mini-game-status" id="miniReactionStatus">Press Start, then tap when the panel turns green.</p><button type="button" class="mini-reaction-target" id="miniReactionTarget">Start</button>');
