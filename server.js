@@ -489,8 +489,8 @@ async function persistFirestoreSnapshot(snapshot) {
 
 
 /* DAILY FIRESTORE SNAPSHOTS
-   Retains seven daily copies in a separate Firestore collection.
-   Requires Firebase Admin credentials and Firestore access. */
+   Writes a complete snapshot, verifies every map's record count, then
+   retains a configurable history. Firebase billing/storage limits still apply. */
 let automaticBackupRunning = false;
 let lastAutomaticBackup = { at: 0, ok: null, error: "" };
 async function runAutomaticFirestoreBackup() {
@@ -499,15 +499,22 @@ async function runAutomaticFirestoreBackup() {
   const backupId = "daily-" + new Date().toISOString().replace(/[:.]/g, "-");
   const backupRef = firestore.collection("huka_voice_chat_backups").doc(backupId);
   try {
-    const latest = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").limit(1).get();
+    const latest = await firestore.collection("huka_voice_chat_backups").where("status", "==", "completed").orderBy("createdAt", "desc").limit(1).get();
     const latestAt = latest.empty ? 0 : Number(latest.docs[0].data()?.createdAt) || 0;
     if (latestAt && Date.now() - latestAt < 23 * 60 * 60 * 1000) {
       lastAutomaticBackup = { at: latestAt, ok: true, error: "" };
       return;
     }
-    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: 7 });
+
+    const snapshot = cloneForFirestore(db);
+    const recordCounts = {};
     for (const mapName of FIRESTORE_MAPS) {
-      const source = db[mapName] && typeof db[mapName] === "object" ? db[mapName] : {};
+      const source = snapshot[mapName] && typeof snapshot[mapName] === "object" ? snapshot[mapName] : {};
+      recordCounts[mapName] = Object.keys(source).length;
+    }
+    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: Number(process.env.HUKA_BACKUP_RETENTION_DAYS) || 30, recordCounts });
+    for (const mapName of FIRESTORE_MAPS) {
+      const source = snapshot[mapName] && typeof snapshot[mapName] === "object" ? snapshot[mapName] : {};
       const records = backupRef.collection("maps").doc(mapName).collection("records");
       const entries = Object.entries(source);
       for (let offset = 0; offset < entries.length; offset += 350) {
@@ -518,12 +525,30 @@ async function runAutomaticFirestoreBackup() {
         await batch.commit();
       }
     }
-    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(db.nextUserId) || 100001, nextRoomId: Number(db.nextRoomId) || 100001 }, { merge: true });
-    const old = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").get();
-    const expired = old.docs.slice(7);
-    for (const doc of expired) await firestore.recursiveDelete(doc.ref);
+
+    // Verify stored document counts before declaring this backup restorable.
+    for (const mapName of FIRESTORE_MAPS) {
+      const records = backupRef.collection("maps").doc(mapName).collection("records");
+      const stored = await records.count().get();
+      const actual = Number(stored.data()?.count) || 0;
+      if (actual !== recordCounts[mapName]) {
+        throw new Error("Backup verification failed for " + mapName + ": expected " + recordCounts[mapName] + ", found " + actual);
+      }
+    }
+
+    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(snapshot.nextUserId) || 100001, nextRoomId: Number(snapshot.nextRoomId) || 100001, verified: true }, { merge: true });
+
+    // Keep at least 30 completed backups by default. Never prune unless the
+    // newest backup has passed verification. Set the env var to change retention.
+    const retentionDays = Math.max(7, Math.min(365, Number(process.env.HUKA_BACKUP_RETENTION_DAYS) || 30));
+    const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+    const old = await firestore.collection("huka_voice_chat_backups").where("status", "==", "completed").orderBy("createdAt", "desc").get();
+    for (const doc of old.docs) {
+      const createdAt = Number(doc.data()?.createdAt) || 0;
+      if (createdAt && createdAt < cutoff && old.docs.length > 1) await firestore.recursiveDelete(doc.ref);
+    }
     lastAutomaticBackup = { at: Date.now(), ok: true, error: "" };
-    console.log("Automatic Firestore backup completed:", backupId);
+    console.log("Verified automatic Firestore backup completed:", backupId);
   } catch (error) {
     lastAutomaticBackup = { at: Date.now(), ok: false, error: String(error.message || "Automatic backup failed").slice(0, 180) };
     try { await backupRef.set({ status: "failed", error: lastAutomaticBackup.error, failedAt: Date.now() }, { merge: true }); } catch (_) {}
