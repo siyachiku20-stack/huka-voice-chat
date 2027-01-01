@@ -364,7 +364,7 @@ async function loadFirestoreDB() {
         value = { ...stored };
         delete value.__hukaKey;
         // Backward compatibility: older Firestore writes spread string values
-        // into numeric character keys (for example "100003" -> 0:"1"...5:"3").
+        // into numeric character keys (for example "100002" -> 0:"1"...5:"3").
         if (mapName === "googleAccounts") {
           const keys = Object.keys(value);
           if (keys.length && keys.every(item => /^\d+$/.test(item))) {
@@ -676,7 +676,7 @@ app.post("/api/owner/login", async (req, res) => {
     if (!idToken) return res.status(400).json({ok:false,message:"Google sign-in is required."});
     const decoded = await admin.auth().verifyIdToken(idToken);
     const uid = String(decoded.uid || "");
-    const ownerProfileId = "100003";
+    const ownerProfileId = "100002";
     const profile = db.profiles?.[ownerProfileId];
     db.googleAccounts ||= {};
     const rawGoogleMapping = db.googleAccounts[uid];
@@ -703,7 +703,7 @@ app.post("/api/owner/login", async (req, res) => {
     if (!profile || String(profile.googleUid || "") !== uid || mappedProfileId !== ownerProfileId) {
       recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_google_login",profileId:ownerProfileId,details:"Google UID is not mapped to the designated Owner Huka ID"});
       saveDB();
-      return res.status(403).json({ok:false,message:"This Google account is not verified as the Owner account for Huka ID 100003."});
+      return res.status(403).json({ok:false,message:"This Google account is not verified as the Owner account for Huka ID 100002."});
     }
     hukaOwnerLoginAttempts.delete(ip);
     const token = crypto.randomBytes(32).toString("hex");
@@ -722,7 +722,7 @@ app.post("/api/owner/login", async (req, res) => {
 app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   hukaOwnerSessions.delete(token);
-  recordSecurityEvent({type:"session",source:"owner",action:"owner_logout",profileId:String(hukaOwnerSessions.get(token)?.profileId||"100003"),userName:"Huka Owner",details:"Owner Panel logout"});
+  recordSecurityEvent({type:"session",source:"owner",action:"owner_logout",profileId:String(hukaOwnerSessions.get(token)?.profileId||"100002"),userName:"Huka Owner",details:"Owner Panel logout"});
   saveDB();
   res.json({ ok: true });
 });
@@ -730,7 +730,7 @@ app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
 app.post("/api/owner/security/revoke-session", requireHukaOwner, (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if (requestedId === "100" || requestedId === "100003") return res.status(403).json({ok:false,message:"Owner session cannot be revoked from this control."});
+  if (requestedId === "100" || requestedId === "100002") return res.status(403).json({ok:false,message:"Owner session cannot be revoked from this control."});
   const targetId = requestedId;
   const sockets = [...online.entries()].filter(([,user]) => String(user.id) === targetId || String(user.displayId) === targetId);
   if (!sockets.length) return res.status(404).json({ok:false,message:"No active app session found for this Huka ID."});
@@ -877,7 +877,7 @@ app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
   }
   db.staffRoles ||= {};
   const previousRole = db.staffRoles[profileId]?.role || "";
-  db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100003", assignedByRole: "owner", ownerManaged: true };
+  db.staffRoles[profileId] = { role, assignedAt: Date.now(), active: true, assignedById: "100002", assignedByRole: "owner", ownerManaged: true };
   db.coinSellers ||= {};
   if (role === "coin_seller") {
     const existingSeller = db.coinSellers[profileId] || {};
@@ -893,7 +893,7 @@ app.post("/api/owner/staff/assign", requireHukaOwner, (req, res) => {
 app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
   const profileId = String(req.body?.profileId || "").trim();
   if (!/^\\d{4,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if (profileId === "100" || profileId === "100003") return res.status(403).json({ok:false,message:"Owner role cannot be removed."});
+  if (profileId === "100" || profileId === "100002") return res.status(403).json({ok:false,message:"Owner role cannot be removed."});
   const assignment = db.staffRoles?.[profileId];
   if (!assignment) return res.status(404).json({ ok: false, message: "Staff assignment not found." });
   const removedRole = String(assignment.role || "");
@@ -917,14 +917,14 @@ app.post("/api/owner/staff/remove", requireHukaOwner, (req, res) => {
   res.json({ ok: true, profileId, removedRole, revokedStaffSessions, message:"Staff role removed. Active Staff Panel sessions have been logged out." });
 });
 app.get("/api/owner/staff/permissions/:profileId",requireHukaOwner,(req,res)=>{const profileId=String(req.params.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment||assignment.active===false)return res.status(404).json({ok:false,message:"Active staff assignment not found."});res.set("Cache-Control","no-store");res.json({ok:true,profileId,role:assignment.role,roleName:HUKA_STAFF_ROLES.find(x=>x.id===assignment.role)?.name||assignment.role,modules:HUKA_PERMISSION_CATALOG,base:HUKA_STAFF_MODULES[assignment.role]||[],effective:effectiveHukaStaffModules(assignment),permissions:assignment.permissions||{allow:[],deny:[]}});});
-app.post("/api/owner/staff/permissions",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment||assignment.active===false)return res.status(404).json({ok:false,message:"Active staff assignment not found."});const valid=new Set(HUKA_PERMISSION_CATALOG.map(x=>x.id));const allow=Array.isArray(req.body?.allow)?[...new Set(req.body.allow.map(String))]:[];const deny=Array.isArray(req.body?.deny)?[...new Set(req.body.deny.map(String))]:[];if([...allow,...deny].some(id=>!valid.has(id)))return res.status(400).json({ok:false,message:"Unknown permission selected."});const hours=Math.max(0,Math.min(8760,Number(req.body?.durationHours)||0));const previous=assignment.permissions||{allow:[],deny:[]};assignment.permissions={allow:allow.filter(id=>!deny.includes(id)),deny,expiresAt:hours?Date.now()+hours*3600000:0};assignment.permissionsUpdatedAt=Date.now();assignment.permissionsUpdatedBy="100003";db.staffPermissionHistory||=[];db.staffPermissionHistory.unshift({profileId,at:Date.now(),by:"100003",allow:assignment.permissions.allow,deny,expiresAt:assignment.permissions.expiresAt,previous});db.staffPermissionHistory=db.staffPermissionHistory.slice(0,2000);recordOwnerActivity({type:"staff",action:"permissions_updated",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Custom staff permissions updated"+(hours?" for "+hours+" hour(s)":" permanently")});saveDB();res.json({ok:true,message:"Custom permissions saved."+(hours?" Temporary access expires automatically.":""),effective:effectiveHukaStaffModules(assignment)});});
-app.post("/api/owner/staff/permissions/reset",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment)return res.status(404).json({ok:false,message:"Staff assignment not found."});db.staffPermissionHistory||=[];db.staffPermissionHistory.unshift({profileId,at:Date.now(),by:"100003",action:"reset_to_role_defaults",previous:assignment.permissions||null});db.staffPermissionHistory=db.staffPermissionHistory.slice(0,2000);delete assignment.permissions;delete assignment.permissionsUpdatedAt;delete assignment.permissionsUpdatedBy;recordOwnerActivity({type:"staff",action:"permissions_reset",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Restored default role permissions"});saveDB();res.json({ok:true,message:"Default role permissions restored.",effective:effectiveHukaStaffModules(assignment)});});
+app.post("/api/owner/staff/permissions",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment||assignment.active===false)return res.status(404).json({ok:false,message:"Active staff assignment not found."});const valid=new Set(HUKA_PERMISSION_CATALOG.map(x=>x.id));const allow=Array.isArray(req.body?.allow)?[...new Set(req.body.allow.map(String))]:[];const deny=Array.isArray(req.body?.deny)?[...new Set(req.body.deny.map(String))]:[];if([...allow,...deny].some(id=>!valid.has(id)))return res.status(400).json({ok:false,message:"Unknown permission selected."});const hours=Math.max(0,Math.min(8760,Number(req.body?.durationHours)||0));const previous=assignment.permissions||{allow:[],deny:[]};assignment.permissions={allow:allow.filter(id=>!deny.includes(id)),deny,expiresAt:hours?Date.now()+hours*3600000:0};assignment.permissionsUpdatedAt=Date.now();assignment.permissionsUpdatedBy="100002";db.staffPermissionHistory||=[];db.staffPermissionHistory.unshift({profileId,at:Date.now(),by:"100002",allow:assignment.permissions.allow,deny,expiresAt:assignment.permissions.expiresAt,previous});db.staffPermissionHistory=db.staffPermissionHistory.slice(0,2000);recordOwnerActivity({type:"staff",action:"permissions_updated",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Custom staff permissions updated"+(hours?" for "+hours+" hour(s)":" permanently")});saveDB();res.json({ok:true,message:"Custom permissions saved."+(hours?" Temporary access expires automatically.":""),effective:effectiveHukaStaffModules(assignment)});});
+app.post("/api/owner/staff/permissions/reset",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),assignment=db.staffRoles?.[profileId];if(!assignment)return res.status(404).json({ok:false,message:"Staff assignment not found."});db.staffPermissionHistory||=[];db.staffPermissionHistory.unshift({profileId,at:Date.now(),by:"100002",action:"reset_to_role_defaults",previous:assignment.permissions||null});db.staffPermissionHistory=db.staffPermissionHistory.slice(0,2000);delete assignment.permissions;delete assignment.permissionsUpdatedAt;delete assignment.permissionsUpdatedBy;recordOwnerActivity({type:"staff",action:"permissions_reset",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Restored default role permissions"});saveDB();res.json({ok:true,message:"Default role permissions restored.",effective:effectiveHukaStaffModules(assignment)});});
 
 
 app.get("/api/owner/staff/governance",requireHukaOwner,(req,res)=>{db.staffPermissionHistory||=[];db.staffActivityLog||=[];db.staffApprovalRequests||=[];res.set("Cache-Control","no-store");res.json({ok:true,permissionHistory:db.staffPermissionHistory.slice(0,150),activity:db.staffActivityLog.slice(0,200),approvals:db.staffApprovalRequests.slice(0,150),staff:Object.entries(db.staffRoles||{}).map(([profileId,a])=>({profileId,role:a.role,active:a.active!==false,blocked:a.staffAccessBlocked===true,expiresAt:Number(a.permissions?.expiresAt)||0}))});});
-app.post("/api/owner/staff/emergency-access",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),a=db.staffRoles?.[profileId];if(!a||profileId==="100003"||profileId==="100")return res.status(404).json({ok:false,message:"Staff member not found or protected."});a.staffAccessBlocked=req.body?.blocked===true;let revoked=0;if(a.staffAccessBlocked){for(const [t,x] of hukaStaffSessions.entries())if(String(x.profileId)===profileId){hukaStaffSessions.delete(t);revoked++;}}recordOwnerActivity({type:"staff",action:a.staffAccessBlocked?"emergency_access_block":"emergency_access_restore",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Owner "+(a.staffAccessBlocked?"blocked":"restored")+" staff access; "+revoked+" session(s) revoked."});saveDB();res.json({ok:true,blocked:a.staffAccessBlocked,revokedSessions:revoked});});
+app.post("/api/owner/staff/emergency-access",requireHukaOwner,(req,res)=>{const profileId=String(req.body?.profileId||"").trim(),a=db.staffRoles?.[profileId];if(!a||profileId==="100002"||profileId==="100")return res.status(404).json({ok:false,message:"Staff member not found or protected."});a.staffAccessBlocked=req.body?.blocked===true;let revoked=0;if(a.staffAccessBlocked){for(const [t,x] of hukaStaffSessions.entries())if(String(x.profileId)===profileId){hukaStaffSessions.delete(t);revoked++;}}recordOwnerActivity({type:"staff",action:a.staffAccessBlocked?"emergency_access_block":"emergency_access_restore",profileId,userName:String(db.profiles?.[profileId]?.name||"Staff"),details:"Owner "+(a.staffAccessBlocked?"blocked":"restored")+" staff access; "+revoked+" session(s) revoked."});saveDB();res.json({ok:true,blocked:a.staffAccessBlocked,revokedSessions:revoked});});
 app.post("/api/staff/approval-requests",requireHukaStaff,(req,res)=>{db.staffApprovalRequests||=[];const action=String(req.body?.action||"").trim().slice(0,80),details=String(req.body?.details||"").trim().slice(0,500);if(!action||details.length<5)return res.status(400).json({ok:false,message:"Add an action and details."});const item={id:"staff_approval_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),profileId:String(req.hukaStaff.profileId),role:req.hukaStaff.role,action,details,status:"pending",createdAt:Date.now()};db.staffApprovalRequests.unshift(item);db.staffApprovalRequests=db.staffApprovalRequests.slice(0,1000);saveDB();res.json({ok:true,request:item,message:"Approval request sent to Owner."});});
-app.post("/api/owner/staff/approval-decision",requireHukaOwner,(req,res)=>{db.staffApprovalRequests||=[];const item=db.staffApprovalRequests.find(x=>x.id===String(req.body?.id||""));if(!item)return res.status(404).json({ok:false,message:"Approval request not found."});if(item.status!=="pending")return res.status(409).json({ok:false,message:"Request already reviewed."});const decision=String(req.body?.decision||"");if(!["approved","rejected"].includes(decision))return res.status(400).json({ok:false,message:"Invalid decision."});item.status=decision;item.reviewedAt=Date.now();item.reviewedBy="100003";item.ownerNote=String(req.body?.note||"").slice(0,300);saveDB();res.json({ok:true,message:"Request "+decision+"."});});
+app.post("/api/owner/staff/approval-decision",requireHukaOwner,(req,res)=>{db.staffApprovalRequests||=[];const item=db.staffApprovalRequests.find(x=>x.id===String(req.body?.id||""));if(!item)return res.status(404).json({ok:false,message:"Approval request not found."});if(item.status!=="pending")return res.status(409).json({ok:false,message:"Request already reviewed."});const decision=String(req.body?.decision||"");if(!["approved","rejected"].includes(decision))return res.status(400).json({ok:false,message:"Invalid decision."});item.status=decision;item.reviewedAt=Date.now();item.reviewedBy="100002";item.ownerNote=String(req.body?.note||"").slice(0,300);saveDB();res.json({ok:true,message:"Request "+decision+"."});});
 // Staff sessions are short-lived and held in memory; every staff API checks role server-side.
 const hukaStaffSessions = new Map();
 
@@ -968,10 +968,10 @@ function staffAssignableRoles(role) {
 }
 // Staff appointments and removals are Owner-only. Keep legacy staff endpoints closed.
 app.post("/api/staff/roles/assign",requireHukaStaff,(req,res)=>{
-  return res.status(403).json({ok:false,message:"Only Owner ID 100003 can assign staff roles."});
+  return res.status(403).json({ok:false,message:"Only Owner ID 100002 can assign staff roles."});
 });
 app.post("/api/staff/roles/remove",requireHukaStaff,(req,res)=>{
-  return res.status(403).json({ok:false,message:"Only Owner ID 100003 can remove staff roles."});
+  return res.status(403).json({ok:false,message:"Only Owner ID 100002 can remove staff roles."});
 });
 
 app.get("/api/staff/coin-seller-sales",requireHukaStaff,(req,res,next)=>requireStaffModule("coin_sales_view",req,res,next),(req,res)=>{const sales=Array.isArray(db.coinSales)?db.coinSales:[];res.set("Cache-Control","no-store");res.json({ok:true,totalSales:sales.length,recentSales:sales.slice(-100).reverse().map(x=>({sellerId:String(x.sellerId||""),buyerId:String(x.buyerId||""),amount:Number(x.amount)||0,status:String(x.status||""),commissionCoins:Number(x.commissionCoins)||0,at:Number(x.at)||0,reference:String(x.reference||"")}))});});
@@ -1052,7 +1052,7 @@ app.post("/api/staff/content/toggle", requireHukaStaff, (req, res, next) =>
 
 app.get("/api/staff/reports", requireHukaStaff, (req, res, next) =>
   requireStaffModule("reports", req, res, next), (req, res) => {
-  const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100003");
+  const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100002");
   const allProfiles = Object.values(db.profiles || {});
   const allRooms = new Set([...Object.keys(db.rooms || {}), ...rooms.keys()]);
   const tickets = Object.values(db.supportTickets || {});
@@ -1094,7 +1094,7 @@ app.get("/api/staff/reports", requireHukaStaff, (req, res, next) =>
   }
   const report = {
     generatedAt: now,
-    users: {total:profiles.length, blocked:Object.keys(db.blockedUsers || {}).filter(id=>String(id)!=="100003").length},
+    users: {total:profiles.length, blocked:Object.keys(db.blockedUsers || {}).filter(id=>String(id)!=="100002").length},
     rooms: {total:allRooms.size, online:[...rooms.values()].filter(room=>room.members?.size>0).length},
     wallet: {totalCoins, walletActions, coinsAdded:walletAdded, coinsDeducted:walletDeducted},
     gifts: {totalSent:totalGifts, catalogueEnabled:getEffectiveGifts().length},
@@ -1211,7 +1211,7 @@ app.post("/api/coin-seller/sale",requireHukaStaff,requireHukaCoinSeller,(req,res
   const buyerId=String(req.body?.buyerId||"").trim();
   const amount=Number(req.body?.amount);
   const reference=String(req.body?.reference||"").trim().slice(0,100);
-  if(!/^\\d{1,20}$/.test(buyerId)||buyerId===sellerId||buyerId==="100003"||buyerId==="100") return res.status(400).json({ok:false,message:"Enter a valid non-owner Buyer Huka ID different from yours."});
+  if(!/^\\d{1,20}$/.test(buyerId)||buyerId===sellerId||buyerId==="100002"||buyerId==="100") return res.status(400).json({ok:false,message:"Enter a valid non-owner Buyer Huka ID different from yours."});
   if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000) return res.status(400).json({ok:false,message:"Enter a positive whole-number coin amount."});
   const seller=db.coinSellers?.[sellerId], buyer=db.profiles?.[buyerId];
   if(!seller||seller.active!==true) return res.status(403).json({ok:false,message:"Seller access is inactive."});
@@ -1258,8 +1258,8 @@ app.get("/api/staff/wallet/users", requireHukaStaff, (req, res, next) =>
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const users = Object.entries(db.profiles || {})
     .filter(([id, profile]) => {
-      const publicId = id === "100003" ? "100" : id;
-      return id !== "100003" && (!search || publicId.includes(search) ||
+      const publicId = id === "100002" ? "100" : id;
+      return id !== "100002" && (!search || publicId.includes(search) ||
         String(profile?.name || "").toLowerCase().includes(search));
     })
     .slice(0, 100)
@@ -1281,7 +1281,7 @@ app.post("/api/staff/wallet/adjust", requireHukaStaff, (req, res, next) =>
   const amount = Number(req.body?.amount);
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if (requestedId === "100" || requestedId === "100003") return res.status(403).json({ok:false,message:"The Owner wallet cannot be changed by Staff."});
+  if (requestedId === "100" || requestedId === "100002") return res.status(403).json({ok:false,message:"The Owner wallet cannot be changed by Staff."});
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) return res.status(400).json({ok:false,message:"Coin amount must be 1 to 1,000,000."});
   if (!["add","deduct"].includes(action)) return res.status(400).json({ok:false,message:"Choose add or deduct."});
   if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
@@ -1320,7 +1320,7 @@ app.get("/api/staff/svip/users", requireHukaStaff, (req, res, next) =>
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const now = Date.now();
   const users = Object.entries(db.profiles || {})
-    .filter(([id, profile]) => id !== "100003" &&
+    .filter(([id, profile]) => id !== "100002" &&
       (!search || id.toLowerCase().includes(search) ||
        String(profile?.name || "").toLowerCase().includes(search)))
     .slice(0, 100)
@@ -1346,7 +1346,7 @@ app.post("/api/staff/svip/adjust", requireHukaStaff, (req, res, next) =>
   const days = Number(req.body?.days);
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
   if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if (profileId === "100003") return res.status(403).json({ok:false,message:"The Owner SVIP cannot be changed by Staff."});
+  if (profileId === "100002") return res.status(403).json({ok:false,message:"The Owner SVIP cannot be changed by Staff."});
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
   if (!["grant","remove"].includes(action)) return res.status(400).json({ok:false,message:"Choose grant or remove."});
@@ -1466,7 +1466,7 @@ app.post("/api/owner/support/assign", requireHukaOwner, (req,res) => {
   if(!/^\d{4,20}$/.test(staffId)||!assignment||assignment.active===false||!HUKA_STAFF_MODULES[assignment.role]?.includes("support")||!profile)
     return res.status(400).json({ok:false,message:"Enter an active Support-authorized staff Huka ID."});
   ticket.assignedTo=staffId;ticket.assignedToName=String(profile.name||"Support Staff");ticket.updatedAt=Date.now();
-  ticket.history||=[];ticket.history.unshift({status:ticket.status,assignedTo:staffId,staffId:"100003",createdAt:Date.now()});ticket.history=ticket.history.slice(0,50);
+  ticket.history||=[];ticket.history.unshift({status:ticket.status,assignedTo:staffId,staffId:"100002",createdAt:Date.now()});ticket.history=ticket.history.slice(0,50);
   recordOwnerActivity({type:"support",action:"ticket_assigned",profileId:String(ticket.userId||""),userName:String(ticket.userName||"Huka User"),details:"Assigned ticket "+ticketId+" to Support staff "+staffId});
   saveDB();res.json({ok:true,message:"Ticket assigned to "+ticket.assignedToName+"."});
 });
@@ -1636,13 +1636,13 @@ app.get("/api/staff/users", requireHukaStaff, (req, res, next) =>
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const users = Object.entries(db.profiles || {})
     .filter(([id, profile]) => {
-      const publicId = id === "100003" ? "100" : id;
+      const publicId = id === "100002" ? "100" : id;
       return !search || publicId.includes(search) ||
         String(profile?.name || "").toLowerCase().includes(search);
     })
     .slice(0, 100)
     .map(([id, profile]) => ({
-      profileId: id === "100003" ? "100" : id,
+      profileId: id === "100002" ? "100" : id,
       name: String(profile?.name || "Huka User"),
       level: Number(profile?.level) || 1,
       svipLevel: Number(profile?.svipUntil) > Date.now() ? Number(profile?.svipLevel) || 1 : 0,
@@ -1661,10 +1661,10 @@ app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   if (reason.length < 4) return res.status(400).json({ok:false,message:"Please enter a reason (at least 4 characters)."});
-  const profileId = requestedId === "100" ? "100003" : requestedId;
+  const profileId = requestedId === "100" ? "100002" : requestedId;
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
-  if (profileId === "100003") return res.status(403).json({ok:false,message:"The Owner account cannot be blocked by Staff."});
+  if (profileId === "100002") return res.status(403).json({ok:false,message:"The Owner account cannot be blocked by Staff."});
   profile.moderation ||= {};
   profile.moderation.blocked = true;
   profile.moderation.reason = reason;
@@ -1681,14 +1681,14 @@ app.post("/api/staff/users/block", requireHukaStaff, (req, res, next) =>
     }
   }
   res.set("Cache-Control", "no-store");
-  return res.json({ok:true,profileId:profileId === "100003" ? "100" : profileId,blocked:true,message:"User blocked. Active session disconnected."});
+  return res.json({ok:true,profileId:profileId === "100002" ? "100" : profileId,blocked:true,message:"User blocked. Active session disconnected."});
 });
 
 app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
   requireStaffModule("user_unban", req, res, next), (req, res) => {
   const requestedId = String(req.body?.profileId || "").trim();
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  const profileId = requestedId === "100" ? "100003" : requestedId;
+  const profileId = requestedId === "100" ? "100002" : requestedId;
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
   profile.moderation ||= {};
@@ -1700,7 +1700,7 @@ app.post("/api/staff/users/unblock", requireHukaStaff, (req, res, next) =>
   profile.moderationHistory = profile.moderationHistory.slice(0, 50);
   saveDB();
   res.set("Cache-Control", "no-store");
-  return res.json({ok:true,profileId:profileId === "100003" ? "100" : profileId,blocked:false,message:"User unblocked. They can sign in again."});
+  return res.json({ok:true,profileId:profileId === "100002" ? "100" : profileId,blocked:false,message:"User unblocked. They can sign in again."});
 });
 
 app.get("/api/staff/rooms", requireHukaStaff, (req, res, next) =>
@@ -1770,7 +1770,7 @@ app.post("/api/staff/rooms/unlock", requireHukaStaff, (req, res, next) =>
 // Unified, persistent Owner Activity Log. Older per-user histories remain readable below.
 function recordUserActivity(profileId, entry) {
   const profile = db.profiles?.[String(profileId)];
-  if (!profile || String(profileId) === "100003") return;
+  if (!profile || String(profileId) === "100002") return;
   profile.activityHistory ||= [];
   profile.activityHistory.unshift({
     id: "user_activity_" + Date.now() + "_" + crypto.randomBytes(4).toString("hex"),
@@ -1823,8 +1823,8 @@ app.post("/api/owner/cd-keys/create", requireHukaOwner, (req, res) => {
   if (!Number.isSafeInteger(usageLimit) || usageLimit < 1 || usageLimit > 1000000) return res.status(400).json({ok:false,message:"Usage limit must be between 1 and 1,000,000."});
   if (!Number.isInteger(expiresInDays) || expiresInDays < 0 || expiresInDays > 3650) return res.status(400).json({ok:false,message:"Expiry must be 0–3650 days."});
   const now = Date.now();
-  db.cdKeys[code] = {reward, usageLimit, usedBy:[], redemptions:[], expiresAt:expiresInDays ? now + expiresInDays*86400000 : 0, enabled:true, createdAt:now, createdBy:"100003"};
-  recordOwnerActivity({type:"cdkey",action:"create",profileId:"100003",userName:"Huka Owner",details:"Created CD-KEY "+code+" for "+reward.toLocaleString("en-IN")+" Coins"});
+  db.cdKeys[code] = {reward, usageLimit, usedBy:[], redemptions:[], expiresAt:expiresInDays ? now + expiresInDays*86400000 : 0, enabled:true, createdAt:now, createdBy:"100002"};
+  recordOwnerActivity({type:"cdkey",action:"create",profileId:"100002",userName:"Huka Owner",details:"Created CD-KEY "+code+" for "+reward.toLocaleString("en-IN")+" Coins"});
   saveDB();
   res.json({ok:true,code,message:"CD-KEY created successfully."});
 });
@@ -1833,7 +1833,7 @@ app.post("/api/owner/cd-keys/toggle", requireHukaOwner, (req, res) => {
   const code = String(req.body?.code || "").trim().toUpperCase(), key = db.cdKeys?.[code];
   if (!key) return res.status(404).json({ok:false,message:"CD-KEY not found."});
   key.enabled = req.body?.enabled === true;
-  recordOwnerActivity({type:"cdkey",action:key.enabled?"enable":"disable",profileId:"100003",userName:"Huka Owner",details:(key.enabled?"Enabled":"Disabled")+" CD-KEY "+code});
+  recordOwnerActivity({type:"cdkey",action:key.enabled?"enable":"disable",profileId:"100002",userName:"Huka Owner",details:(key.enabled?"Enabled":"Disabled")+" CD-KEY "+code});
   saveDB();
   res.json({ok:true,message:key.enabled?"CD-KEY enabled.":"CD-KEY disabled."});
 });
@@ -1885,7 +1885,7 @@ app.post("/api/owner/rewards/upload", requireHukaOwner,
 app.get("/api/owner/rewards", requireHukaOwner, (req,res) => {
  db.ownerRewardCatalog ||= {};
  res.set("Cache-Control","no-store");
- res.json({ok:true,items:Object.values(db.ownerRewardCatalog),users:Object.entries(db.profiles||{}).filter(([id])=>id!=="100003").map(([id,p])=>({profileId:id,name:String(p?.name||"Huka User")})).slice(0,500)});
+ res.json({ok:true,items:Object.values(db.ownerRewardCatalog),users:Object.entries(db.profiles||{}).filter(([id])=>id!=="100002").map(([id,p])=>({profileId:id,name:String(p?.name||"Huka User")})).slice(0,500)});
 });
 app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  const action=String(req.body?.action||"add");
@@ -1895,14 +1895,14 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
   const reward=db.ownerRewardCatalog[id];
   if(!id||!reward)return res.status(404).json({ok:false,message:"Reward not found."});
   reward.enabled=reward.enabled!==true;
-  recordOwnerActivity({type:"reward",action:reward.enabled?"catalog_enable":"catalog_disable",profileId:"100003",userName:"Huka Owner",details:(reward.enabled?"Enabled ":"Disabled ")+reward.name+" in "+(reward.distribution==="paid"?"Paid Store":"Free catalog")});
+  recordOwnerActivity({type:"reward",action:reward.enabled?"catalog_enable":"catalog_disable",profileId:"100002",userName:"Huka Owner",details:(reward.enabled?"Enabled ":"Disabled ")+reward.name+" in "+(reward.distribution==="paid"?"Paid Store":"Free catalog")});
   saveDB();
   return res.json({ok:true,enabled:reward.enabled,message:reward.name+(reward.enabled?" is now visible":" is now hidden")+" in the catalog."});
  }
  if(action==="remove"){
   if(!id||!db.ownerRewardCatalog[id])return res.status(404).json({ok:false,message:"Reward not found."});
   delete db.ownerRewardCatalog[id];saveDB();
-  recordOwnerActivity({type:"reward",action:"catalog_remove",profileId:"100003",userName:"Huka Owner",details:"Removed reward "+id});saveDB();
+  recordOwnerActivity({type:"reward",action:"catalog_remove",profileId:"100002",userName:"Huka Owner",details:"Removed reward "+id});saveDB();
   return res.json({ok:true,message:"Reward removed from catalog. Existing user grants are unchanged."});
  }
  const name=clean(req.body?.name,60),type=String(req.body?.type||"");
@@ -1918,13 +1918,13 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  if(!["free","paid"].includes(distribution))return res.status(400).json({ok:false,message:"Choose Free Grant or Paid Store."});
  if(distribution==="paid"&&(!Number.isSafeInteger(priceCoins)||priceCoins<1||priceCoins>1000000000))return res.status(400).json({ok:false,message:"Paid Store price must be 1 to 1,000,000,000 Coins."});
  db.ownerRewardCatalog[rewardId]={id:rewardId,name,type,assetUrl,assetFormat,levelRequired,distribution,priceCoins:distribution==="paid"?priceCoins:0,createdAt:Date.now(),enabled:true};
- recordOwnerActivity({type:"reward",action:"catalog_add",profileId:"100003",userName:"Huka Owner",details:"Added "+type+" "+name});
+ recordOwnerActivity({type:"reward",action:"catalog_add",profileId:"100002",userName:"Huka Owner",details:"Added "+type+" "+name});
  saveDB();res.json({ok:true,item:db.ownerRewardCatalog[rewardId],message:"Reward added to Owner catalog."});
 });
 app.post("/api/owner/rewards/grant", requireHukaOwner, (req,res) => {
  const profileId=String(req.body?.profileId||"").trim(),rewardId=String(req.body?.rewardId||"").trim();
  const days=Number(req.body?.days||0),reason=clean(req.body?.reason||"Owner reward grant",200);
- if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100003")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
+ if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100002")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
  const profile=db.profiles?.[profileId],reward=db.ownerRewardCatalog?.[rewardId];
  if(!profile)return res.status(404).json({ok:false,message:"User not found."});
  if(!reward||reward.enabled!==true)return res.status(404).json({ok:false,message:"Reward not found or disabled."});
@@ -1933,25 +1933,25 @@ app.post("/api/owner/rewards/grant", requireHukaOwner, (req,res) => {
  profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
  const existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
  const now=Date.now(),expiresAt=days===0?0:now+days*86400000;
- if(existing){existing.grantedAt=now;existing.expiresAt=expiresAt;existing.grantedBy="100003";existing.reason=reason;}
- else profile.ownerGrantedRewards.push({rewardId,name:reward.name,type:reward.type,assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:reward.levelRequired,grantedAt:now,expiresAt,grantedBy:"100003",reason});
+ if(existing){existing.grantedAt=now;existing.expiresAt=expiresAt;existing.grantedBy="100002";existing.reason=reason;}
+ else profile.ownerGrantedRewards.push({rewardId,name:reward.name,type:reward.type,assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:reward.levelRequired,grantedAt:now,expiresAt,grantedBy:"100002",reason});
  profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
  recordOwnerActivity({type:"reward",action:"grant",profileId,userName:String(profile.name||"Huka User"),reason,details:"Granted "+reward.type+" "+reward.name+(days?" for "+days+" days":" permanently")});
  saveDB();res.json({ok:true,message:reward.name+" grant saved for Huka ID "+profileId+".",profileId,rewardId});
 });
 // OWNER-ONLY PROFILE FRAME: this route can grant a frame only to reserved Huka ID 100001.
 app.post("/api/owner/rewards/grant-owner-frame", requireHukaOwner, (req,res) => {
- const rewardId=String(req.body?.rewardId||"").trim(),profile=db.profiles?.["100003"],reward=db.ownerRewardCatalog?.[rewardId];
- if(!profile)return res.status(404).json({ok:false,message:"Reserved Owner profile 100003 was not found."});
+ const rewardId=String(req.body?.rewardId||"").trim(),profile=db.profiles?.["100002"],reward=db.ownerRewardCatalog?.[rewardId];
+ if(!profile)return res.status(404).json({ok:false,message:"Reserved Owner profile 100002 was not found."});
  if(!reward||reward.enabled!==true||reward.type!=="frame")return res.status(404).json({ok:false,message:"Choose an enabled Profile Frame."});
  if(reward.distribution==="paid")return res.status(400).json({ok:false,message:"Owner DP frames must be a free Owner-only grant."});
  profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
  const now=Date.now(),existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
- const grant={rewardId,name:reward.name,type:"frame",assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:1,grantedAt:now,expiresAt:0,grantedBy:"100003",reason:"Reserved Owner animated DP frame"};
+ const grant={rewardId,name:reward.name,type:"frame",assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:1,grantedAt:now,expiresAt:0,grantedBy:"100002",reason:"Reserved Owner animated DP frame"};
  if(existing)Object.assign(existing,grant);else profile.ownerGrantedRewards.push(grant);
  profile.frame=rewardId;
- recordOwnerActivity({type:"reward",action:"owner_dp_frame_enabled",profileId:"100003",userName:"Huka Owner",details:"Enabled Owner-only DP frame "+reward.name});
- saveDB();res.json({ok:true,message:reward.name+" is now assigned only to Owner Huka ID 100003."});
+ recordOwnerActivity({type:"reward",action:"owner_dp_frame_enabled",profileId:"100002",userName:"Huka Owner",details:"Enabled Owner-only DP frame "+reward.name});
+ saveDB();res.json({ok:true,message:reward.name+" is now assigned only to Owner Huka ID 100002."});
 });
 app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
  const rewardId=String(req.body?.rewardId||"").trim();
@@ -1963,21 +1963,21 @@ app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
  const now=Date.now(),expiresAt=days===0?0:now+days*86400000;
  let granted=0;
  for(const [profileId,profile] of Object.entries(db.profiles||{})){
-  if(profileId==="100"||profileId==="100003"||!profile)continue;
+  if(profileId==="100"||profileId==="100002"||!profile)continue;
   profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
   const existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
-  if(existing){existing.grantedAt=now;existing.expiresAt=expiresAt;existing.grantedBy="100003";existing.reason=reason;}
-  else profile.ownerGrantedRewards.push({rewardId,name:reward.name,type:reward.type,assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:reward.levelRequired,grantedAt:now,expiresAt,grantedBy:"100003",reason});
+  if(existing){existing.grantedAt=now;existing.expiresAt=expiresAt;existing.grantedBy="100002";existing.reason=reason;}
+  else profile.ownerGrantedRewards.push({rewardId,name:reward.name,type:reward.type,assetUrl:reward.assetUrl,assetFormat:reward.assetFormat||"",levelRequired:reward.levelRequired,grantedAt:now,expiresAt,grantedBy:"100002",reason});
   profile.ownerGrantedRewards=profile.ownerGrantedRewards.slice(-100);
   granted++;
  }
- recordOwnerActivity({type:"reward",action:"grant_all",profileId:"100003",userName:"Huka Owner",reason,details:"Granted "+reward.type+" "+reward.name+" to "+granted+" users"+(days?" for "+days+" days":" permanently")});
+ recordOwnerActivity({type:"reward",action:"grant_all",profileId:"100002",userName:"Huka Owner",reason,details:"Granted "+reward.type+" "+reward.name+" to "+granted+" users"+(days?" for "+days+" days":" permanently")});
  saveDB();
  res.json({ok:true,granted,message:reward.name+" granted to "+granted+" users (Owner excluded)."});
 });
 app.post("/api/owner/rewards/revoke", requireHukaOwner, (req,res) => {
  const profileId=String(req.body?.profileId||"").trim(),rewardId=String(req.body?.rewardId||"").trim();
- if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100003")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
+ if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100002")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
  const profile=db.profiles?.[profileId];if(!profile)return res.status(404).json({ok:false,message:"User not found."});
  const before=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards.length:0;
  profile.ownerGrantedRewards=(profile.ownerGrantedRewards||[]).filter(x=>x.rewardId!==rewardId);
@@ -1989,7 +1989,7 @@ app.post("/api/owner/rewards/revoke", requireHukaOwner, (req,res) => {
 app.get("/api/owner/users", requireHukaOwner, (req, res) => {
   const search = String(req.query.search || "").trim().toLowerCase().slice(0, 60);
   const users = Object.entries(db.profiles || {})
-    .filter(([id, profile]) => id !== "100003" && (
+    .filter(([id, profile]) => id !== "100002" && (
       !search || id.includes(search) || String(profile?.name || "").toLowerCase().includes(search)
     ))
     .slice(0, 100)
@@ -2010,7 +2010,7 @@ app.get("/api/owner/users", requireHukaOwner, (req, res) => {
 app.post("/api/owner/users/profile-details", requireHukaOwner, (req, res) => {
   const profileId = String(req.body?.profileId || "").trim();
   if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if (profileId === "100" || profileId === "100003") return res.status(403).json({ok:false,message:"Owner profile details are protected."});
+  if (profileId === "100" || profileId === "100002") return res.status(403).json({ok:false,message:"Owner profile details are protected."});
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
   const age = Number(req.body?.age), country = clean(req.body?.country,60), gender = clean(req.body?.gender,20);
@@ -2032,8 +2032,8 @@ app.post("/api/owner/users/moderation", requireHukaOwner, (req, res) => {
   const reason = String(req.body?.reason || "").trim().slice(0, 250);
   if (!/^\d{1,20}$/.test(requestedId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
   if (!["block","unblock"].includes(action)) return res.status(400).json({ok:false,message:"Choose block or unblock."});
-  const profileId = requestedId === "100" ? "100003" : requestedId;
-  if (profileId === "100003") return res.status(403).json({ok:false,message:"Owner account cannot be blocked."});
+  const profileId = requestedId === "100" ? "100002" : requestedId;
+  if (profileId === "100002") return res.status(403).json({ok:false,message:"Owner account cannot be blocked."});
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"User not found."});
   profile.moderation ||= {};
@@ -2074,7 +2074,7 @@ app.post("/api/owner/users/wallet", requireHukaOwner, (req, res) => {
   const amount = Number(req.body?.amount);
   const reason = String(req.body?.reason || "").trim().slice(0,250);
   if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if (profileId === "100" || profileId === "100003") return res.status(403).json({ok:false,message:"Owner wallet is protected from dashboard adjustments."});
+  if (profileId === "100" || profileId === "100002") return res.status(403).json({ok:false,message:"Owner wallet is protected from dashboard adjustments."});
   if (!["add","deduct"].includes(action)) return res.status(400).json({ok:false,message:"Choose add or deduct."});
   if (!Number.isSafeInteger(amount) || amount < 1) return res.status(400).json({ok:false,message:"Enter a positive whole-number coin amount within the safe integer limit."});
   if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
@@ -2085,7 +2085,7 @@ app.post("/api/owner/users/wallet", requireHukaOwner, (req, res) => {
   if (!Number.isSafeInteger(newCoins) || newCoins < 0) return res.status(400).json({ok:false,message:"Insufficient coins for deduction."});
   profile.coins = newCoins;
   profile.walletHistory ||= [];
-  profile.walletHistory.unshift({id:"owner_wallet_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:action === "add" ? "owner_coin_add" : "owner_coin_deduct",amount:action === "add" ? amount : -amount,note:reason,ownerId:"100003",oldBalance:oldCoins,newBalance:newCoins,date:Date.now()});
+  profile.walletHistory.unshift({id:"owner_wallet_"+Date.now()+"_"+crypto.randomBytes(4).toString("hex"),type:action === "add" ? "owner_coin_add" : "owner_coin_deduct",amount:action === "add" ? amount : -amount,note:reason,ownerId:"100002",oldBalance:oldCoins,newBalance:newCoins,date:Date.now()});
   profile.walletHistory = profile.walletHistory.slice(0,100);
   recordOwnerActivity({type:"wallet",action,profileId,userName:String(profile.name || "Huka User"),reason,amount:action === "add" ? amount : -amount,oldBalance:oldCoins,newBalance:newCoins,details:action === "add" ? "Coins added" : "Coins deducted"});
   saveDB();
@@ -2104,7 +2104,7 @@ app.post("/api/owner/users/svip", requireHukaOwner, (req, res) => {
   const days = Number(req.body?.days);
   const reason = String(req.body?.reason || "").trim().slice(0,250);
   if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  if (profileId === "100" || profileId === "100003") return res.status(403).json({ok:false,message:"Owner SVIP is protected from dashboard adjustments."});
+  if (profileId === "100" || profileId === "100002") return res.status(403).json({ok:false,message:"Owner SVIP is protected from dashboard adjustments."});
   if (!["grant","remove"].includes(action)) return res.status(400).json({ok:false,message:"Choose grant or remove."});
   if (reason.length < 4) return res.status(400).json({ok:false,message:"Enter a reason of at least 4 characters."});
   if (action === "grant" && (!Number.isInteger(level) || level < 1 || level > 11)) return res.status(400).json({ok:false,message:"SVIP level must be 1 to 11."});
@@ -2122,7 +2122,7 @@ app.post("/api/owner/users/svip", requireHukaOwner, (req, res) => {
     profile.svipUntil = 0;
   }
   profile.svipHistory ||= [];
-  profile.svipHistory.unshift({action,oldLevel,oldUntil,newLevel:action === "grant" ? level : 0,newUntil:action === "grant" ? profile.svipUntil : 0,days:action === "grant" ? days : 0,reason,ownerId:"100003",date:now});
+  profile.svipHistory.unshift({action,oldLevel,oldUntil,newLevel:action === "grant" ? level : 0,newUntil:action === "grant" ? profile.svipUntil : 0,days:action === "grant" ? days : 0,reason,ownerId:"100002",date:now});
   profile.svipHistory = profile.svipHistory.slice(0,100);
   recordOwnerActivity({type:"svip",action,profileId,userName:String(profile.name || "Huka User"),reason,oldLevel,newLevel:action === "grant" ? level : 0,oldUntil,newUntil:action === "grant" ? profile.svipUntil : 0,details:action === "grant" ? "SVIP granted / extended" : "SVIP removed"});
   saveDB();
@@ -2201,7 +2201,7 @@ app.post("/api/owner/rooms/transfer", requireHukaOwner, (req, res) => {
   const roomId = String(req.body?.roomId || "").trim();
   const requestedOwner = String(req.body?.ownerId || "").trim();
   if (!/^\\d{1,20}$/.test(roomId) || !/^\\d{1,20}$/.test(requestedOwner)) return res.status(400).json({ok:false,message:"Enter valid Room ID and Huka ID."});
-  const ownerId = requestedOwner === "100" ? "100003" : requestedOwner;
+  const ownerId = requestedOwner === "100" ? "100002" : requestedOwner;
   const profile = db.profiles?.[ownerId];
   if (!profile) return res.status(404).json({ok:false,message:"New room owner Huka ID was not found."});
   const live = rooms.get(roomId), saved = db.rooms?.[roomId];
@@ -2247,8 +2247,8 @@ app.post("/api/owner/rooms/delete", requireHukaOwner, (req, res) => {
 app.get("/api/owner/user-activity", requireHukaOwner, (req, res) => {
   const requested = String(req.query.profileId || "").trim();
   if (!/^\d{1,20}$/.test(requested)) return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
-  const profileId = requested === "100" ? "100003" : requested;
-  if (profileId === "100003") return res.status(403).json({ok:false,message:"Owner account activity is not shown in this user history."});
+  const profileId = requested === "100" ? "100002" : requested;
+  if (profileId === "100002") return res.status(403).json({ok:false,message:"Owner account activity is not shown in this user history."});
   const profile = db.profiles?.[profileId];
   if (!profile) return res.status(404).json({ok:false,message:"Huka user not found."});
   const name = String(profile.name || "Huka User");
@@ -2283,7 +2283,7 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
 
   // Include older actions already saved in each profile's history.
   for (const [profileId, profile] of Object.entries(db.profiles || {})) {
-    if (profileId === "100003" || !profile) continue;
+    if (profileId === "100002" || !profile) continue;
     const userName = String(profile.name || "Huka User");
     for (const item of profile.moderationHistory || []) {
       if (item.by !== "owner") continue;
@@ -2564,11 +2564,11 @@ app.get("/api/owner/data-protection", requireHukaOwner, (req, res) => {
   const profiles = db.profiles && typeof db.profiles === "object" ? db.profiles : {};
   const numericIds = Object.keys(profiles).filter(id => /^\d+$/.test(id)).map(Number);
   const highestId = numericIds.length ? Math.max(...numericIds) : 100001;
-  const ownerProfile = profiles["100003"];
+  const ownerProfile = profiles["100002"];
   const nextUserId = Number(db.nextUserId) || 100001;
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, generatedAt: Date.now(), checks: {
-    ownerProfile: Boolean(ownerProfile && String(ownerProfile.id) === "100003"),
+    ownerProfile: Boolean(ownerProfile && String(ownerProfile.id) === "100002"),
     ownerPublicIdReserved: true, nextUserIdSafe: nextUserId > highestId,
     accountDeletion: "disabled"
   }, counts: { profiles: Object.keys(profiles).length, highestNumericId: highestId, nextUserId: Math.max(nextUserId, highestId + 1) } });
@@ -2599,11 +2599,11 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
   const incoming = backup.data;
   const required = ["profiles","rooms","inbox","blockedUsers","families","events","supportTickets","contentItems"];
   for (const key of required) if (!incoming[key] || typeof incoming[key] !== "object" || Array.isArray(incoming[key])) return res.status(400).json({ ok: false, message: "Backup is missing valid " + key + " data." });
-  if (!incoming.profiles["100003"] || String(incoming.profiles["100003"].id) !== "100003") return res.status(400).json({ ok: false, message: "Backup must contain protected Owner profile 100003." });
+  if (!incoming.profiles["100002"] || String(incoming.profiles["100002"].id) !== "100002") return res.status(400).json({ ok: false, message: "Backup must contain protected Owner profile 100002." });
   const objectOrEmpty = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
   // Keep the currently active Owner profile intact even when restoring an older backup.
-  const protectedOwnerProfile = db.profiles?.["100003"] || incoming.profiles["100003"];
-  const restoredProfiles = { ...incoming.profiles, "100003": protectedOwnerProfile };
+  const protectedOwnerProfile = db.profiles?.["100002"] || incoming.profiles["100002"];
+  const restoredProfiles = { ...incoming.profiles, "100002": protectedOwnerProfile };
   const currentNumericProfileIds = Object.keys(db.profiles || {}).filter(id => /^\d+$/.test(id)).map(Number);
   const restored = {
     ...db, nextUserId: Math.max(100001, Number(incoming.nextUserId) || 100001, Number(db.nextUserId) || 100001, ...currentNumericProfileIds.map(id => id + 1)), nextRoomId: Math.max(100001, Number(incoming.nextRoomId) || 100001),
@@ -2628,7 +2628,7 @@ app.post("/api/owner/backup/restore", requireHukaOwner, (req, res) => {
 app.get("/api/owner/complaints", requireHukaOwner, (req,res)=>{
  const search=String(req.query.search||"").trim().toLowerCase().slice(0,80);
  const tickets=Object.values(db.supportTickets||{}).map(t=>({kind:"ticket",id:String(t.id),userId:String(t.userId||""),userName:String(t.userName||"Huka User"),subject:String(t.subject||"Support request"),category:String(t.category||"General Help"),assignedTo:String(t.assignedTo||""),assignedToName:String(t.assignedToName||"Unassigned"),message:String(t.message||""),status:String(t.status||"pending"),createdAt:Number(t.createdAt)||0,replies:Array.isArray(t.replies)?t.replies:[]}));
- const feedback=[];for(const [uid,p] of Object.entries(db.profiles||{})){if(uid==="100003")continue;(Array.isArray(p.feedback)?p.feedback:[]).forEach((v,i)=>feedback.push({kind:"feedback",id:"feedback:"+uid+":"+i,userId:uid,userName:String(p.name||"Huka User"),subject:"Profile feedback",message:String(v.message||""),status:String(v.status||"new"),createdAt:Number(v.date)||0}));}
+ const feedback=[];for(const [uid,p] of Object.entries(db.profiles||{})){if(uid==="100002")continue;(Array.isArray(p.feedback)?p.feedback:[]).forEach((v,i)=>feedback.push({kind:"feedback",id:"feedback:"+uid+":"+i,userId:uid,userName:String(p.name||"Huka User"),subject:"Profile feedback",message:String(v.message||""),status:String(v.status||"new"),createdAt:Number(v.date)||0}));}
  const items=[...tickets,...feedback].filter(x=>!search||[x.id,x.userId,x.userName,x.subject,x.message,x.status].some(v=>String(v||"").toLowerCase().includes(search))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,250);
  res.set("Cache-Control","no-store");res.json({ok:true,total:items.length,items});
 });
@@ -2650,7 +2650,7 @@ app.get("/api/owner/coin-sellers", requireHukaOwner, (req, res) => {
 });
 app.post("/api/owner/coin-sellers/assign", requireHukaOwner, (req,res) => {
   const profileId=String(req.body?.profileId||"").trim(), stock=Number(req.body?.stock||0), commissionRate=Number(req.body?.commissionRate||0);
-  if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100003") return res.status(400).json({ok:false,message:"Enter a valid non-Owner Huka ID."});
+  if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100002") return res.status(400).json({ok:false,message:"Enter a valid non-Owner Huka ID."});
   if(!db.profiles?.[profileId]) return res.status(404).json({ok:false,message:"Huka user not found."});
   if(!Number.isSafeInteger(stock)||stock<0) return res.status(400).json({ok:false,message:"Enter a valid whole-number coin stock."});
   if(!Number.isFinite(commissionRate)||commissionRate<0||commissionRate>50) return res.status(400).json({ok:false,message:"Commission must be between 0 and 50 percent."});
@@ -2659,7 +2659,7 @@ app.post("/api/owner/coin-sellers/assign", requireHukaOwner, (req,res) => {
   if(!Number.isSafeInteger(nextStock)) return res.status(400).json({ok:false,message:"Seller stock would exceed the safe coin limit."});
   db.coinSellers[profileId]={profileId,name:String(db.profiles[profileId].name||"Huka User"),active:true,stock:nextStock,commissionRate,createdAt:Number(existing?.createdAt)||Date.now(),updatedAt:Date.now()};
   db.staffRoles ||= {};
-  db.staffRoles[profileId]={role:"coin_seller",assignedAt:Date.now(),active:true,assignedById:"100003",assignedByRole:"owner"};
+  db.staffRoles[profileId]={role:"coin_seller",assignedAt:Date.now(),active:true,assignedById:"100002",assignedByRole:"owner"};
   recordOwnerActivity({type:"coin_seller",action:existing?"seller_stock_added":"seller_assigned",profileId,userName:String(db.profiles[profileId].name||"Huka User"),amount:stock,details:"Assigned/added "+stock+" Coins of seller inventory; commission "+commissionRate+"%"});
   saveDB();res.json({ok:true,message:existing?"Seller stock updated.":"Coin Seller assigned successfully.",seller:db.coinSellers[profileId]});
 });
@@ -2667,7 +2667,7 @@ app.post("/api/owner/wallet/credit", requireHukaOwner, (req,res) => {
   let profileId=String(req.body?.profileId||"").trim();
   const amount=Number(req.body?.amount);
   const note=String(req.body?.note||"Owner wallet credit").trim().slice(0,120)||"Owner wallet credit";
-  if(profileId==="100") profileId="100003";
+  if(profileId==="100") profileId="100002";
   if(!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid existing Huka ID."});
   if(!Number.isSafeInteger(amount)||amount<1) return res.status(400).json({ok:false,message:"Enter a positive whole-number coin amount."});
   const profile=db.profiles?.[profileId];
@@ -2711,7 +2711,7 @@ app.post("/api/owner/coin-sellers/sale", requireHukaOwner, (req,res) => {
 });
 app.post("/api/owner/coin-sellers/remove", requireHukaOwner, (req,res) => {
   const profileId=String(req.body?.profileId||"").trim(), seller=db.coinSellers?.[profileId];
-  if(!/^\d{4,20}$/.test(profileId)||profileId==="100"||profileId==="100003") return res.status(400).json({ok:false,message:"Enter a valid non-Owner Huka ID."});
+  if(!/^\d{4,20}$/.test(profileId)||profileId==="100"||profileId==="100002") return res.status(400).json({ok:false,message:"Enter a valid non-Owner Huka ID."});
   if(!seller) return res.status(404).json({ok:false,message:"Coin Seller not found."});
   seller.active=false;seller.updatedAt=Date.now();
   if (db.staffRoles?.[profileId]?.role === "coin_seller") delete db.staffRoles[profileId];
@@ -2741,7 +2741,7 @@ app.get("/api/owner/gift-transactions", requireHukaOwner, (req, res) => {
 app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
-  const users = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100003").map(([, profile]) => profile);
+  const users = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100002").map(([, profile]) => profile);
   const roomsList = Object.values(db.rooms || {});
   const tickets = Object.values(db.supportTickets || {});
   const giftsSent = users.reduce((sum, profile) => sum + (Array.isArray(profile.giftHistory) ? profile.giftHistory.length : 0), 0);
@@ -2768,7 +2768,7 @@ app.get("/api/owner/analytics", requireHukaOwner, (req, res) => {
       activeRooms: [...rooms.values()].filter(room => room.members && room.members.size > 0).length,
       totalCoins,
       activeSvip,
-      blockedUsers: Object.keys(db.blockedUsers || {}).filter(id => String(id) !== "100003").length,
+      blockedUsers: Object.keys(db.blockedUsers || {}).filter(id => String(id) !== "100002").length,
       openSupport: tickets.filter(ticket => ticket.status === "pending" || ticket.status === "in_progress").length,
       giftHistoryRecords: giftsSent
     },
@@ -2804,7 +2804,7 @@ app.get("/api/owner/health", requireHukaOwner, async (req, res) => {
       firestore: { status: firestoreConnected ? "connected" : (firestore ? "disconnected" : "not_configured"), latencyMs: firestoreLatencyMs, lastSaveAt: lastFirestoreDatabaseSave.at || null, lastSaveOk: lastFirestoreDatabaseSave.ok, lastSaveError: lastFirestoreDatabaseSave.error, connectionError: firestoreError }
     },
     automaticBackup: { configured: Boolean(firestore), running: automaticBackupRunning, lastAt: lastAutomaticBackup.at || null, lastOk: lastAutomaticBackup.ok, lastError: lastAutomaticBackup.error || "" },
-    counts: { totalUsers: Object.keys(db.profiles || {}).filter(id => String(id) !== "100003").length, onlineUsers: online.size, runtimeErrors: Object.keys(db.runtimeErrors || {}).length }
+    counts: { totalUsers: Object.keys(db.profiles || {}).filter(id => String(id) !== "100002").length, onlineUsers: online.size, runtimeErrors: Object.keys(db.runtimeErrors || {}).length }
   });
 });
 app.get("/api/owner/live-activity", requireHukaOwner, (req, res) => {
@@ -2823,7 +2823,7 @@ app.get("/api/owner/live-activity", requireHukaOwner, (req, res) => {
   res.json({ok:true,generatedAt:now,totals:{onlineUsers:onlineUsers.length,activeRooms:activeRooms.length,recentActivity:recentActivity.length},onlineUsers,activeRooms,recentActivity});
 });
 app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
-  const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100003");
+  const profiles = Object.entries(db.profiles || {}).filter(([id]) => String(id) !== "100002");
   const allProfiles = Object.values(db.profiles || {});
   const roomRecords = Object.values(db.rooms || {});
   const tickets = Object.values(db.supportTickets || {});
@@ -2845,7 +2845,7 @@ app.get("/api/owner/overview", requireHukaOwner, (req, res) => {
     stats: {
       users: profiles.length,
       online: online.size,
-      blocked: Object.keys(db.blockedUsers || {}).filter(id => String(id) !== "100003").length,
+      blocked: Object.keys(db.blockedUsers || {}).filter(id => String(id) !== "100002").length,
       rooms: roomRecords.length,
       activeRooms: [...rooms.values()].filter(room => room.members && room.members.size > 0).length,
       gifts: typeof getEffectiveGifts === "function" ? getEffectiveGifts().length : (Array.isArray(GIFTS) ? GIFTS.length : 0),
@@ -2892,7 +2892,7 @@ button{background:#d946a6;color:#fff;font-weight:bold}small{color:#d8c8e6}#resul
 <script>
 document.getElementById("grantForm").addEventListener("submit", async function(e){
  e.preventDefault();
- if(!confirm("Grant 300,000,000 test coins to profile 100003 once?")) return;
+ if(!confirm("Grant 300,000,000 test coins to profile 100002 once?")) return;
  const key=document.getElementById("secret").value;
  const out=document.getElementById("result");
  out.textContent="Processing...";
@@ -2909,7 +2909,7 @@ document.getElementById("grantForm").addEventListener("submit", async function(e
 });
 
 /* TEMPORARY ONE-TIME TEST COIN GRANT
-   Fixed target: profile 100003 only.
+   Fixed target: profile 100002 only.
    Remove this route and HUKA_ADMIN_COIN_KEY after use. */
 app.post("/api/admin/grant-test-coins", (req, res) => {
   const configuredKey = process.env.HUKA_ADMIN_COIN_KEY || "";
@@ -2939,9 +2939,9 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
     });
   }
 
-  const profile = db.profiles["100003"];
+  const profile = db.profiles["100002"];
 
-  if (!profile || String(profile.id) !== "100003") {
+  if (!profile || String(profile.id) !== "100002") {
     return res.status(404).json({
       ok: false,
       message: "Profile 100001 was not found; no coins were changed"
@@ -2960,7 +2960,7 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
   profile.walletHistory = profile.walletHistory.slice(0, 100);
 
   db.adminCoinGrants[grantId] = {
-    profileId: "100003",
+    profileId: "100002",
     amount,
     grantedAt: Date.now()
   };
@@ -2968,10 +2968,10 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
   saveDB();
 
   for (const [socketId, user] of online.entries()) {
-    if (String(user.id) === "100003") {
+    if (String(user.id) === "100002") {
       user.coins = profile.coins;
       io.to(socketId).emit("profile-update", {
-        id: "100003",
+        id: "100002",
         coins: profile.coins
       });
     }
@@ -2979,7 +2979,7 @@ app.post("/api/admin/grant-test-coins", (req, res) => {
 
   return res.json({
     ok: true,
-    profileId: "100003",
+    profileId: "100002",
     granted: amount,
     coins: profile.coins
   });
@@ -4527,7 +4527,7 @@ const rooms = new Map();
 function getPublicOnlineCount(){
   const count=online.size;
   if(db.appSettings?.ownerPrivacy?.hideOwnerOnlineStatus!==true)return count;
-  const ownerSockets=[...online.values()].filter(user=>String(user.id)==="100003").length;
+  const ownerSockets=[...online.values()].filter(user=>String(user.id)==="100002").length;
   return Math.max(0,count-ownerSockets);
 }
 
@@ -5851,11 +5851,11 @@ function getMembers(room) {
     return {
       id: user.id,
       userId: user.id,
-      displayId: String(user.id) === "100003" && db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true
+      displayId: String(user.id) === "100002" && db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true
         ? "Huka User"
         : (profile.customId && Number(profile.customId.expiresAt || 0) > Date.now()
           ? String(profile.customId.value || "")
-          : (String(user.id) === "100003" ? "100" : String(user.id))),
+          : (String(user.id) === "100002" ? "100" : String(user.id))),
       equippedLevelTheme: Number(profile.equippedLevelTheme) || 0,
       equippedLevelVehicle: Number(profile.equippedLevelVehicle) || 0,
       equippedLevelEntrance: Number(profile.equippedLevelEntrance) || 0,
@@ -5884,9 +5884,9 @@ function getMembers(room) {
       socketId,
       seat: seatIndex === -1 ? null : seatIndex + 1,
       micOn: room.micStates.get(socketId) !== false,
-      isOwner: String(room.ownerId) === String(user.id) || String(user.id) === "100003",
+      isOwner: String(room.ownerId) === String(user.id) || String(user.id) === "100002",
       isAdmin: room.admins.has(user.id),
-      staffRole: String(user.id) === "100003" ? "owner" : (db.staffRoles?.[String(user.id)]?.active !== false ? (db.staffRoles?.[String(user.id)]?.role || "") : ""),
+      staffRole: String(user.id) === "100002" ? "owner" : (db.staffRoles?.[String(user.id)]?.active !== false ? (db.staffRoles?.[String(user.id)]?.role || "") : ""),
       isCoinSeller: db.coinSellers?.[String(user.id)]?.active === true
     };
   }).filter(Boolean);
@@ -6025,7 +6025,7 @@ function getRoomList() {
     if (room) roomMap.set(String(room.id), room);
   }
   return [...roomMap.values()]
-    .filter(room => !(hideOwnerRoom && String(room.ownerId) === "100003"))
+    .filter(room => !(hideOwnerRoom && String(room.ownerId) === "100002"))
     .map(room => {
       const ownerProfile = db.profiles?.[String(room.ownerId || "")] || {};
       const ownerName = String(
@@ -6353,7 +6353,7 @@ io.on("connection", socket => {
     }
     db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
     if (db.appSettings.googleLoginEnabled === false) return reply(callback,{ok:false,error:"Google Login is temporarily disabled by Huka Owner."});
-    if (db.appSettings.maintenanceMode === true && (!profile || String(profile.id || id) !== "100003")) {
+    if (db.appSettings.maintenanceMode === true && (!profile || String(profile.id || id) !== "100002")) {
       return reply(callback,{ok:false,error:"Huka Voice Chat is temporarily under maintenance. Please try again later."});
     }
     if (!profile && db.appSettings.registrationEnabled === false) {
@@ -6380,7 +6380,7 @@ io.on("connection", socket => {
       saveDB();
     }
     // Keep 100001 as the stable internal key; show 100 as the owner's public Huka ID.
-    profile.displayId = id === "100003" ? "100" : id;
+    profile.displayId = id === "100002" ? "100" : id;
     profile.coins=Number(profile.coins)||0;profile.diamonds=Number(profile.diamonds)||0;
     profile.ownedFrames||=["frame_free"];profile.bagItems||=[];
     profile.equippedCosmetics||={vehicle:"",chatBubble:"",profileCard:"",rgbName:"",entryEffect:"",micEffect:"",nameDecoration:"",specialEffect:""};
@@ -6493,7 +6493,7 @@ socket.on("get-profile", (data, callback) => {
         userId: String(user.id),
         name: viewerProfile.name || user.name || "User",
         avatar: viewerProfile.avatar || user.avatar || "",
-        anonymous: String(user.id) === "100003" && db.appSettings?.ownerPrivacy?.anonymousProfileVisits === true,
+        anonymous: String(user.id) === "100002" && db.appSettings?.ownerPrivacy?.anonymousProfileVisits === true,
         count: 1,
         lastSeenAt: Date.now()
       };
@@ -6504,7 +6504,7 @@ socket.on("get-profile", (data, callback) => {
     // Visitor ka latest naam aur DP update karo
     visitor.name = viewerProfile.name || user.name || "User";
     visitor.avatar = viewerProfile.avatar || user.avatar || "";
-    visitor.anonymous = String(user.id) === "100003" && db.appSettings?.ownerPrivacy?.anonymousProfileVisits === true;
+    visitor.anonymous = String(user.id) === "100002" && db.appSettings?.ownerPrivacy?.anonymousProfileVisits === true;
     
     saveDB();
   }
@@ -6523,10 +6523,10 @@ socket.on("get-profile", (data, callback) => {
   // Public ID is display-only; lookups and permissions continue using internal IDs.
   const activeCustomId = profile.customId && Number(profile.customId.expiresAt || 0) > Date.now() ? String(profile.customId.value || "") : "";
   if (profile.customId && !activeCustomId) { profile.customId = null; saveDB(); }
-  result.displayId = String(profile.id || targetId || user.id) === "100003" && db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true ? "Huka User" : (activeCustomId || (String(profile.id || targetId || user.id) === "100003" ? "100" : String(profile.id || targetId || user.id)));
+  result.displayId = String(profile.id || targetId || user.id) === "100002" && db.appSettings?.ownerPrivacy?.hideOwnerProfileId === true ? "Huka User" : (activeCustomId || (String(profile.id || targetId || user.id) === "100002" ? "100" : String(profile.id || targetId || user.id)));
   result.customId = activeCustomId ? { value:activeCustomId, expiresAt:Number(profile.customId.expiresAt), level:Number(profile.customId.level) } : null;
   result.claimedCustomIdRewards = Array.isArray(profile.claimedCustomIdRewards) ? profile.claimedCustomIdRewards : [];
-  result.staffRole = String(profile.id || targetId || user.id) === "100003"
+  result.staffRole = String(profile.id || targetId || user.id) === "100002"
     ? "owner"
     : (db.staffRoles?.[String(profile.id || targetId || user.id)]?.active !== false
         ? (db.staffRoles?.[String(profile.id || targetId || user.id)]?.role || "")
@@ -10913,7 +10913,7 @@ socket.on("leave-family", callback => {
       return reply(callback, { ok: false, message: "Your Google session has expired. Please log in again and retry." });
     }
     if (String(decoded.uid || "") !== googleUid) return reply(callback, { ok: false, message: "Account verification failed. Please log in again." });
-    if (userId === "100003") return reply(callback, { ok: false, message: "The primary Owner account cannot be deleted from the user screen. Contact the project administrator for a verified ownership and transfer review." });
+    if (userId === "100002") return reply(callback, { ok: false, message: "The primary Owner account cannot be deleted from the user screen. Contact the project administrator for a verified ownership and transfer review." });
 
     let before = null;
     try {
