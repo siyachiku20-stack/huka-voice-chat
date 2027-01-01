@@ -38,7 +38,7 @@ button {
 
 .profile-header {
   padding: 28px 20px 20px;
-  min-height: 0;
+  min-height: 320px;
   background: transparent !important;
   position: relative;
 }
@@ -7647,28 +7647,48 @@ async function contactManager() {
 
 /* ---------- SETTINGS ---------- */
 
-function openSettings() {
+function ensureHukaSettingsLayers() {
     const settingsPage = $("settingsFullPage");
     const subPage = $("settingSubPage");
-    if (!settingsPage || !subPage) return;
+    // Keep full-screen settings outside page containers/stacking contexts.
+    [settingsPage, subPage].forEach(page => {
+        if (page && page.parentElement !== document.body) document.body.appendChild(page);
+        if (page) {
+            page.style.position = "fixed";
+            page.style.inset = "0";
+            page.style.width = "100%";
+            page.style.height = "100%";
+            page.style.minHeight = "100vh";
+            page.style.overflowY = "auto";
+            page.style.zIndex = "2147483000";
+            page.style.pointerEvents = "auto";
+        }
+    });
+    return { settingsPage, subPage };
+}
+
+function openSettings() {
+    const { settingsPage, subPage } = ensureHukaSettingsLayers();
+    if (!settingsPage || !subPage) {
+        showToast("Settings page load nahi hua. Page refresh karke dobara try karein.");
+        return;
+    }
     settingsPage.style.display = "block";
     settingsPage.style.visibility = "visible";
-    settingsPage.style.pointerEvents = "auto";
-    settingsPage.style.zIndex = "999999";
     subPage.style.display = "none";
     window.scrollTo(0, 0);
 }
 
 function closeSettings() {
-    const settingsPage = $("settingsFullPage");
-    const subPage = $("settingSubPage");
+    const { settingsPage, subPage } = ensureHukaSettingsLayers();
     if (settingsPage) settingsPage.style.display = "none";
     if (subPage) subPage.style.display = "none";
 }
 
 function backToSettings() {
-    $("settingSubPage").style.display = "none";
-    $("settingsFullPage").style.display = "block";
+    const { settingsPage, subPage } = ensureHukaSettingsLayers();
+    if (subPage) subPage.style.display = "none";
+    if (settingsPage) settingsPage.style.display = "block";
 }
 
 function openSettingPage(type) {
