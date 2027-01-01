@@ -12,7 +12,7 @@
 </head>
 <body><main class="wrap">
 <header class="head"><div><div class="brand">👑 Huka <span>Owner Panel</span></div><div class="muted">Secure app management</div></div><button id="logout" class="btn secondary hidden">Logout</button></header>
-<section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Sign in with the Google account linked to Huka ID 100003. Access is verified securely by the Huka server.</p><button id="ownerGoogleLogin" class="btn" type="button">🔵 Continue with Google</button><div id="loginError" class="error"></div></section>
+<section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Sign in with the Google account linked to Huka ID 100003. Access is verified securely by the Huka server.</p><button id="ownerGoogleLogin" class="btn" type="button" onclick="window.hukaOwnerGoogleLogin()">🔵 Continue with Google</button><div id="loginError" class="error"></div></section>
 <section id="dashboard" class="hidden">
 <div class="owner-identity">
  <div class="owner-avatar">👑</div>
@@ -247,6 +247,31 @@
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+window.hukaOwnerGoogleLogin=async function(){
+ const button=document.getElementById('ownerGoogleLogin');
+ const err=document.getElementById('loginError');
+ if(button)button.disabled=true;
+ err.textContent='Opening Google sign-in…';
+ try{
+  if(!window.firebase||!firebase.auth)throw new Error('Google sign-in SDK did not load. Refresh the page and try again.');
+  const cfg={apiKey:"AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w",authDomain:"huka-voice-chat.firebaseapp.com",projectId:"huka-voice-chat",storageBucket:"huka-voice-chat.firebasestorage.app",messagingSenderId:"99109803783",appId:"1:99109803783:web:d31f5232066e107399d7a2"};
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  const auth=firebase.auth();
+  const provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  const result=await auth.signInWithPopup(provider);
+  const idToken=await result.user.getIdToken(true);
+  err.textContent='Checking Owner access…';
+  const response=await fetch('/api/owner/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.message||'Owner login failed');
+  window.location.reload();
+ }catch(e){
+  err.textContent=e.code==='auth/popup-blocked'?'Popup blocked. Allow pop-ups for huka-voice-chat.onrender.com and try again.':(e.message||'Google sign-in failed.');
+ }finally{if(button)button.disabled=false;}
+};
+</script>
 <script>
 const ownerFirebaseConfig={apiKey:"AIzaSyCeVr9gsidV_0kPpDq1mc__QwLdvQu4p6w",authDomain:"huka-voice-chat.firebaseapp.com",projectId:"huka-voice-chat",storageBucket:"huka-voice-chat.firebasestorage.app",messagingSenderId:"99109803783",appId:"1:99109803783:web:d31f5232066e107399d7a2"};
 if(!firebase.apps.length)firebase.initializeApp(ownerFirebaseConfig);
@@ -832,17 +857,7 @@ async function loadStaffGovernance(){const msg=document.getElementById("staffGov
 document.getElementById("refreshStaffGovernance").addEventListener("click",loadStaffGovernance);document.getElementById("blockStaffAccess").addEventListener("click",()=>setEmergencyStaffAccess(true));document.getElementById("restoreStaffAccess").addEventListener("click",()=>setEmergencyStaffAccess(false));async function setEmergencyStaffAccess(blocked){const id=document.getElementById("emergencyStaffSelect").value,msg=document.getElementById("staffGovernanceMessage");if(!id){msg.textContent="Choose a staff member first.";return;}if(!confirm((blocked?"Block":"Restore")+" Staff Panel access for Huka ID "+id+"?"))return;try{const r=await fetch("/api/owner/staff/emergency-access",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId:id,blocked})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not update access");msg.textContent=d.message||("Access "+(blocked?"blocked":"restored"));await loadStaffGovernance();}catch(e){msg.textContent=e.message;}}document.getElementById("previewStaffPermissions").addEventListener("click",()=>{const id=document.getElementById("permissionStaffSelect").value;if(!id){document.getElementById("staffGovernanceMessage").textContent="Select a staff member in Custom Staff Permissions first.";return;}const selected=[...document.querySelectorAll("#permissionModules input[data-permission]:checked")].map(x=>x.closest("label").innerText.trim());document.getElementById("staffGovernanceMessage").textContent="Preview for Huka ID "+id+": "+(selected.join(" · ")||"No modules enabled");});
 document.querySelectorAll("[data-owner-find]").forEach(button=>button.addEventListener("click",()=>{const term=button.dataset.ownerFind;const headings=[...document.querySelectorAll("#dashboard h2,#dashboard h3")];const target=headings.find(h=>h.textContent.toLowerCase().includes(term.toLowerCase()))||headings.find(h=>term.toLowerCase().includes(h.textContent.toLowerCase()));if(target){target.scrollIntoView({behavior:"smooth",block:"start"});target.setAttribute("tabindex","-1");target.focus({preventScroll:true});}}));
 function showDashboard(){loginView.classList.add('hidden');dashboard.classList.remove('hidden');logoutButton.classList.remove('hidden');loadOwnerPrivacySettings();}
-document.getElementById('ownerGoogleLogin').addEventListener('click',async()=>{
- const err=document.getElementById('loginError');err.textContent='Verifying Google account…';
- try{
-  let user=ownerAuth.currentUser;
-  if(!user){const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});const result=await ownerAuth.signInWithPopup(provider);user=result.user;}
-  const idToken=await user.getIdToken(true);
-  const r=await fetch('/api/owner/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})});
-  const d=await r.json();if(!r.ok)throw new Error(d.message||'Owner login failed');
-  token=d.token;showDashboard();await loadDashboard();
- }catch(x){err.textContent=x.message||'Google Owner login failed.';}
-});
+
 logoutButton.addEventListener('click',async()=>{try{await fetch('/api/owner/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}finally{token='';dashboard.classList.add('hidden');loginView.classList.remove('hidden');logoutButton.classList.add('hidden')}});
 
 async function loadOwnerPrivacySettings(){
