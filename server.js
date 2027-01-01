@@ -1815,17 +1815,18 @@ app.post("/api/owner/cd-keys/toggle", requireHukaOwner, (req, res) => {
 app.post("/api/owner/rewards/upload", requireHukaOwner,
   express.raw({ type: () => true, limit: "25mb" }),
   async (req, res) => {
-    const format = String(req.headers["x-asset-format"] || "").toLowerCase();
+    const requestedFormat = String(req.headers["x-asset-format"] || "").toLowerCase();
     const bytes = req.body;
-    if (!["png", "gif", "apng", "webp", "svga", "mp4"].includes(format) || !Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
+    if (!Buffer.isBuffer(bytes) || !bytes.length) return res.status(400).json({ok:false,message:"Choose a valid animation file."});
     const isPng = bytes.length >= 8 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-    const isPngStatic = format === "png" && isPng;
-    const isGif = format === "gif" && bytes.length >= 6 && ["GIF87a","GIF89a"].includes(bytes.subarray(0,6).toString("ascii"));
-    const isApng = format === "apng" && isPng && bytes.includes(Buffer.from("acTL"));
-    const isWebp = format === "webp" && bytes.length >= 12 && bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP";
-    const isSvga = format === "svga" && bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
-    const isMp4 = format === "mp4" && bytes.length >= 12 && bytes.toString("ascii",4,8) === "ftyp";
-    if (!(isPngStatic || isGif || isApng || isWebp || isSvga || isMp4)) return res.status(400).json({ok:false,message:"File content does not match the selected format."});
+    const isGif = bytes.length >= 6 && ["GIF87a","GIF89a"].includes(bytes.subarray(0,6).toString("ascii"));
+    const isApng = isPng && bytes.includes(Buffer.from("acTL"));
+    const isWebp = bytes.length >= 12 && bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP";
+    const isSvga = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+    const isMp4 = bytes.length >= 12 && bytes.toString("ascii",4,8) === "ftyp";
+    const format = isApng ? "apng" : isGif ? "gif" : isWebp ? "webp" : isSvga ? "svga" : isMp4 ? "mp4" : isPng ? "png" : "";
+    if (!format) return res.status(400).json({ok:false,message:"Unsupported file content. Choose a real PNG, GIF, APNG, WebP, SVGA or MP4 file."});
+    if (requestedFormat && requestedFormat !== format && !(requestedFormat === "png" && format === "apng")) return res.status(400).json({ok:false,message:"Detected " + format.toUpperCase() + " file, but " + requestedFormat.toUpperCase() + " was selected. Select the detected format and retry."});
     if (!firebaseReady) return res.status(503).json({ok:false,message:"Firebase Admin is not connected. Configure FIREBASE_SERVICE_ACCOUNT first."});
     const bucketName = firebaseStorageBucketName || String(admin.app().options.storageBucket || "").trim();
     if (!bucketName) return res.status(503).json({ok:false,message:"Set FIREBASE_STORAGE_BUCKET to your Firebase Storage bucket name."});
