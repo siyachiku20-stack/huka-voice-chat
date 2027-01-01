@@ -104,6 +104,23 @@ jobs:
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug
 
+      - name: Report Android signing certificate fingerprints
+        shell: bash
+        run: |
+          {
+            echo "## Android signing certificate fingerprints"
+            if [[ -f android/signing/huka-release.keystore ]]; then
+              echo "Release certificate:"
+              keytool -list -v -keystore android/signing/huka-release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep 'SHA256:'
+            else
+              echo "Release certificate: not configured"
+            fi
+            if [[ -f "$HOME/.android/debug.keystore" ]]; then
+              echo "Debug certificate:"
+              keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep 'SHA256:'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Android test APK
         uses: actions/upload-artifact@v4
         with:
