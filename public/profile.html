@@ -1172,7 +1172,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
   <div class="profile-cover" id="profileCover">
     <div class="profile-cover-brand" id="profileCoverBrand">
       <img src="/assets/huka-default-dp.svg" alt="Huka logo">
-      <span>HUKA VOICE CHAT</span>
+      <span aria-hidden="true" style="display:none"></span>
     </div>
     <img id="profileCoverImage" alt="Profile cover">
     <button class="profile-cover-action" id="profileCoverAction" type="button" onclick="openEdit()" style="display:none">🖼️ Add Profile Cover</button>
@@ -3334,19 +3334,7 @@ function renderProfile() {
         const level = Math.max(1, Math.min(100, Number(profile.level) || 1));
         $("profileLevel").textContent = level;
         renderProfileThrone(level);
-        const levelPart = $("profileLevel").parentElement;
-        let title = document.getElementById("profileRoyalTitle");
-        if (!title && levelPart) {
-            title = document.createElement("span");
-            title.id = "profileRoyalTitle";
-            title.className = "huka-royal-title";
-            levelPart.appendChild(title);
-        }
-        const tier = level >= 100 ? "HUKA LEGEND" : level >= 80 ? "LEGEND" : level >= 50 ? "MASTER" : level >= 25 ? "ELITE" : level >= 10 ? "ROYAL" : "RISING STAR";
-        if (title) {
-            title.textContent = "✦ " + tier + " ✦";
-            title.dataset.tier = tier.toLowerCase().replace(/\\s+/g, "-");
-        }
+        document.getElementById("profileRoyalTitle")?.remove();
         const isLevel100 = level >= 100;
         const profileNameElement = $("profileName");
         if (profileNameElement) {
