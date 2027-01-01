@@ -651,11 +651,23 @@ app.post("/api/owner/login", async (req, res) => {
     const ownerProfileId = "100003";
     const profile = db.profiles?.[ownerProfileId];
     db.googleAccounts ||= {};
-    let mappedProfileId = String(db.googleAccounts[uid] || "");
-    // Safe recovery: rebuild only a missing reverse mapping when the existing
-    // profile already contains the exact UID verified by Firebase Auth.
-    // Never overwrite a mapping that points to another Huka ID.
-    if (profile && String(profile.googleUid || "") === uid && !mappedProfileId) {
+    const rawGoogleMapping = db.googleAccounts[uid];
+    let mappedProfileId = "";
+    if (rawGoogleMapping && typeof rawGoogleMapping === "object" && !Array.isArray(rawGoogleMapping)) {
+      if (Object.prototype.hasOwnProperty.call(rawGoogleMapping, "__hukaValue")) {
+        mappedProfileId = String(rawGoogleMapping.__hukaValue || "");
+      } else {
+        const legacyKeys = Object.keys(rawGoogleMapping);
+        if (legacyKeys.length && legacyKeys.every(key => /^\d+$/.test(key))) {
+          mappedProfileId = legacyKeys.sort((a,b) => Number(a)-Number(b)).map(key => String(rawGoogleMapping[key])).join("");
+        }
+      }
+    } else {
+      mappedProfileId = String(rawGoogleMapping || "");
+    }
+    // Repair only when the Firebase-verified UID also matches the existing
+    // Owner profile. Never overwrite a mapping to a different Huka ID.
+    if (profile && String(profile.googleUid || "") === uid && (!rawGoogleMapping || (mappedProfileId === ownerProfileId && typeof rawGoogleMapping !== "string"))) {
       db.googleAccounts[uid] = ownerProfileId;
       mappedProfileId = ownerProfileId;
       saveDB();
