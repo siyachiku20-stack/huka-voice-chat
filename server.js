@@ -427,8 +427,10 @@ async function persistFirestoreSnapshot(snapshot) {
     nextUserId: Number(snapshot.nextUserId) || 100001,
     nextRoomId: Number(snapshot.nextRoomId) || 100001,
     updatedAt: Date.now(),
-    schemaVersion: 1,
-    initialized: false
+    schemaVersion: 1
+    // Do not set initialized=false during routine saves. If a write is
+    // interrupted, startup must still know that Firestore already contains
+    // the authoritative database and must not overwrite it with local state.
   };
 
   await rootRef.set(metadata, { merge: true });
