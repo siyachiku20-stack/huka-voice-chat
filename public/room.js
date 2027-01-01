@@ -494,7 +494,7 @@ function updateRoomSettings(settings) {
   }
 
   if ($("roomDescription")) {
-    $("roomDescription")?.textContent =
+    $("\1").\2 =
       settings.description || "Welcome to Huka Lounge";
   }
 
