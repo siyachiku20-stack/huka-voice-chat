@@ -5996,13 +5996,20 @@ function getRoomList() {
   }
   return [...roomMap.values()]
     .filter(room => !(hideOwnerRoom && String(room.ownerId) === "100001"))
-    .map(room => ({
-      id: room.id, name: room.name, dp: room.dp || "",
-      owner: room.ownerName || room.owner || "Room Host", ownerId: room.ownerId,
-      members: Number(room.members?.size) || 0,
-      seats: room.seats?.length || room.seatCount || 9,
-      locked: room.settings?.locked || room.locked
-    }));
+    .map(room => {
+      const ownerProfile = db.profiles?.[String(room.ownerId || "")] || {};
+      const ownerName = String(
+        ownerProfile.name || ownerProfile.username || ownerProfile.displayName ||
+        room.ownerName || room.owner || "Room Host"
+      );
+      return {
+        id: room.id, name: room.name, dp: room.dp || "",
+        owner: ownerName, ownerName, ownerId: room.ownerId,
+        members: Number(room.members?.size) || 0,
+        seats: room.seats?.length || room.seatCount || 9,
+        locked: room.settings?.locked || room.locked
+      };
+    });
 }
 
 function updateRooms() {
