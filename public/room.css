@@ -5173,3 +5173,47 @@ img.greedy-game-icon-floating {
   z-index: 10 !important;
   pointer-events: none !important;
 }
+
+
+/* SVIP 6–11 room vehicles: use the complete room viewport, not the small travel-animation frame. */
+.huka-svip-bike-entry:has(.huka-svip-bike-video--svip-6),
+.huka-svip-bike-entry:has(.huka-svip-bike-video--svip-7),
+.huka-svip-bike-entry:has(.huka-svip-bike-video--svip-8),
+.huka-svip-bike-entry:has(.huka-svip-bike-video--svip-9),
+.huka-svip-bike-entry:has(.huka-svip-bike-video--svip-10),
+.huka-svip-bike-entry:has(.huka-svip-bike-video--svip-11) {
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  display:grid!important;
+  place-items:center!important;
+  background:#05030d!important;
+  overflow:hidden!important;
+  z-index:2147483500!important;
+}
+.huka-svip-bike-entry .huka-svip-bike-video--svip-6,
+.huka-svip-bike-entry .huka-svip-bike-video--svip-7,
+.huka-svip-bike-entry .huka-svip-bike-video--svip-8,
+.huka-svip-bike-entry .huka-svip-bike-video--svip-9,
+.huka-svip-bike-entry .huka-svip-bike-video--svip-10,
+.huka-svip-bike-entry .huka-svip-bike-video--svip-11 {
+  position:relative!important;
+  inset:auto!important;
+  left:auto!important;
+  bottom:auto!important;
+  display:block!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:100vw!important;
+  max-height:100dvh!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  transform:none!important;
+  animation:none!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+}
