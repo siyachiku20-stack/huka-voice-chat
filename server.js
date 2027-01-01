@@ -427,8 +427,10 @@ async function persistFirestoreSnapshot(snapshot) {
     nextUserId: Number(snapshot.nextUserId) || 100001,
     nextRoomId: Number(snapshot.nextRoomId) || 100001,
     updatedAt: Date.now(),
-    schemaVersion: 1,
-    initialized: false
+    schemaVersion: 1
+    // Do not set initialized=false during routine saves. If a write is
+    // interrupted, startup must still know that Firestore already contains
+    // the authoritative database and must not overwrite it with local state.
   };
 
   await rootRef.set(metadata, { merge: true });
@@ -438,6 +440,14 @@ async function persistFirestoreSnapshot(snapshot) {
       ? snapshot[mapName]
       : {};
     const previous = firestoreCache.get(mapName) || new Map();
+
+    // Refuse a catastrophic empty snapshot for the primary identity/data maps.
+    // A transient bad in-memory state must never erase the whole live dataset.
+    if (["profiles", "rooms", "googleAccounts"].includes(mapName) &&
+        previous.size > 0 && Object.keys(source).length === 0) {
+      throw new Error("Refusing empty Firestore snapshot for protected map: " + mapName);
+    }
+
     const next = new Map();
     const writes = [];
 
@@ -479,8 +489,8 @@ async function persistFirestoreSnapshot(snapshot) {
 
 
 /* DAILY FIRESTORE SNAPSHOTS
-   Retains seven daily copies in a separate Firestore collection.
-   Requires Firebase Admin credentials and Firestore access. */
+   Writes a complete snapshot, verifies every map's record count, then
+   retains a configurable history. Firebase billing/storage limits still apply. */
 let automaticBackupRunning = false;
 let lastAutomaticBackup = { at: 0, ok: null, error: "" };
 async function runAutomaticFirestoreBackup() {
@@ -489,15 +499,22 @@ async function runAutomaticFirestoreBackup() {
   const backupId = "daily-" + new Date().toISOString().replace(/[:.]/g, "-");
   const backupRef = firestore.collection("huka_voice_chat_backups").doc(backupId);
   try {
-    const latest = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").limit(1).get();
+    const latest = await firestore.collection("huka_voice_chat_backups").where("status", "==", "completed").orderBy("createdAt", "desc").limit(1).get();
     const latestAt = latest.empty ? 0 : Number(latest.docs[0].data()?.createdAt) || 0;
     if (latestAt && Date.now() - latestAt < 23 * 60 * 60 * 1000) {
       lastAutomaticBackup = { at: latestAt, ok: true, error: "" };
       return;
     }
-    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: 7 });
+
+    const snapshot = cloneForFirestore(db);
+    const recordCounts = {};
     for (const mapName of FIRESTORE_MAPS) {
-      const source = db[mapName] && typeof db[mapName] === "object" ? db[mapName] : {};
+      const source = snapshot[mapName] && typeof snapshot[mapName] === "object" ? snapshot[mapName] : {};
+      recordCounts[mapName] = Object.keys(source).length;
+    }
+    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionPolicy: "lifetime", recordCounts });
+    for (const mapName of FIRESTORE_MAPS) {
+      const source = snapshot[mapName] && typeof snapshot[mapName] === "object" ? snapshot[mapName] : {};
       const records = backupRef.collection("maps").doc(mapName).collection("records");
       const entries = Object.entries(source);
       for (let offset = 0; offset < entries.length; offset += 350) {
@@ -508,12 +525,23 @@ async function runAutomaticFirestoreBackup() {
         await batch.commit();
       }
     }
-    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(db.nextUserId) || 100001, nextRoomId: Number(db.nextRoomId) || 100001 }, { merge: true });
-    const old = await firestore.collection("huka_voice_chat_backups").orderBy("createdAt", "desc").get();
-    const expired = old.docs.slice(7);
-    for (const doc of expired) await firestore.recursiveDelete(doc.ref);
+
+    // Verify stored document counts before declaring this backup restorable.
+    for (const mapName of FIRESTORE_MAPS) {
+      const records = backupRef.collection("maps").doc(mapName).collection("records");
+      const stored = await records.count().get();
+      const actual = Number(stored.data()?.count) || 0;
+      if (actual !== recordCounts[mapName]) {
+        throw new Error("Backup verification failed for " + mapName + ": expected " + recordCounts[mapName] + ", found " + actual);
+      }
+    }
+
+    await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(snapshot.nextUserId) || 100001, nextRoomId: Number(snapshot.nextRoomId) || 100001, verified: true }, { merge: true });
+
+    // Lifetime retention: verified backups are never automatically pruned.
+    // Storage/billing limits still apply; configure monitoring and external exports.
     lastAutomaticBackup = { at: Date.now(), ok: true, error: "" };
-    console.log("Automatic Firestore backup completed:", backupId);
+    console.log("Verified automatic Firestore backup completed:", backupId);
   } catch (error) {
     lastAutomaticBackup = { at: Date.now(), ok: false, error: String(error.message || "Automatic backup failed").slice(0, 180) };
     try { await backupRef.set({ status: "failed", error: lastAutomaticBackup.error, failedAt: Date.now() }, { merge: true }); } catch (_) {}
@@ -6299,9 +6327,29 @@ io.on("connection", socket => {
     db.googleAccounts||={};
     let id=String(db.googleAccounts[googleUid]||"");
     let profile=id?db.profiles[id]:null;
-    if(!profile){
-      const legacy=Object.entries(db.profiles||{}).find(([,p])=>String(p.googleUid||"")===googleUid);
-      if(legacy){id=String(legacy[0]);profile=legacy[1];}
+
+    // A saved UID mapping is authoritative. Never silently allocate a second
+    // Huka ID when its profile is missing or the mapping is inconsistent.
+    if(id && !profile){
+      recordSecurityEvent({type:"security_alert",source:"google",action:"broken_google_account_mapping",details:"Saved Google UID mapping points to a missing Huka profile"});
+      saveDB();
+      return reply(callback,{ok:false,error:"Your existing Huka ID mapping needs recovery. No new ID was created. Please contact Huka Support."});
+    }
+
+    const legacyMatches=Object.entries(db.profiles||{}).filter(([,p])=>String(p.googleUid||"")===googleUid);
+    if(legacyMatches.length>1){
+      recordSecurityEvent({type:"security_alert",source:"google",action:"duplicate_google_uid_profiles",details:"More than one Huka profile is linked to the same Google UID"});
+      saveDB();
+      return reply(callback,{ok:false,error:"Multiple Huka IDs are linked to this Google account. Login is paused to protect your data. Please contact Huka Support."});
+    }
+    if(legacyMatches.length===1){
+      const legacyId=String(legacyMatches[0][0]);
+      if(id && id!==legacyId){
+        recordSecurityEvent({type:"security_alert",source:"google",action:"google_mapping_conflict",details:"Google UID mapping conflicts with the profile Google UID"});
+        saveDB();
+        return reply(callback,{ok:false,error:"Your Google account mapping has a conflict. No new ID was created. Please contact Huka Support."});
+      }
+      if(!id){id=legacyId;profile=legacyMatches[0][1];}
     }
     db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
     if (db.appSettings.googleLoginEnabled === false) return reply(callback,{ok:false,error:"Google Login is temporarily disabled by Huka Owner."});
