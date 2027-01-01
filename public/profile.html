@@ -181,6 +181,22 @@ button {
 .profile-id-part, .profile-level-part {
   white-space: nowrap;
 }
+.profile-level-part { display:inline-flex; align-items:center; }
+#profileLevel {
+ display:inline-flex;align-items:center;justify-content:center;min-width:57px;margin-left:4px;padding:4px 9px;
+ border:1px solid var(--level-border);border-radius:999px;background:linear-gradient(120deg,var(--level-a),var(--level-b));
+ color:var(--level-text);font-size:11px;font-weight:1000;letter-spacing:.65px;box-shadow:0 2px 9px var(--level-glow);text-shadow:0 1px 2px #0003;
+}
+#profileLevel[data-level-tier="0"]{--level-a:#64748b;--level-b:#334155;--level-border:#cbd5e1;--level-text:#fff;--level-glow:#64748b66}
+#profileLevel[data-level-tier="1"]{--level-a:#16a34a;--level-b:#065f46;--level-border:#86efac;--level-text:#fff;--level-glow:#16a34a66}
+#profileLevel[data-level-tier="2"]{--level-a:#0ea5e9;--level-b:#1d4ed8;--level-border:#7dd3fc;--level-text:#fff;--level-glow:#0ea5e966}
+#profileLevel[data-level-tier="3"]{--level-a:#7c3aed;--level-b:#4c1d95;--level-border:#c4b5fd;--level-text:#fff;--level-glow:#8b5cf666}
+#profileLevel[data-level-tier="4"]{--level-a:#db2777;--level-b:#831843;--level-border:#f9a8d4;--level-text:#fff;--level-glow:#db277766}
+#profileLevel[data-level-tier="5"]{--level-a:#d97706;--level-b:#92400e;--level-border:#fcd34d;--level-text:#fff;--level-glow:#d9770666}
+#profileLevel[data-level-tier="6"]{--level-a:#0891b2;--level-b:#164e63;--level-border:#67e8f9;--level-text:#fff;--level-glow:#0891b266}
+#profileLevel[data-level-tier="7"]{--level-a:#9333ea;--level-b:#581c87;--level-border:#e9d5ff;--level-text:#fff;--level-glow:#9333ea66}
+#profileLevel[data-level-tier="8"]{--level-a:#be123c;--level-b:#881337;--level-border:#fda4af;--level-text:#fff;--level-glow:#e11d4866}
+#profileLevel[data-level-tier="9"]{--level-a:#facc15;--level-b:#a16207;--level-border:#fef08a;--level-text:#271500;--level-glow:#eab30888}
 .profile-meta-separator {
   color: #a78bfa;
   opacity: .8;
@@ -1202,7 +1218,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
       <div class="profile-id profile-id-line">
         <span class="profile-id-part">ID: <span id="profileId">Loading...</span></span>
         <span class="profile-meta-separator">·</span>
-        <span class="profile-level-part">💎 Level <span id="profileLevel">1</span></span>
+        <span class="profile-level-part">💎 <span id="profileLevel" data-level-tier="0">LV. 01</span></span>
         <span id="profileVIPBadge" class="profile-svip-inline profile-vip-inline" style="display:none;">💠 VIP</span>
         <span id="profileSVIPBadge" class="profile-svip-inline" style="display:none;">
           <span class="profile-svip-crown">👑</span> SVIP<span id="profileSVIPLevel">1</span>
@@ -3289,7 +3305,8 @@ function renderProfile() {
 
     if ($("profileLevel")) {
         const level = Math.max(1, Math.min(100, Number(profile.level) || 1));
-        $("profileLevel").textContent = level;
+        $("profileLevel").textContent = "LV. " + String(level).padStart(2, "0");
+        $("profileLevel").dataset.levelTier = String(Math.min(9, Math.floor((level - 1) / 10)));
         renderProfileThrone(level);
         document.getElementById("profileRoyalTitle")?.remove();
         const isLevel100 = level >= 100;
