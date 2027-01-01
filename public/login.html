@@ -86,10 +86,6 @@ body {
         Login to your Huka Voice Chat account
     </div>
 
-    <button class="login-btn mobile" onclick="mobileLogin()">
-        📱 Mobile Number Login
-    </button>
-
     <button class="login-btn google" onclick="googleLogin()">
         🔵 Continue with Google
     </button>
@@ -120,11 +116,6 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 
 const auth = firebase.auth();
-
-function mobileLogin() {
-    alert("Mobile OTP Login abhi setup hona baaki hai.");
-}
-
 
 // GOOGLE POPUP LOGIN
 
