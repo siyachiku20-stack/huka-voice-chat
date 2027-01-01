@@ -618,36 +618,48 @@ function recordSecurityEvent(entry) {
   const ordered = Object.values(db.securityEvents).sort((a,b) => Number(b.at)-Number(a.at)).slice(0,1000);
   db.securityEvents = Object.fromEntries(ordered.map(item => [String(item.id), item]));
 }
-app.post("/api/owner/login", (req, res) => {
+app.post("/api/owner/login", async (req, res) => {
   const ip = String(req.ip || req.socket.remoteAddress || "unknown");
   const attempt = hukaOwnerLoginAttempts.get(ip) || { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
   if (attempt.resetAt <= Date.now()) { attempt.count = 0; attempt.resetAt = Date.now() + 15 * 60 * 1000; }
-  if (attempt.count >= 8) { recordSecurityEvent({type:"security_alert",source:"owner",action:"login_rate_limited",details:"Owner login rate limit reached"}); saveDB(); return res.status(429).json({ ok: false, message: "Too many attempts. Try again later." }); }
+  if (attempt.count >= 8) {
+    recordSecurityEvent({type:"security_alert",source:"owner",action:"login_rate_limited",details:"Owner login rate limit reached"}); saveDB();
+    return res.status(429).json({ ok:false, message:"Too many attempts. Try again later." });
+  }
   attempt.count += 1;
   hukaOwnerLoginAttempts.set(ip, attempt);
-
-  if (!process.env.HUKA_OWNER_KEY) {
-    return res.status(503).json({ ok: false, message: "Owner key is not configured on the server yet." });
+  try {
+    if (!firebaseReady) return res.status(503).json({ok:false,message:"Google verification service unavailable."});
+    const idToken = String(req.body?.idToken || "");
+    if (!idToken) return res.status(400).json({ok:false,message:"Google sign-in is required."});
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const uid = String(decoded.uid || "");
+    const ownerProfileId = "100003";
+    const profile = db.profiles?.[ownerProfileId];
+    const mappedProfileId = String(db.googleAccounts?.[uid] || "");
+    if (!profile || String(profile.googleUid || "") !== uid || mappedProfileId !== ownerProfileId) {
+      recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_google_login",profileId:ownerProfileId,details:"Google UID is not mapped to the designated Owner Huka ID"});
+      saveDB();
+      return res.status(403).json({ok:false,message:"This Google account is not verified as the Owner account for Huka ID 100003."});
+    }
+    hukaOwnerLoginAttempts.delete(ip);
+    const token = crypto.randomBytes(32).toString("hex");
+    hukaOwnerSessions.set(token, { profileId:ownerProfileId, uid, expiresAt:Date.now()+4*60*60*1000, createdAt:Date.now() });
+    recordSecurityEvent({type:"login",source:"owner",action:"owner_google_login_success",profileId:ownerProfileId,userName:String(profile.name||"Huka Owner"),details:"Owner Panel accessed with verified Google account"});
+    saveDB();
+    res.set("Cache-Control","no-store");
+    return res.json({ok:true,token,profileId:ownerProfileId,expiresIn:14400});
+  } catch (error) {
+    recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_google_login",details:"Owner Google token verification failed"});
+    saveDB();
+    return res.status(401).json({ok:false,message:"Google sign-in verification failed. Please sign in again."});
   }
-  const recoveryLogin = ownerRecoveryKeyMatches(req.body?.key);
-  if (!ownerKeyMatches(req.body?.key) && !recoveryLogin) {
-    recordSecurityEvent({type:"security_alert",source:"owner",action:"failed_owner_login",details:"Incorrect Owner login key"}); saveDB();
-    return res.status(401).json({ ok: false, message: "Incorrect owner key." });
-  }
-
-  hukaOwnerLoginAttempts.delete(ip);
-  const token = crypto.randomBytes(32).toString("hex");
-  hukaOwnerSessions.set(token, { expiresAt: Date.now() + 4 * 60 * 60 * 1000, createdAt:Date.now() });
-  recordSecurityEvent({type:"login",source:"owner",action:recoveryLogin?"owner_recovery_login":"owner_login_success",profileId:"100",userName:"Huka Owner",details:recoveryLogin?"Owner Panel accessed using configured recovery key":"Owner Panel login successful"});
-  saveDB();
-  res.set("Cache-Control", "no-store");
-  res.json({ ok: true, token, expiresIn: 14400 });
 });
 
 app.post("/api/owner/logout", requireHukaOwner, (req, res) => {
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   hukaOwnerSessions.delete(token);
-  recordSecurityEvent({type:"session",source:"owner",action:"owner_logout",profileId:"100",userName:"Huka Owner",details:"Owner Panel logout"});
+  recordSecurityEvent({type:"session",source:"owner",action:"owner_logout",profileId:String(hukaOwnerSessions.get(token)?.profileId||"100003"),userName:"Huka Owner",details:"Owner Panel logout"});
   saveDB();
   res.json({ ok: true });
 });
