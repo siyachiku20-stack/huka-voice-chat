@@ -601,6 +601,14 @@ button {
   padding: 15px;
   z-index: 100;
 }
+.modal.show { display: flex !important; }
+.modal-box { width: min(100%, 520px); max-height: min(88dvh, 760px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.modal-open { overflow: hidden; }
+@media (max-width: 520px) {
+  .modal { align-items: flex-end; padding: 8px; }
+  .modal-box { width: 100%; max-width: none; max-height: 90dvh; border-radius: 18px 18px 12px 12px; padding: 16px; }
+  .modal-box button { min-height: 42px; }
+}
 
 .modal.show {
   display: flex;
@@ -2692,12 +2700,29 @@ function showToast(message) {
 
 function showModal(id) {
     const modal = $(id);
-    if (modal) modal.style.display = "flex";
+    if (!modal) {
+        showToast("This screen is temporarily unavailable. Please refresh the page.");
+        console.warn("[HUKA_UI] Missing modal:", id);
+        return false;
+    }
+    modal.classList.add("show");
+    modal.style.display = "flex";
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+    return true;
 }
 
 function closeModal(id) {
     const modal = $(id);
-    if (modal) modal.style.display = "none";
+    if (!modal) return;
+    modal.classList.remove("show");
+    modal.style.display = "none";
+    modal.setAttribute("aria-hidden", "true");
+    if (id === "supportCenterModal" && window.hukaSupportPoll) {
+        clearInterval(window.hukaSupportPoll);
+        window.hukaSupportPoll = null;
+    }
+    if (!document.querySelector(".modal.show")) document.body.classList.remove("modal-open");
 }
 
 function getUserId() {
@@ -6167,29 +6192,24 @@ let currentCPData = null;
 /* OPEN CP SPACE */
 
 async function openCPSpace() {
-    showModal("cpModal");
-    cpShowMainTab("privileges");
-  
-    // OPEN CP MENU BY DEFAULT
-    document.getElementById("cpRewardsMenu").style.display = "block";
-    document.getElementById("cpTasksPanel").style.display = "none";
-    document.getElementById("cpGiftsPanel").style.display = "none";
-  
-    if ($("cpPartnerName")) {
-        $("cpPartnerName").textContent = "Loading...";
+    if (!showModal("cpModal")) return;
+    try {
+        if (typeof cpShowMainTab === "function") cpShowMainTab("privileges");
+        const rewards = $("cpRewardsMenu"), tasks = $("cpTasksPanel"), gifts = $("cpGiftsPanel");
+        if (rewards) rewards.style.display = "block";
+        if (tasks) tasks.style.display = "none";
+        if (gifts) gifts.style.display = "none";
+        ["cpPartnerName","cpIncomingRequests","cpOutgoingRequests"].forEach(id => {
+            const node = $(id);
+            if (node) node.textContent = "Loading...";
+        });
+        await loadCPSpace();
+        await loadCPRanking();
+        await loadCPGifts();
+    } catch (error) {
+        console.error("[HUKA_UI] CP Space open failed:", error);
+        showToast("CP Space load nahi hua. Internet check karke dobara try karein.");
     }
-
-    if ($("cpIncomingRequests")) {
-        $("cpIncomingRequests").textContent = "Loading...";
-    }
-
-    if ($("cpOutgoingRequests")) {
-        $("cpOutgoingRequests").textContent = "Loading...";
-    }
-
-    await loadCPSpace();
-    await loadCPRanking();
-    await loadCPGifts();
 }
 
 
@@ -7101,20 +7121,18 @@ let currentDressCategory = "all";
 let currentDressView = "store";
 
 async function openDress() {
-    showModal("dressModal");
-
-    await loadProfile();
-    await loadBagItems();
-
-    const coins = $("dressCoins");
-    if (coins) {
-        coins.textContent = Number(
-            profile?.coins || 0
-        ).toLocaleString("en-IN");
+    if (!showModal("dressModal")) return;
+    try {
+        await loadProfile();
+        await loadBagItems();
+        const coins = $("dressCoins");
+        if (coins) coins.textContent = Number(profile?.coins || 0).toLocaleString("en-IN");
+        if ($("dressStoreTab") && $("dressOwnedTab") && $("dressPaidTab")) switchDressView("store");
+        if (typeof selectDressCategory === "function") selectDressCategory("all");
+    } catch (error) {
+        console.error("[HUKA_UI] Dress open failed:", error);
+        showToast("Dress screen load nahi hui. Dobara try karein.");
     }
-
-    switchDressView("store");
-    selectDressCategory("all");
 }
 
 function switchDressView(view) {
@@ -7479,10 +7497,8 @@ async function refreshDressItems() {
 /* ---------- CD KEY ---------- */
 
 function openCDKey() {
-    if ($("cdkeyInput")) {
-        $("cdkeyInput").value = "";
-    }
-
+    const field = $("cdkeyInput");
+    if (field) field.value = "";
     showModal("cdkeyModal");
 }
 
@@ -7512,10 +7528,8 @@ async function redeemCDKey() {
 /* ---------- FEEDBACK ---------- */
 
 function openFeedback() {
-    if ($("feedbackMessage")) {
-        $("feedbackMessage").value = "";
-    }
-
+    const field = $("feedbackMessage");
+    if (field) field.value = "";
     showModal("feedbackModal");
 }
 
@@ -7554,13 +7568,23 @@ async function openSupportCategory(category) {
 
 /* ---------- HUKA SUPPORT CENTER ---------- */
 async function openSupportCenter() {
-    $("supportSubject").value = "";
-    $("supportTicketMessage").value = "";
-    if ($("supportCategory")) $("supportCategory").value = "Account & Login";
-    showModal("supportCenterModal");
-    await loadMySupportTickets();
-    if(window.hukaSupportPoll) clearInterval(window.hukaSupportPoll);
-    window.hukaSupportPoll=setInterval(()=>{if($("supportCenterModal")?.style.display!=="none")loadMySupportTickets();},5000);
+    if (!showModal("supportCenterModal")) return;
+    const subject = $("supportSubject"), message = $("supportTicketMessage"), category = $("supportCategory");
+    if (subject) subject.value = "";
+    if (message) message.value = "";
+    if (category) category.value = "Account & Login";
+    try {
+        await loadMySupportTickets();
+    } catch (error) {
+        console.error("[HUKA_UI] Customer Service load failed:", error);
+        const box = $("mySupportTickets");
+        if (box) box.textContent = "Support requests could not load. Please check your connection and retry.";
+    }
+    if (window.hukaSupportPoll) clearInterval(window.hukaSupportPoll);
+    window.hukaSupportPoll = setInterval(() => {
+        const modal = $("supportCenterModal");
+        if (modal?.classList.contains("show")) loadMySupportTickets().catch(error => console.warn("[HUKA_UI] Support refresh failed:", error));
+    }, 15000);
 }
 async function sendSupportChatMessage(ticketId) {
     const field=$("support-chat-"+ticketId), message=field?.value.trim()||"";
