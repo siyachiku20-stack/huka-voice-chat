@@ -12,11 +12,11 @@
 </head>
 <body><main class="wrap">
 <header class="head"><div><div class="brand">👑 Huka <span>Owner Panel</span></div><div class="muted">Secure app management</div></div><button id="logout" class="btn secondary hidden">Logout</button></header>
-<section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Sign in with the Google account linked to Huka ID 100003. Access is verified securely by the Huka server.</p><button id="ownerGoogleLogin" class="btn" type="button" onclick="window.hukaOwnerGoogleLogin()">🔵 Continue with Google</button><div id="loginError" class="error"></div></section>
+<section id="loginView" class="panel login"><h2>Owner Login</h2><p class="muted">Sign in with the Google account linked to Huka ID 100002. Access is verified securely by the Huka server.</p><button id="ownerGoogleLogin" class="btn" type="button" onclick="window.hukaOwnerGoogleLogin()">🔵 Continue with Google</button><div id="loginError" class="error"></div></section>
 <section id="dashboard" class="hidden">
 <div class="owner-identity">
  <div class="owner-avatar">👑</div>
- <div><div class="tag">HUKA VOICE CHAT · OWNER PROFILE</div><h2 style="margin:4px 0">Huka Owner</h2><div class="owner-id">Display ID: 100</div><div class="muted">Reserved Huka ID: 100003 · Full Owner Control</div></div>
+ <div><div class="tag">HUKA VOICE CHAT · OWNER PROFILE</div><h2 style="margin:4px 0">Huka Owner</h2><div class="owner-id">Display ID: 100</div><div class="muted">Reserved Huka ID: 100002 · Full Owner Control</div></div>
  <div class="owner-secure"><span class="tag">OWNER ONLY</span><div class="muted">Secure session</div></div>
 </div>
 <nav class="owner-nav" aria-label="Owner Panel sections">
@@ -59,7 +59,7 @@
 </section>
 <section class="panel" style="margin-top:14px">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>🛡️ User Data Protection</h2><button id="refreshDataProtection" class="btn secondary" type="button">Check Protection</button></div>
- <p class="muted">Owner ID 100003 is reserved. Account deletion is not available through the app, and backup restore requires an extra typed confirmation. The current Owner profile is preserved during restore.</p>
+ <p class="muted">Owner ID 100002 is reserved. Account deletion is not available through the app, and backup restore requires an extra typed confirmation. The current Owner profile is preserved during restore.</p>
  <div id="dataProtectionChecks" class="grid"><article class="module">Checking protection status…</article></div><div id="dataProtectionMessage" class="error" style="margin-top:8px"></div>
 </section>
 <section class="panel" style="margin-top:14px">
@@ -136,7 +136,7 @@
 </form><div id="ownerRewardGrantMessage" class="error"></div>
 <button id="ownerRewardGrantAll" class="btn secondary" type="button" style="margin-top:8px">🎁 Give Selected Reward to All Users</button>
 <div class="muted">All Users option excludes the Owner account. A confirmation will appear before granting.</div>
-<button id="ownerDpFrameAssign" class="btn" type="button" style="margin-top:10px">👑 Set Selected Frame on Owner DP (100003 only)</button><div id="ownerDpFrameMessage" class="error"></div><h3 style="margin-top:16px">Saved Frame & Entry Catalog</h3><div id="ownerRewardCatalog" style="display:grid;gap:8px"><p class="muted">Login to load rewards.</p></div>
+<button id="ownerDpFrameAssign" class="btn" type="button" style="margin-top:10px">👑 Set Selected Frame on Owner DP (100002 only)</button><div id="ownerDpFrameMessage" class="error"></div><h3 style="margin-top:16px">Saved Frame & Entry Catalog</h3><div id="ownerRewardCatalog" style="display:grid;gap:8px"><p class="muted">Login to load rewards.</p></div>
 </section>
 <section class="panel" style="margin-top:14px"><h2>Direct User Controls</h2><p class="muted">Search a Huka user, then manage access, Coins and SVIP directly from this Owner Panel. Owner ID 100 is protected from these actions.</p><form id="ownerUserSearchForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ownerUserSearch" class="input" style="margin:0;flex:1;min-width:180px" placeholder="Search by Huka ID or user name"><button class="btn" type="submit">Search Users</button><button id="refreshOwnerUsers" class="btn secondary" type="button">Refresh</button></form><div id="ownerUsersMessage" class="error" style="margin-top:8px"></div><div id="ownerUsersList" style="display:grid;gap:10px;margin-top:12px"><p class="muted">Loading users…</p></div></section>
 
@@ -341,8 +341,8 @@ async function loadDataProtection(){
   const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not check protection");
   const card=(label,ok,detail)=>"<article class=module><b>"+escapeHtml(label)+"</b><div style=font-weight:700;color:"+(ok?"#86efac":"#fda4af")+";margin-top:6px>"+(ok?"Protected":"Check needed")+"</div><div class=muted style=margin-top:5px>"+escapeHtml(detail)+"</div></article>";
   list.innerHTML=[
-   card("Owner ID 100003",d.checks.ownerProfile,"Current Owner profile is present and reserved."),
-   card("Public Owner ID 100",d.checks.ownerPublicIdReserved,"This public ID maps to internal Owner ID 100003."),
+   card("Owner ID 100002",d.checks.ownerProfile,"Current Owner profile is present and reserved."),
+   card("Public Owner ID 100",d.checks.ownerPublicIdReserved,"This public ID maps to internal Owner ID 100002."),
    card("New ID sequence",d.checks.nextUserIdSafe,"Next ID: "+d.counts.nextUserId+" · Highest saved ID: "+d.counts.highestNumericId),
    card("Account deletion",d.checks.accountDeletion==="disabled","No account deletion action is exposed in the app.")
   ].join("");
@@ -548,7 +548,7 @@ document.getElementById("ownerDpFrameAssign").addEventListener("click",async()=>
  const msg=document.getElementById("ownerDpFrameMessage"),rewardId=document.getElementById("ownerRewardSelect").value;
  if(!rewardId){msg.textContent="Select the uploaded Owner frame first.";return;}
  if(document.getElementById("ownerRewardType").value!=="frame" && !confirm("The selected saved item may be a Room Entry. Continue only if it is a Profile Frame."))return;
- if(!confirm("Set this animated frame only on Owner Huka ID 100003?"))return;
+ if(!confirm("Set this animated frame only on Owner Huka ID 100002?"))return;
  msg.textContent="Assigning Owner DP frame…";
  try{const r=await fetch("/api/owner/rewards/grant-owner-frame",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({rewardId})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not assign Owner frame");msg.textContent=d.message;}
  catch(err){msg.textContent=err.message;}
