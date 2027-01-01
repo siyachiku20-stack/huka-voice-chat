@@ -38,7 +38,7 @@ button {
 
 .profile-header {
   padding: 28px 20px 20px;
-  min-height: 320px;
+  min-height: 0;
   background: transparent !important;
   position: relative;
 }
@@ -7650,21 +7650,20 @@ async function contactManager() {
 function openSettings() {
     const settingsPage = $("settingsFullPage");
     const subPage = $("settingSubPage");
-    const mainPage = document.querySelector("main") || document.querySelector(".app");
     if (!settingsPage || !subPage) return;
     settingsPage.style.display = "block";
+    settingsPage.style.visibility = "visible";
+    settingsPage.style.pointerEvents = "auto";
+    settingsPage.style.zIndex = "999999";
     subPage.style.display = "none";
-    if (mainPage) mainPage.style.display = "none";
     window.scrollTo(0, 0);
 }
 
 function closeSettings() {
     const settingsPage = $("settingsFullPage");
     const subPage = $("settingSubPage");
-    const mainPage = document.querySelector("main") || document.querySelector(".app");
     if (settingsPage) settingsPage.style.display = "none";
     if (subPage) subPage.style.display = "none";
-    if (mainPage) mainPage.style.display = "block";
 }
 
 function backToSettings() {
