@@ -1759,7 +1759,7 @@ function recordUserActivity(profileId, entry) {
 }
 
 function recordOwnerActivity(entry) {
-  db.ownerActivity ||= [];
+  if (!Array.isArray(db.ownerActivity)) db.ownerActivity = [];
   db.ownerActivity.unshift({
     id: "owner_activity_" + Date.now() + "_" + crypto.randomBytes(5).toString("hex"),
     by: "owner",
