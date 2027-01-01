@@ -512,7 +512,7 @@ async function runAutomaticFirestoreBackup() {
       const source = snapshot[mapName] && typeof snapshot[mapName] === "object" ? snapshot[mapName] : {};
       recordCounts[mapName] = Object.keys(source).length;
     }
-    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionDays: Number(process.env.HUKA_BACKUP_RETENTION_DAYS) || 30, recordCounts });
+    await backupRef.set({ createdAt: Date.now(), status: "writing", schemaVersion: 1, retentionPolicy: "lifetime", recordCounts });
     for (const mapName of FIRESTORE_MAPS) {
       const source = snapshot[mapName] && typeof snapshot[mapName] === "object" ? snapshot[mapName] : {};
       const records = backupRef.collection("maps").doc(mapName).collection("records");
@@ -538,16 +538,8 @@ async function runAutomaticFirestoreBackup() {
 
     await backupRef.set({ status: "completed", completedAt: Date.now(), nextUserId: Number(snapshot.nextUserId) || 100001, nextRoomId: Number(snapshot.nextRoomId) || 100001, verified: true }, { merge: true });
 
-    // Keep at least 30 completed backups by default. Never prune unless the
-    // newest backup has passed verification. Set the env var to change retention.
-    const retentionDays = Math.max(7, Math.min(365, Number(process.env.HUKA_BACKUP_RETENTION_DAYS) || 30));
-    const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
-    const old = await firestore.collection("huka_voice_chat_backups").where("status", "==", "completed").orderBy("createdAt", "desc").get();
-    for (let index = 1; index < old.docs.length; index++) {
-      const doc = old.docs[index];
-      const createdAt = Number(doc.data()?.createdAt) || 0;
-      if (createdAt && createdAt < cutoff) await firestore.recursiveDelete(doc.ref);
-    }
+    // Lifetime retention: verified backups are never automatically pruned.
+    // Storage/billing limits still apply; configure monitoring and external exports.
     lastAutomaticBackup = { at: Date.now(), ok: true, error: "" };
     console.log("Verified automatic Firestore backup completed:", backupId);
   } catch (error) {
