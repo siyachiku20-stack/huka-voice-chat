@@ -1193,9 +1193,6 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
              alt="SVIP Frame"
              style="display:none;">
         <div id="profileOwnerFrameStage" class="svip-profile-frame" style="display:none;pointer-events:none;"></div>
-        <video id="hukaOwnerAnimatedDpFrame" class="huka-owner-animated-dp-frame" muted autoplay loop playsinline preload="metadata" aria-hidden="true">
-          <source src="/assets/Rotating_circular_avatar_frame_a…_e11da576.mp4" type="video/mp4">
-        </video>
       
      </div>
 
@@ -3232,18 +3229,6 @@ function renderProfile() {
     }
 
     updateProfileCoverUI();
-
-    // Owner-only animated avatar frame (reserved for the current Owner, Huka ID 100003)
-    const ownerAnimatedFrame = $("hukaOwnerAnimatedDpFrame");
-    if (ownerAnimatedFrame) {
-        const isReservedOwner = String(internalUserId) === "100003";
-        ownerAnimatedFrame.style.display = isReservedOwner ? "block" : "none";
-        if (isReservedOwner) {
-            ownerAnimatedFrame.play().catch(() => {});
-        } else {
-            ownerAnimatedFrame.pause();
-        }
-    }
 
     // Active Frame
     const frameBox = $("avatarFrame");
