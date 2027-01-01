@@ -435,11 +435,46 @@ if (roomDpInput && roomDpPreview) {
       return;
     }
 
+    // Compress room DP before sending it through Socket.IO/Firestore.
+    // Firestore documents have a 1 MiB limit; base64 expands image bytes.
     const reader = new FileReader();
 
     reader.onload = () => {
-      selectedRoomDp = reader.result;
-      roomDpPreview.src = selectedRoomDp;
+      const source = new Image();
+      source.onload = () => {
+        const maxDimension = 900;
+        const scale = Math.min(1, maxDimension / Math.max(source.width, source.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(source.width * scale));
+        canvas.height = Math.max(1, Math.round(source.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) {
+          toast("Room DP process nahi ho payi. Dusri image try karo.");
+          roomDpInput.value = "";
+          return;
+        }
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+        let quality = 0.82;
+        let compressed = canvas.toDataURL("image/jpeg", quality);
+        while (compressed.length > 700 * 1024 && quality > 0.4) {
+          quality -= 0.08;
+          compressed = canvas.toDataURL("image/jpeg", quality);
+        }
+        if (compressed.length > 700 * 1024) {
+          toast("Image chhoti select karo. Room DP 700 KB ke andar honi chahiye.");
+          roomDpInput.value = "";
+          return;
+        }
+
+        selectedRoomDp = compressed;
+        roomDpPreview.src = selectedRoomDp;
+      };
+      source.onerror = () => {
+        toast("Image read nahi hui. Dusri image try karo.");
+        roomDpInput.value = "";
+      };
+      source.src = reader.result;
     };
 
     reader.readAsDataURL(file);
