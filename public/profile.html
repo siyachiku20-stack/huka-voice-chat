@@ -1336,13 +1336,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" class="menu-item" onclick="openDress()">
+  <button type="button" id="profileDressButton" class="menu-item">
     <span class="menu-icon dress">🪷</span>
     <span class="menu-label" data-huka="dress">Dress</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" class="menu-item" onclick="openCDKey()">
+  <button type="button" id="profileCDKeyButton" class="menu-item">
     <span class="menu-icon cdkey">🔐</span>
     <span class="menu-label">CD-KEY</span>
     <span class="menu-arrow">›</span>
@@ -1361,13 +1361,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" class="menu-item" onclick="openSupportCenter()">
+  <button type="button" id="profileCustomerServiceButton" class="menu-item">
     <span class="menu-icon service">🎧</span>
     <span class="menu-label" data-huka="customerService">Customer Service</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" class="menu-item" onclick="openFeedback()">
+  <button type="button" id="profileHelpFeedbackButton" class="menu-item">
     <span class="menu-icon help">❔</span>
     <span class="menu-label" data-huka="helpFeedback">Help & Feedback</span>
     <span class="menu-arrow">›</span>
@@ -9181,8 +9181,45 @@ async function openFollowing() {
     });
 }
   
+
 </script>
-  
+
+<script>
+/* Explicit, guarded Profile menu bindings. Keep CP Space unchanged. */
+(function bindProfileMenuActions() {
+  const bind = (id, actionName) => {
+    const button = document.getElementById(id);
+    if (!button) return;
+    button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      if (button.dataset.busy === "true") return;
+      button.dataset.busy = "true";
+      try {
+        const action = window[actionName];
+        if (typeof action !== "function") {
+          console.error("[HUKA_UI] Profile action unavailable:", actionName);
+          if (typeof showToast === "function") showToast("Ye screen abhi load nahi hui. Page refresh karke dobara try karein.");
+          return;
+        }
+        await action();
+      } catch (error) {
+        console.error("[HUKA_UI] Profile menu action failed:", actionName, error);
+        if (typeof showToast === "function") showToast("Screen kholne mein dikkat hui. Dobara try karein.");
+      } finally {
+        button.dataset.busy = "false";
+      }
+    });
+  };
+  window.openDress = openDress;
+  window.openCDKey = openCDKey;
+  window.openFeedback = openFeedback;
+  window.openSupportCenter = openSupportCenter;
+  bind("profileDressButton", "openDress");
+  bind("profileCDKeyButton", "openCDKey");
+  bind("profileHelpFeedbackButton", "openFeedback");
+  bind("profileCustomerServiceButton", "openSupportCenter");
+})();
+</script>
 
 <script src="/language.js" defer></script>
 </body>
