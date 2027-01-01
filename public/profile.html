@@ -3064,14 +3064,14 @@ function renderProfile() {
     const avatar = profile.avatar || profile.dp || "";
     const internalUserId = profile.id || profile.userId || getUserId();
     const canonicalHukaId = String(profile.userId || profile.hukaId || profile.hukaID || getUserId() || internalUserId);
-    const displayUserId = profile.displayId || (canonicalHukaId === "100003" ? "100" : canonicalHukaId);
+    const displayUserId = profile.displayId || (canonicalHukaId === "100002" ? "100" : canonicalHukaId);
     const ownerButton = $("ownerPanelButton");
     const ownerSettingsButton = $("ownerPanelSettingsButton");
     // The local authenticated Huka ID is the account being viewed. Prefer
     // canonical Huka ID fields over generic profile.id (which may be a doc key).
     const ownHukaId = String(getUserId() || "");
     const profileHukaId = String(profile.userId || profile.hukaId || profile.hukaID || ownHukaId);
-    const isOwnerAccount = ownHukaId === "100003" && profileHukaId === "100003";
+    const isOwnerAccount = ownHukaId === "100002" && profileHukaId === "100002";
     if (ownerButton) ownerButton.style.display = isOwnerAccount ? "flex" : "none";
     if (ownerSettingsButton) ownerSettingsButton.style.display = isOwnerAccount ? "flex" : "none";
     const coinSellerButton = $("coinSellerPanelButton");
@@ -3134,7 +3134,7 @@ function renderProfile() {
          vip_manager: ["💎 VIP/SVIP MANAGER", "#8B5CF6", "#FFFFFF"],
          content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"],
          coin_seller: ["💰 COIN SELLER", "#F59E0B", "#241600"]
-       })[String(internalUserId) === "100003" ? "owner" : (profile.isCoinSeller ? "coin_seller" : (profile.staffRole || ""))];
+       })[String(internalUserId) === "100002" ? "owner" : (profile.isCoinSeller ? "coin_seller" : (profile.staffRole || ""))];
        if (staffTagElement) {
          if (staffInfo) {
            staffTagElement.textContent = staffInfo[0];
