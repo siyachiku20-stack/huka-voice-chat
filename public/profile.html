@@ -61,7 +61,8 @@ button {
     flex-shrink: 0;
     background: linear-gradient(135deg, #ffffff, #d9d9d9);
     box-shadow: 0 0 8px rgba(0,0,0,0.15);
-    overflow: hidden;
+    overflow: visible;
+    position: relative;
 }
 
 #profileAvatar {
@@ -1176,6 +1177,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
   <!-- HUKA EDIT PROFILE BUTTON -->
   <button type="button" class="edit-button" onclick="openEditProfile()">Edit Profile</button>
+    <button id="ownerPanelButton" type="button" onclick="window.location.assign('/owner')" style="display:none;margin:8px auto 0;padding:10px 18px;border:1px solid #e7c45b;border-radius:12px;background:linear-gradient(120deg,#34204e,#8c4ac4);color:#ffe68a;font-weight:800">👑 Owner Panel</button>
 
   <div class="profile-top">
 
@@ -2551,7 +2553,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
     <button onclick="openSettingPage('backup')">🛡️ Permanent Account & Data Backup <span>›</span></button>
 
-    <button id="ownerPanelButton" type="button" onclick="openSettingPage('owner')" style="display:none;color:#b66cff;font-weight:700">👑 Owner Settings <span>›</span></button>
+    <button id="ownerPanelSettingsButton" type="button" onclick="openSettingPage('owner')" style="display:none;color:#b66cff;font-weight:700">👑 Owner Settings <span>›</span></button>
 
   </div>
 </div>
@@ -2912,44 +2914,11 @@ function applySVIPProfileIdStyle() {
 }
   
 
-// Huka SVIP frame sheet: split the 11 supplied designs at runtime.
-const HUKA_SVIP_FRAME_SHEET = "/assets/4353c557-bf6b-4afa-bac7-4efaada58314.webp";
-let hukaSvipSheetPromise;
+// Use individual HD SVIP assets directly instead of inaccurate sprite-sheet crops.
 function renderHukaSvipFrame(level) {
   const n = Number(level);
-  if (!Number.isInteger(n) || n < 1 || n > 11) {
-    return Promise.reject(new Error("Invalid SVIP frame level"));
-  }
-  if (!hukaSvipSheetPromise) {
-    hukaSvipSheetPromise = new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("SVIP frame sheet could not load"));
-      image.src = HUKA_SVIP_FRAME_SHEET;
-    });
-  }
-  return hukaSvipSheetPromise.then(image => {
-    const topRow = n <= 6;
-    const cols = topRow ? 6 : 5;
-    const index = topRow ? n - 1 : n - 7;
-    const cellW = image.naturalWidth / cols;
-    const sx = Math.round(index * cellW);
-    const sw = Math.round((index + 1) * cellW) - sx;
-    const sy = Math.round(image.naturalHeight * (topRow ? 0.245 : 0.555));
-    const sourceH = topRow
-      ? Math.round(image.naturalHeight * 0.30)
-      : image.naturalHeight - sy;
-    const canvas = document.createElement("canvas");
-    canvas.width = 320;
-    canvas.height = 320;
-    const ctx = canvas.getContext("2d");
-    if (!ctx || !sw || !sourceH) throw new Error("SVIP frame crop failed");
-    const scale = Math.min(300 / sw, 300 / sourceH);
-    const dw = sw * scale;
-    const dh = sourceH * scale;
-    ctx.drawImage(image, sx, sy, sw, sourceH, (320 - dw) / 2, (320 - dh) / 2, dw, dh);
-    return canvas.toDataURL("image/png");
-  });
+  if (!Number.isInteger(n) || n < 1 || n > 11) return Promise.reject(new Error("Invalid SVIP frame level"));
+  return Promise.resolve(`/assets/svip-frame-${String(n).padStart(2, "0")}.png`);
 }
 
 function applySVIPProfileFrame() {
@@ -3097,12 +3066,14 @@ function renderProfile() {
     const internalUserId = profile.id || profile.userId || getUserId();
     const displayUserId = profile.displayId || (String(internalUserId) === "100001" ? "100" : internalUserId);
     const ownerButton = $("ownerPanelButton");
+    const ownerSettingsButton = $("ownerPanelSettingsButton");
     // The local authenticated Huka ID is the account being viewed. Prefer
     // canonical Huka ID fields over generic profile.id (which may be a doc key).
     const ownHukaId = String(getUserId() || "");
     const profileHukaId = String(profile.userId || profile.hukaId || profile.hukaID || ownHukaId);
     const isOwnerAccount = ownHukaId === "100003" && profileHukaId === "100003";
-    if (ownerButton) ownerButton.style.display = isOwnerAccount ? "flex" : "none";
+    if (ownerButton) ownerButton.style.display = isOwnerAccount ? "block" : "none";
+    if (ownerSettingsButton) ownerSettingsButton.style.display = isOwnerAccount ? "flex" : "none";
     const coinSellerButton = $("coinSellerPanelButton");
     const isOwnProfile = String(internalUserId) === String(getUserId());
     if (coinSellerButton) coinSellerButton.style.display = isOwnProfile && profile.isCoinSeller === true ? "inline-flex" : "none";
