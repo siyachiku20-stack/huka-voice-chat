@@ -3136,7 +3136,7 @@ function renderProfile() {
          vip_manager: ["💎 VIP/SVIP MANAGER", "#8B5CF6", "#FFFFFF"],
          content_manager: ["🎨 CONTENT MANAGER", "#DB2777", "#FFFFFF"],
          coin_seller: ["💰 COIN SELLER", "#F59E0B", "#241600"]
-       })[profile.isCoinSeller ? "coin_seller" : (profile.staffRole || (String(internalUserId) === "100001" ? "owner" : ""))];
+       })[String(internalUserId) === "100003" ? "owner" : (profile.isCoinSeller ? "coin_seller" : (profile.staffRole || ""))];
        if (staffTagElement) {
          if (staffInfo) {
            staffTagElement.textContent = staffInfo[0];
@@ -3233,10 +3233,10 @@ function renderProfile() {
 
     updateProfileCoverUI();
 
-    // Owner-only animated avatar frame (reserved for Huka ID 100001)
+    // Owner-only animated avatar frame (reserved for the current Owner, Huka ID 100003)
     const ownerAnimatedFrame = $("hukaOwnerAnimatedDpFrame");
     if (ownerAnimatedFrame) {
-        const isReservedOwner = String(internalUserId) === "100001";
+        const isReservedOwner = String(internalUserId) === "100003";
         ownerAnimatedFrame.style.display = isReservedOwner ? "block" : "none";
         if (isReservedOwner) {
             ownerAnimatedFrame.play().catch(() => {});
