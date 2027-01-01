@@ -75,6 +75,11 @@ const socket = io({autoConnect:false});
 
 const $ = id => document.getElementById(id);
 
+// Keep one missing optional widget from aborting the remaining room controls.
+window.addEventListener("error", event => {
+  console.error("Huka room runtime error:", event.message, event.filename, event.lineno);
+});
+
 // Move fixed overlays outside the room container so they use the real viewport.
 document.querySelectorAll(".modal").forEach(modal => {
   document.body.appendChild(modal);
@@ -489,7 +494,7 @@ function updateRoomSettings(settings) {
   }
 
   if ($("roomDescription")) {
-    $("roomDescription").textContent =
+    $("roomDescription")?.textContent =
       settings.description || "Welcome to Huka Lounge";
   }
 
@@ -706,6 +711,14 @@ function renderSeats() {
     normalContainer.innerHTML = "";
     normalContainer.style.display = "grid";
     normalContainer.style.visibility = "visible";
+    normalContainer.style.opacity = "1";
+    normalContainer.style.position = "relative";
+    normalContainer.style.zIndex = "5";
+    normalContainer.style.width = "100%";
+    normalContainer.style.minHeight = "120px";
+    normalContainer.style.gridTemplateColumns = "repeat(4, minmax(0, 1fr))";
+    normalContainer.style.alignItems = "start";
+    normalContainer.style.justifyItems = "center";
   }
 
   // Always render at least nine seats, preserving server seat indexes.
@@ -975,13 +988,13 @@ function renderMembers() {
   const memberTotal = Array.isArray(currentMembers) ? currentMembers.length : 0;
 
   if ($("memberCount")) {
-    $("memberCount").textContent = String(memberTotal);
+    $("memberCount")?.textContent = String(memberTotal);
   }
   if ($("headerMemberCount")) {
     $("headerMemberCount").textContent = String(memberTotal);
   }
   if ($("membersTotal")) {
-    $("membersTotal").textContent = String(memberTotal);
+    $("membersTotal")?.textContent = String(memberTotal);
   }
 
   const list = $("membersList");
@@ -2753,7 +2766,7 @@ $("membersButton").addEventListener("click", () => {
 $("rankingButton").addEventListener("click", () => {
   $("morePanel").classList.add("hidden");
 
-  $("giftRanking").scrollIntoView({
+  $("giftRanking")?.scrollIntoView({
     behavior: "smooth"
   });
 });
@@ -5105,7 +5118,7 @@ function startMiniMemory() {
       if (!first) { first = card; return; }
       if (first.dataset.value === card.dataset.value) {
         first.disabled = true; card.disabled = true; matched += 2; first = null;
-        $("miniMemoryStatus").textContent = matched === 12 ? "🎉 Great job! All pairs found." : "Pairs found: " + (matched/2) + " / 6";
+        $("miniMemoryStatus")?.textContent = matched === 12 ? "🎉 Great job! All pairs found." : "Pairs found: " + (matched/2) + " / 6";
       } else {
         lock = true; const old = first; first = null;
         setTimeout(() => { old.textContent = "?"; card.textContent = "?"; old.classList.remove("revealed"); card.classList.remove("revealed"); lock = false; }, 650);
@@ -5120,7 +5133,7 @@ function startMiniTicTacToe() {
     const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
     const winner = lines.map(line => line.every(i=>cells[i] && cells[i]===cells[line[0]]) ? cells[line[0]] : "").find(Boolean);
     const status = winner ? "🎉 Player " + winner + " wins!" : cells.every(Boolean) ? "It's a draw!" : "Player " + turn + "'s turn";
-    $("miniTicStatus").textContent = status;
+    $("miniTicStatus")?.textContent = status;
     if (winner || cells.every(Boolean)) done = true;
     $("greedyMiniGameStage").querySelectorAll("[data-ttt-cell]").forEach((b,i)=>{ b.textContent=cells[i]; b.disabled=!!cells[i] || done; });
   };
