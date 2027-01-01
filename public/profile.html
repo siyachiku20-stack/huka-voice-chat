@@ -39,9 +39,7 @@ button {
 .profile-header {
   padding: 28px 20px 20px;
   min-height: 320px;
-  background:
-    radial-gradient(circle at 15% 10%, #ffffff, transparent 45%),
-    linear-gradient(125deg, #c9e6ff, #d9d5ff 60%, #f9d8e9);
+  background: transparent !important;
   position: relative;
 }
 
@@ -306,8 +304,8 @@ button {
   margin: -14px -10px 18px;
   overflow: hidden;
   border-radius: 16px;
-  background: linear-gradient(120deg,#8738d5,#e34b9b,#f8c7df);
-  box-shadow: 0 5px 18px rgba(110,45,150,.18);
+  background: transparent !important;
+  box-shadow: none;
 }
 .profile-cover img {
   position: absolute;
@@ -955,6 +953,8 @@ button {
 }
 
 #settingsFullPage .huka-settings-list > button {
+    visibility: visible !important;
+    opacity: 1 !important;
     display: flex !important;
     width: 100% !important;
     min-height: 62px;
