@@ -1171,7 +1171,7 @@ if (staffTag) name.appendChild(staffTag);
 const userIdText = document.createElement("span");
 
 userIdText.className = "member-id";
-userIdText.textContent = `ID: ${member.displayId || (String(member.id) === "100001" ? "100" : member.id)}`;
+userIdText.textContent = `ID: ${member.displayId || (String(member.id) === "100003" ? "100" : member.id)}`;
 
 if (activeSVIP) {
   userIdText.classList.add(`svip-id-${svipLevel}`);
@@ -4206,7 +4206,7 @@ async function openMemberProfile(member) {
 
   setProfileText(
     "memberProfileId",
-    `ID: ${member.displayId || (String(targetId) === "100001" ? "100" : targetId)}`,
+    `ID: ${member.displayId || (String(targetId) === "100003" ? "100" : targetId)}`,
     "ID: —"
   );
 
@@ -4311,7 +4311,7 @@ async function openMemberProfile(member) {
 
   setProfileText(
     "memberProfileId",
-    `ID: ${profile.displayId || (String(profile.id || targetId) === "100001" ? "100" : (profile.id || targetId))}`,
+    `ID: ${profile.displayId || (String(profile.id || targetId) === "100003" ? "100" : (profile.id || targetId))}`,
     "ID: —"
   );
 
