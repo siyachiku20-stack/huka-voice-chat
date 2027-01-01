@@ -2635,10 +2635,11 @@ app.post("/api/owner/coin-sellers/assign", requireHukaOwner, (req,res) => {
   saveDB();res.json({ok:true,message:existing?"Seller stock updated.":"Coin Seller assigned successfully.",seller:db.coinSellers[profileId]});
 });
 app.post("/api/owner/wallet/credit", requireHukaOwner, (req,res) => {
-  const profileId=String(req.body?.profileId||"").trim();
+  let profileId=String(req.body?.profileId||"").trim();
   const amount=Number(req.body?.amount);
   const note=String(req.body?.note||"Owner wallet credit").trim().slice(0,120)||"Owner wallet credit";
-  if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100003") return res.status(400).json({ok:false,message:"Enter a valid non-Owner Huka ID."});
+  if(profileId==="100") profileId="100003";
+  if(!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ok:false,message:"Enter a valid existing Huka ID."});
   if(!Number.isSafeInteger(amount)||amount<1) return res.status(400).json({ok:false,message:"Enter a positive whole-number coin amount."});
   const profile=db.profiles?.[profileId];
   if(!profile) return res.status(404).json({ok:false,message:"Huka user not found."});
