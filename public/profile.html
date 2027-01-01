@@ -1177,7 +1177,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 
   <!-- HUKA EDIT PROFILE BUTTON -->
   <button type="button" class="edit-button" onclick="openEditProfile()">Edit Profile</button>
-    <button id="ownerPanelButton" type="button" onclick="window.location.assign('/owner')" style="display:none;margin:8px auto 0;padding:10px 18px;border:1px solid #e7c45b;border-radius:12px;background:linear-gradient(120deg,#34204e,#8c4ac4);color:#ffe68a;font-weight:800">👑 Owner Panel</button>
+
 
   <div class="profile-top">
 
@@ -1202,8 +1202,6 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <div class="profile-details">
       <h1 id="profileName">Huka User <span id="profilePublicMeta" class="profile-public-meta" style="display:none"></span></h1>
       <span id="profileStaffTag" class="huka-profile-staff-tag" style="display:none"></span>
-      <button id="coinSellerPanelButton" class="coin-seller-profile-button" type="button" onclick="location.assign(&quot;/coin-seller&quot;)" style="display:none">🪙 Coin Seller</button>
-      <button id="staffRolePanelButton" class="coin-seller-profile-button" type="button" onclick="location.assign(&quot;/staff&quot;)" style="display:none"></button>
       <div class="profile-id profile-id-line">
         <span class="profile-id-part">ID: <span id="profileId">Loading...</span></span>
         <span class="profile-meta-separator">·</span>
@@ -1277,6 +1275,10 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
 <!-- MAIN MENU -->
 
 <section class="menu-group">
+
+  <button id="ownerPanelButton" class="menu-item panel-menu-item owner-panel-menu-item" type="button" onclick="window.location.assign('/owner')" style="display:none"><span class="menu-icon" style="background:#f2e5ff">👑</span><span class="menu-label">Owner Panel</span><span class="menu-arrow">›</span></button>
+  <button id="coinSellerPanelButton" class="menu-item panel-menu-item" type="button" onclick="location.assign('/coin-seller')" style="display:none"><span class="menu-icon" style="background:#fff1c9">🪙</span><span class="menu-label">Coin Seller Panel</span><span class="menu-arrow">›</span></button>
+  <button id="staffRolePanelButton" class="menu-item panel-menu-item" type="button" onclick="location.assign('/staff')" style="display:none"><span class="menu-icon" style="background:#e5efff">🛡️</span><span class="menu-label"></span><span class="menu-arrow">›</span></button>
 
   <button class="menu-item" onclick="openWallet()">
     <span class="menu-icon wallet">💰</span>
@@ -3072,11 +3074,11 @@ function renderProfile() {
     const ownHukaId = String(getUserId() || "");
     const profileHukaId = String(profile.userId || profile.hukaId || profile.hukaID || ownHukaId);
     const isOwnerAccount = ownHukaId === "100003" && profileHukaId === "100003";
-    if (ownerButton) ownerButton.style.display = isOwnerAccount ? "block" : "none";
+    if (ownerButton) ownerButton.style.display = isOwnerAccount ? "flex" : "none";
     if (ownerSettingsButton) ownerSettingsButton.style.display = isOwnerAccount ? "flex" : "none";
     const coinSellerButton = $("coinSellerPanelButton");
     const isOwnProfile = String(internalUserId) === String(getUserId());
-    if (coinSellerButton) coinSellerButton.style.display = isOwnProfile && profile.isCoinSeller === true ? "inline-flex" : "none";
+    if (coinSellerButton) coinSellerButton.style.display = isOwnProfile && profile.isCoinSeller === true ? "flex" : "none";
     const staffRoleButton = $("staffRolePanelButton");
     const ownStaffRole = String(profile.staffRole || "").trim();
     const staffPanelLabels = {
@@ -3093,8 +3095,9 @@ function renderProfile() {
     };
     if (staffRoleButton) {
       const roleLabel = staffPanelLabels[ownStaffRole];
-      staffRoleButton.textContent = roleLabel || "";
-      staffRoleButton.style.display = isOwnProfile && roleLabel ? "inline-flex" : "none";
+      const label = staffRoleButton.querySelector(".menu-label");
+      if (label) label.textContent = roleLabel || "";
+      staffRoleButton.style.display = isOwnProfile && roleLabel ? "flex" : "none";
     }
     const bio = profile.bio || "";
     const country = profile.country || "";
