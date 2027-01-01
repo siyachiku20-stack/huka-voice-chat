@@ -356,8 +356,22 @@ async function loadFirestoreDB() {
     for (const document of snapshot.docs) {
       const stored = document.data() || {};
       const key = String(stored.__hukaKey ?? document.id);
-      const value = { ...stored };
-      delete value.__hukaKey;
+      let value;
+      if (Object.prototype.hasOwnProperty.call(stored, "__hukaValue")) {
+        // Primitive map values are stored explicitly so strings/numbers survive Firestore round-trips.
+        value = stored.__hukaValue;
+      } else {
+        value = { ...stored };
+        delete value.__hukaKey;
+        // Backward compatibility: older Firestore writes spread string values
+        // into numeric character keys (for example "100003" -> 0:"1"...5:"3").
+        if (mapName === "googleAccounts") {
+          const keys = Object.keys(value);
+          if (keys.length && keys.every(item => /^\\d+$/.test(item))) {
+            value = keys.sort((a,b) => Number(a)-Number(b)).map(item => String(value[item])).join("");
+          }
+        }
+      }
       map[key] = value;
       cache.set(document.id, JSON.stringify(stored));
       remoteDocumentCount++;
@@ -429,10 +443,10 @@ async function persistFirestoreSnapshot(snapshot) {
 
     for (const [key, value] of Object.entries(source)) {
       const docId = firestoreDocId(key);
-      const stored = {
-        ...cloneForFirestore(value),
-        __hukaKey: String(key)
-      };
+      const clonedValue = cloneForFirestore(value);
+      const stored = clonedValue !== null && typeof clonedValue === "object" && !Array.isArray(clonedValue)
+        ? { ...clonedValue, __hukaKey: String(key) }
+        : { __hukaKey: String(key), __hukaValue: clonedValue };
       const serialized = JSON.stringify(stored);
       next.set(docId, serialized);
 
