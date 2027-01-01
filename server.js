@@ -367,7 +367,7 @@ async function loadFirestoreDB() {
         // into numeric character keys (for example "100003" -> 0:"1"...5:"3").
         if (mapName === "googleAccounts") {
           const keys = Object.keys(value);
-          if (keys.length && keys.every(item => /^\\d+$/.test(item))) {
+          if (keys.length && keys.every(item => /^\d+$/.test(item))) {
             value = keys.sort((a,b) => Number(a)-Number(b)).map(item => String(value[item])).join("");
           }
         }
