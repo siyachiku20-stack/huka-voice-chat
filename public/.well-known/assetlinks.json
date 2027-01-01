@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.huka.voicechat",
+      "sha256_cert_fingerprints": [
+        "5B:75:F9:43:2B:49:09:A6:CB:EC:C8:7C:9E:ED:CA:81:C0:77:C6:BC:B8:E6:DF:A0:89:15:48:1C:2F:94:73:97"
+      ]
+    }
+  }
+]
