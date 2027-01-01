@@ -440,6 +440,14 @@ async function persistFirestoreSnapshot(snapshot) {
       ? snapshot[mapName]
       : {};
     const previous = firestoreCache.get(mapName) || new Map();
+
+    // Refuse a catastrophic empty snapshot for the primary identity/data maps.
+    // A transient bad in-memory state must never erase the whole live dataset.
+    if (["profiles", "rooms", "googleAccounts"].includes(mapName) &&
+        previous.size > 0 && Object.keys(source).length === 0) {
+      throw new Error("Refusing empty Firestore snapshot for protected map: " + mapName);
+    }
+
     const next = new Map();
     const writes = [];
 
