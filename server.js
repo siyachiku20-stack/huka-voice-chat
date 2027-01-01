@@ -6299,9 +6299,29 @@ io.on("connection", socket => {
     db.googleAccounts||={};
     let id=String(db.googleAccounts[googleUid]||"");
     let profile=id?db.profiles[id]:null;
-    if(!profile){
-      const legacy=Object.entries(db.profiles||{}).find(([,p])=>String(p.googleUid||"")===googleUid);
-      if(legacy){id=String(legacy[0]);profile=legacy[1];}
+
+    // A saved UID mapping is authoritative. Never silently allocate a second
+    // Huka ID when its profile is missing or the mapping is inconsistent.
+    if(id && !profile){
+      recordSecurityEvent({type:"security_alert",source:"google",action:"broken_google_account_mapping",details:"Saved Google UID mapping points to a missing Huka profile"});
+      saveDB();
+      return reply(callback,{ok:false,error:"Your existing Huka ID mapping needs recovery. No new ID was created. Please contact Huka Support."});
+    }
+
+    const legacyMatches=Object.entries(db.profiles||{}).filter(([,p])=>String(p.googleUid||"")===googleUid);
+    if(legacyMatches.length>1){
+      recordSecurityEvent({type:"security_alert",source:"google",action:"duplicate_google_uid_profiles",details:"More than one Huka profile is linked to the same Google UID"});
+      saveDB();
+      return reply(callback,{ok:false,error:"Multiple Huka IDs are linked to this Google account. Login is paused to protect your data. Please contact Huka Support."});
+    }
+    if(legacyMatches.length===1){
+      const legacyId=String(legacyMatches[0][0]);
+      if(id && id!==legacyId){
+        recordSecurityEvent({type:"security_alert",source:"google",action:"google_mapping_conflict",details:"Google UID mapping conflicts with the profile Google UID"});
+        saveDB();
+        return reply(callback,{ok:false,error:"Your Google account mapping has a conflict. No new ID was created. Please contact Huka Support."});
+      }
+      if(!id){id=legacyId;profile=legacyMatches[0][1];}
     }
     db.appSettings ||= {maintenanceMode:false,registrationEnabled:true};
     if (db.appSettings.googleLoginEnabled === false) return reply(callback,{ok:false,error:"Google Login is temporarily disabled by Huka Owner."});
