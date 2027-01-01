@@ -543,9 +543,10 @@ async function runAutomaticFirestoreBackup() {
     const retentionDays = Math.max(7, Math.min(365, Number(process.env.HUKA_BACKUP_RETENTION_DAYS) || 30));
     const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
     const old = await firestore.collection("huka_voice_chat_backups").where("status", "==", "completed").orderBy("createdAt", "desc").get();
-    for (const doc of old.docs) {
+    for (let index = 1; index < old.docs.length; index++) {
+      const doc = old.docs[index];
       const createdAt = Number(doc.data()?.createdAt) || 0;
-      if (createdAt && createdAt < cutoff && old.docs.length > 1) await firestore.recursiveDelete(doc.ref);
+      if (createdAt && createdAt < cutoff) await firestore.recursiveDelete(doc.ref);
     }
     lastAutomaticBackup = { at: Date.now(), ok: true, error: "" };
     console.log("Verified automatic Firestore backup completed:", backupId);
