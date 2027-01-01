@@ -5979,16 +5979,30 @@ function scheduleRocketRewards(room, level) {
 
 function getRoomList() {
   const hideOwnerRoom = db.appSettings?.ownerPrivacy?.hideOwnerRoomFromPublic === true;
-  return [...rooms.values()].filter(room => !(hideOwnerRoom && String(room.ownerId) === "100001")).map(room => ({
-    id: room.id,
-    name: room.name,
-    dp: room.dp || "",
-    owner: room.ownerName,
-    ownerId: room.ownerId,
-    members: room.members.size,
-    seats: room.seats?.length || room.seatCount,
-    locked: room.settings?.locked || room.locked
-  }));
+  // Merge persisted rooms with live state so empty rooms remain visible.
+  const roomMap = new Map();
+  for (const [id, saved] of Object.entries(db.rooms || {})) {
+    if (!saved || typeof saved !== "object") continue;
+    const roomId = String(saved.id || id);
+    roomMap.set(roomId, {
+      id: roomId, name: saved.name || "Huka Room", dp: saved.dp || "",
+      ownerName: saved.ownerName || saved.owner || "Room Host", ownerId: String(saved.ownerId || ""),
+      members: { size: 0 }, seats: Array.isArray(saved.seats) ? saved.seats : [],
+      seatCount: Number(saved.seatCount) || 9, settings: saved.settings || {}, locked: saved.locked === true
+    });
+  }
+  for (const room of rooms.values()) {
+    if (room) roomMap.set(String(room.id), room);
+  }
+  return [...roomMap.values()]
+    .filter(room => !(hideOwnerRoom && String(room.ownerId) === "100001"))
+    .map(room => ({
+      id: room.id, name: room.name, dp: room.dp || "",
+      owner: room.ownerName || room.owner || "Room Host", ownerId: room.ownerId,
+      members: Number(room.members?.size) || 0,
+      seats: room.seats?.length || room.seatCount || 9,
+      locked: room.settings?.locked || room.locked
+    }));
 }
 
 function updateRooms() {
@@ -7016,7 +7030,8 @@ socket.on("get-bag", (data, callback) => {
   const catalogItems=Object.values(db.ownerRewardCatalog||{}).filter(x=>x.enabled===true&&x.distribution==="paid").map(x=>({id:x.id,name:x.name,category:x.type==="frame"?"frame":"entryEffect",price:Number(x.priceCoins)||0,icon:x.type==="frame"?"🖼️":"✨",assetUrl:x.assetUrl,assetFormat:x.assetFormat||"",ownerCatalog:true,levelRequired:Number(x.levelRequired)||1,durationDays:Number(x.durationDays)||0,expiresAt:Number((profile.ownerGrantedRewards||[]).filter(r=>r.rewardId===x.id).sort((a,b)=>Number(b.grantedAt||0)-Number(a.grantedAt||0))[0]?.expiresAt)||0}));
   reply(callback, {
     ok: true,
-    items: [...BAG_ITEMS,...customItems],
+    // Hide legacy generic frames and starter vehicles from the Store while preserving custom rewards and premium vehicles.
+    items: [...BAG_ITEMS.filter(item => item.category !== "frame" && !(item.category === "vehicle" && Number(String(item.id).replace("vehicle_", "")) <= 51)),...customItems],
     ownerCatalogItems: catalogItems,
     categories: BAG_CATEGORIES,
     ownedItems: [...new Set(ownedItems)],
