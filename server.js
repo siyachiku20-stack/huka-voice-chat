@@ -1845,7 +1845,7 @@ app.post("/api/owner/rewards/upload", requireHukaOwner,
         }
       });
       const assetUrl = "https://firebasestorage.googleapis.com/v0/b/" + bucket.name + "/o/" + encodeURIComponent(objectPath) + "?alt=media&token=" + token;
-      return res.json({ok:true,assetUrl,message:"Animation uploaded to permanent Firebase Cloud Storage."});
+      return res.json({ok:true,assetUrl,assetFormat:format,message:"Animation uploaded to permanent Firebase Cloud Storage."});
     } catch (error) {
       console.error("Owner reward cloud upload failed:", error.message);
       return res.status(503).json({ok:false,message:"Firebase Storage is not ready. Enable Storage on the Blaze plan and verify FIREBASE_STORAGE_BUCKET."});
