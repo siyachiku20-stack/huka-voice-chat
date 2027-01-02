@@ -2345,16 +2345,17 @@ app.get("/api/owner/user-activity", requireHukaOwner, (req, res) => {
   if (!profile) return res.status(404).json({ok:false,message:"Huka user not found."});
   const name = String(profile.name || "Huka User");
   const events = [];
-  for (const item of profile.activityHistory || []) events.push({...item, profileId, userName:name});
-  for (const visit of profile.visitedRoomCards || []) {
+  for (const item of (Array.isArray(profile.activityHistory) ? profile.activityHistory : Object.values(profile.activityHistory || {}))) if (item && typeof item === "object") events.push({...item, profileId, userName:name});
+  for (const visit of (Array.isArray(profile.visitedRoomCards) ? profile.visitedRoomCards : Object.values(profile.visitedRoomCards || {}))) {
     const at = Number(visit.lastVisitedAt) || 0;
     if (at) events.push({id:"room_visit_"+profileId+"_"+visit.id+"_"+at,type:"room",action:"room_visit",details:"Visited room",roomId:String(visit.id||""),roomName:String(visit.name||"Huka Room"),at,profileId,userName:name,legacy:true});
   }
-  for (const item of profile.walletHistory || []) {
+  for (const item of (Array.isArray(profile.walletHistory) ? profile.walletHistory : Object.values(profile.walletHistory || {}))) {
+    if (!item || typeof item !== "object") continue;
     const at = Number(item.date) || 0;
     if (at) events.push({id:String(item.id||("wallet_"+profileId+"_"+at)),type:"wallet",action:Number(item.amount)>=0?"coins_added":"coins_deducted",details:String(item.note||"Wallet update"),amount:Number(item.amount)||0,at,profileId,userName:name,legacy:true});
   }
-  for (const item of db.ownerActivity || []) if (String(item.profileId||"")===profileId) events.push({...item,profileId,userName:name});
+  for (const item of (Array.isArray(db.ownerActivity) ? db.ownerActivity : Object.values(db.ownerActivity || {}))) if (item && String(item.profileId||"")===profileId) events.push({...item,profileId,userName:name});
   for (const item of Object.values(db.securityEvents || {})) if (String(item.profileId||"")===profileId && item.type==="login") events.push({...item,id:item.id||("login_"+item.at),type:"login",at:Number(item.at)||0,profileId,userName:name});
   const unique = new Map();
   for (const item of events) if (item.id && Number(item.at)) unique.set(String(item.id),item);
@@ -2378,7 +2379,7 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
     if (profileId === "100002" || !profile) continue;
     const userName = String(profile.name || "Huka User");
     for (const item of (Array.isArray(profile.moderationHistory) ? profile.moderationHistory : Object.values(profile.moderationHistory || {}))) {
-      if (item.by !== "owner") continue;
+      if (!item || typeof item !== "object" || item.by !== "owner") continue;
       const at = Number(item.at) || 0;
       add({id:"legacy_moderation_"+profileId+"_"+at+"_"+item.action,type:"moderation",action:item.action,profileId,userName,reason:String(item.reason || ""),details:item.action === "block" ? "User blocked" : "User unblocked",at,by:"owner",legacy:true});
     }
@@ -2390,7 +2391,7 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
       add({id:String(item.id || ("legacy_wallet_"+profileId+"_"+at)),type:"wallet",action,profileId,userName,reason:String(item.note || ""),amount:Number(item.amount) || 0,oldBalance:Number(item.oldBalance) || 0,newBalance:Number(item.newBalance) || 0,details:action === "add" ? "Coins added" : "Coins deducted",at,by:"owner",legacy:true});
     }
     for (const item of (Array.isArray(profile.svipHistory) ? profile.svipHistory : Object.values(profile.svipHistory || {}))) {
-      if (!item.ownerId) continue;
+      if (!item || typeof item !== "object" || !item.ownerId) continue;
       const at = Number(item.date) || 0;
       add({id:"legacy_svip_"+profileId+"_"+at+"_"+item.action,type:"svip",action:item.action,profileId,userName,reason:String(item.reason || ""),oldLevel:Number(item.oldLevel) || 0,newLevel:Number(item.newLevel) || 0,oldUntil:Number(item.oldUntil) || 0,newUntil:Number(item.newUntil) || 0,details:item.action === "grant" ? "SVIP granted / extended" : "SVIP removed",at,by:"owner",legacy:true});
     }
