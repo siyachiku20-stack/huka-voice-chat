@@ -2708,6 +2708,12 @@ function openProfileMenuModal(id, resetFieldId) {
         return false;
     }
 
+    // Profile dialogs were nested under CP Space in the current markup.
+    // Move each dialog to body so a hidden parent modal can never hide it.
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+
     // Close every other modal and full-screen Profile layer before opening.
     document.querySelectorAll(".modal.show").forEach((item) => {
         if (item !== modal) closeModal(item.id);
