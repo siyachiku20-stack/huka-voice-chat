@@ -378,7 +378,7 @@ async function loadDataProtection(){
    card("Owner ID 100002",d.checks.ownerProfile,"Current Owner profile is present and reserved."),
    card("Public Owner ID 100",d.checks.ownerPublicIdReserved,"This public ID maps to internal Owner ID 100002."),
    card("New ID sequence",d.checks.nextUserIdSafe,"Next ID: "+d.counts.nextUserId+" · Highest saved ID: "+d.counts.highestNumericId),
-   card("Account deletion",d.checks.accountDeletion==="disabled","No account deletion action is exposed in the app.")
+   card("Account deletion",d.checks.accountDeletion==="enabled","In-app deletion is available when Firebase Authentication and Firestore are connected.")
   ].join("");
  }catch(e){message.textContent=e.message;list.innerHTML="";}
 }
