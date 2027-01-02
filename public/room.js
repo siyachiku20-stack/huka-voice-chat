@@ -2698,24 +2698,57 @@ $("inboxButton").addEventListener("click", () => {
 
 function renderInbox(messages) {
   const box = $("inboxMessages");
-
   if (!box) return;
-
-  box.innerHTML = "";
-
-  if (!messages || messages.length === 0) {
-    box.textContent = "No new messages.";
+  box.replaceChildren();
+  const conversations = new Map();
+  (Array.isArray(messages) ? messages : []).forEach(message => {
+    const fromId = String(message.fromId || "");
+    const toId = String(message.toId || "");
+    const otherId = fromId === String(userId) ? toId : fromId;
+    if (!otherId || otherId === String(userId)) return;
+    const outgoing = fromId === String(userId);
+    const person = conversations.get(otherId) || {
+      id: otherId,
+      name: outgoing ? (message.to || "Huka User") : (message.from || "Huka User"),
+      avatar: outgoing ? (message.toAvatar || "") : (message.fromAvatar || ""),
+      last: message,
+      time: Number(message.time) || 0
+    };
+    if ((Number(message.time) || 0) >= person.time) {
+      person.last = message;
+      person.time = Number(message.time) || 0;
+      person.name = outgoing ? (message.to || person.name) : (message.from || person.name);
+      person.avatar = outgoing ? (message.toAvatar || person.avatar) : (message.fromAvatar || person.avatar);
+    }
+    conversations.set(otherId, person);
+  });
+  if (!conversations.size) {
+    box.textContent = "Abhi koi private conversation nahi hai.";
     return;
   }
-
-  messages.slice(-50).reverse().forEach(message => {
-    const row = document.createElement("div");
-
-    row.className = "system-message";
-
-    row.textContent =
-      `${message.from || "User"}: ${message.text || ""} (${getTime(message.time)})`;
-
+  box.style.cssText = "display:flex;flex-direction:column;gap:8px;padding:10px";
+  [...conversations.values()].sort((a,b)=>b.time-a.time).forEach(person => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.style.cssText = "display:flex;align-items:center;gap:12px;width:100%;padding:10px;border:1px solid #76529a;border-radius:12px;background:#241536;color:white;text-align:left";
+    const avatar = document.createElement("img");
+    avatar.src = person.avatar || "/assets/default-avatar.png";
+    avatar.alt = "";
+    avatar.style.cssText = "width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 46px";
+    avatar.onerror = () => { avatar.removeAttribute("src"); avatar.alt = "👤"; };
+    const details = document.createElement("span");
+    details.style.cssText = "display:flex;flex:1;min-width:0;flex-direction:column;gap:5px";
+    const name = document.createElement("b");
+    name.textContent = person.name + " · " + person.id;
+    const preview = document.createElement("small");
+    preview.style.cssText = "opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    preview.textContent = String(person.last.text || person.last.message || "");
+    details.append(name, preview);
+    row.append(avatar, details);
+    row.addEventListener("click", () => {
+      hideModal("inboxModal");
+      openHukaPrivateChat(person.id, person.name);
+    });
     box.appendChild(row);
   });
 }
@@ -4439,7 +4472,11 @@ async function openMemberProfile(member) {
   const medalHost = $("memberProfileMedals");
   if (medalHost) {
     medalHost.replaceChildren();
-    (Array.isArray(profile.medals) ? profile.medals : []).slice(0, 12).forEach(medal => {
+    const hiddenMiniProfileRanks = new Set(["room explorer","room traveller","room legend","gift receiver","gift collector","gift master","rising star","huka pro","svip member","svip elite","svip legend","family rank star"]);
+    (Array.isArray(profile.medals) ? profile.medals : []).filter(medal => {
+      const label = String(typeof medal === "string" ? medal : (medal.name || medal.title || medal.label || "")).trim().toLowerCase();
+      return !hiddenMiniProfileRanks.has(label);
+    }).slice(0, 12).forEach(medal => {
       const chip = document.createElement("span");
       chip.textContent = typeof medal === "string" ? medal : (medal.name || medal.title || medal.label || "🏅 Medal");
       chip.title = typeof medal === "string" ? medal : (medal.description || chip.textContent);
