@@ -591,10 +591,29 @@ async function runAutomaticFirestoreBackup() {
       const entries = Object.entries(source);
       for (let offset = 0; offset < entries.length; offset += 350) {
         const batch = firestore.batch();
+        const oversized = [];
         for (const [key, value] of entries.slice(offset, offset + 350)) {
-          batch.set(records.doc(firestoreDocId(key)), { __hukaKey: String(key), value: cloneForFirestore(value) });
+          const recordRef = records.doc(firestoreDocId(key));
+          const backupRecord = { __hukaKey: String(key), value: cloneForFirestore(value) };
+          const serialized = JSON.stringify(backupRecord);
+          if (Buffer.byteLength(serialized, "utf8") > 700000) {
+            oversized.push({ recordRef, serialized });
+            batch.set(recordRef, { __hukaKey: String(key), __hukaChunked: true, __hukaChunkCount: splitFirestorePayload(serialized, 600000).length });
+          } else {
+            batch.set(recordRef, backupRecord);
+          }
         }
         await batch.commit();
+        for (const item of oversized) {
+          const chunks = splitFirestorePayload(item.serialized, 600000);
+          for (let chunkOffset = 0; chunkOffset < chunks.length; chunkOffset += 400) {
+            const chunkBatch = firestore.batch();
+            for (let index = chunkOffset; index < Math.min(chunks.length, chunkOffset + 400); index++) {
+              chunkBatch.set(item.recordRef.collection("__hukaChunks").doc("chunk-" + String(index).padStart(6, "0")), { chunkIndex: index, payload: chunks[index] });
+            }
+            await chunkBatch.commit();
+          }
+        }
       }
     }
 
