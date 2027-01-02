@@ -731,7 +731,7 @@ document.getElementById("staffFrameUserId").addEventListener("input",showStaffFr
 document.getElementById("staffFrameForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const msg=document.getElementById("staffFrameMessage"),profileId=document.getElementById("staffFrameUserId").value.trim(),assetUrl=staffFrameAssetSelect.value,option=staffFrameAssetSelect.selectedOptions[0],days=Number(document.getElementById("staffFrameDays").value||0);
- if(!/^\d{4,20}$/.test(profileId){msg.textContent="Valid Huka ID enter karein.";return;}
+ if(!/^\d{4,20}$/.test(profileId)){msg.textContent="Valid Huka ID enter karein.";return;}
  if(!assetUrl){msg.textContent="Pehle saved Profile Frame select karein.";return;}
  if(!Number.isInteger(days)||days<0||days>3650){msg.textContent="Days 0 (permanent) ya 1 se 3650 tak hone chahiye.";return;}
  const format=String(option.dataset.format||"").toLowerCase(),baseName=option.textContent.trim();
