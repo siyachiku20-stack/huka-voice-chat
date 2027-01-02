@@ -1336,13 +1336,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileDressButton" class="menu-item">
+  <button type="button" id="profileDressButton" class="menu-item" onclick="openDress()">
     <span class="menu-icon dress">🪷</span>
     <span class="menu-label" data-huka="dress">Dress</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileCDKeyButton" class="menu-item">
+  <button type="button" id="profileCDKeyButton" class="menu-item" onclick="openCDKey()">
     <span class="menu-icon cdkey">🔐</span>
     <span class="menu-label">CD-KEY</span>
     <span class="menu-arrow">›</span>
@@ -1361,13 +1361,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileCustomerServiceButton" class="menu-item">
+  <button type="button" id="profileCustomerServiceButton" class="menu-item" onclick="openSupportCenter()">
     <span class="menu-icon service">🎧</span>
     <span class="menu-label" data-huka="customerService">Customer Service</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileHelpFeedbackButton" class="menu-item">
+  <button type="button" id="profileHelpFeedbackButton" class="menu-item" onclick="openFeedback()">
     <span class="menu-icon help">❔</span>
     <span class="menu-label" data-huka="helpFeedback">Help & Feedback</span>
     <span class="menu-arrow">›</span>
@@ -9184,46 +9184,7 @@ async function openFollowing() {
 
 </script>
 
-<script>
-/* Reliable Profile menu click wiring. Bind after DOM is ready; keep CP Space unchanged. */
-(function bindProfileMenuActions() {
-  const actions = {
-    profileDressButton: () => openDress(),
-    profileCDKeyButton: () => openCDKey(),
-    profileHelpFeedbackButton: () => openFeedback(),
-    profileCustomerServiceButton: () => openSupportCenter()
-  };
-  function bind() {
-    Object.entries(actions).forEach(([id, action]) => {
-      const button = document.getElementById(id);
-      if (!button) {
-        console.error("[HUKA_UI] Missing Profile button:", id);
-        return;
-      }
-      button.type = "button";
-      button.onclick = async function(event) {
-        event.preventDefault();
-        event.stopPropagation();
-        if (button.dataset.busy === "true") return;
-        button.dataset.busy = "true";
-        try {
-          await action();
-        } catch (error) {
-          console.error("[HUKA_UI] Profile button failed:", id, error);
-          showToast("Screen kholne mein dikkat hui. Dobara try karein.");
-        } finally {
-          button.dataset.busy = "false";
-        }
-      };
-    });
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bind, { once: true });
-  } else {
-    bind();
-  }
-})();
-</script>
+
 
 <script src="/language.js" defer></script>
 </body>
