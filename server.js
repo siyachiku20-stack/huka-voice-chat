@@ -6598,6 +6598,13 @@ result.followers = String(user.id) === targetProfileId
     : [];
 
   result.levelProgress = getLevelProgress(profile);
+  // Public CP summary for the room mini-profile (only partner's public DP/name).
+  const cpPartnerId = String(profile.cpPartnerId || "");
+  const cpPartnerProfile = cpPartnerId ? db.profiles[cpPartnerId] : null;
+  result.cpPartner = cpPartnerProfile && String(cpPartnerProfile.cpPartnerId || "") === String(profile.id || targetId)
+    ? { id: cpPartnerId, name: cpPartnerProfile.name || "CP Partner", avatar: cpPartnerProfile.avatar || "" }
+    : null;
+  result.cpLevel = getCPProgress(profile).level;
 
   result.levelRewards = Array.from({ length: 100 }, (_, index) => {
     const level = index + 1;
