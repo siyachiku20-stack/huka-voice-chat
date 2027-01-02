@@ -7123,7 +7123,19 @@ let currentDressCategory = "all";
 let currentDressView = "store";
 
 async function openDress() {
-    if (!showModal("dressModal")) return;
+    console.info("[HUKA_DIAG] Dress button handler reached");
+    showToast("Dress click receive hua. Screen khol raha hai...");
+    const opened = showModal("dressModal");
+    const modal = $("dressModal");
+    console.info("[HUKA_DIAG] Dress modal state", {
+        opened,
+        exists: !!modal,
+        display: modal ? getComputedStyle(modal).display : "missing",
+        zIndex: modal ? getComputedStyle(modal).zIndex : "missing",
+        rect: modal ? modal.getBoundingClientRect().toJSON() : null
+    });
+    if (!opened) return;
+    showToast("Dress modal open command chal gaya.");
     try {
         await loadProfile();
         await loadBagItems();
@@ -7131,6 +7143,7 @@ async function openDress() {
         if (coins) coins.textContent = Number(profile?.coins || 0).toLocaleString("en-IN");
         if ($("dressStoreTab") && $("dressOwnedTab") && $("dressPaidTab")) switchDressView("store");
         if (typeof selectDressCategory === "function") selectDressCategory("all");
+        console.info("[HUKA_DIAG] Dress content loaded");
     } catch (error) {
         console.error("[HUKA_UI] Dress open failed:", error);
         showToast("Dress screen load nahi hui. Dobara try karein.");
