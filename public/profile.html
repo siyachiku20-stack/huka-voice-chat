@@ -1344,7 +1344,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileCDKeyButton" class="menu-item" onclick="(function(){var f=document.getElementById('cdkeyInput');if(f)f.value='';var m=document.getElementById('cdkeyModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}})()">
+  <button type="button" id="profileCDKeyButton" class="menu-item" onclick="openProfileMenuModal('cdkeyModal','cdkeyInput')">
     <span class="menu-icon cdkey">🔐</span>
     <span class="menu-label">CD-KEY</span>
     <span class="menu-arrow">›</span>
@@ -1363,13 +1363,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileCustomerServiceButton" class="menu-item" onclick="(function(){var m=document.getElementById('supportCenterModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}try{if(typeof loadMySupportTickets==='function')loadMySupportTickets();}catch(e){console.error('[HUKA_UI] Support open',e);}})()">
+  <button type="button" id="profileCustomerServiceButton" class="menu-item" onclick="if(openProfileMenuModal('supportCenterModal')&&typeof loadMySupportTickets==='function'){loadMySupportTickets().catch(e=>console.error('[HUKA_UI] Support open',e));}">
     <span class="menu-icon service">🎧</span>
     <span class="menu-label" data-huka="customerService">Customer Service</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileHelpFeedbackButton" class="menu-item" onclick="(function(){var f=document.getElementById('feedbackMessage');if(f)f.value='';var m=document.getElementById('feedbackModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}})()">
+  <button type="button" id="profileHelpFeedbackButton" class="menu-item" onclick="openProfileMenuModal('feedbackModal','feedbackMessage')">
     <span class="menu-icon help">❔</span>
     <span class="menu-label" data-huka="helpFeedback">Help & Feedback</span>
     <span class="menu-arrow">›</span>
@@ -2698,6 +2698,24 @@ function showToast(message) {
     window.hukaToastTimer = setTimeout(() => {
         toast.classList.remove("show");
     }, 3000);
+}
+
+function openProfileMenuModal(id, resetFieldId) {
+    // Profile menu screens are mutually exclusive: close any previous modal first.
+    document.querySelectorAll(".modal.show").forEach((openModal) => {
+        if (openModal.id !== id) closeModal(openModal.id);
+    });
+    if (resetFieldId) {
+        const field = $(resetFieldId);
+        if (field) field.value = "";
+    }
+    const opened = showModal(id);
+    if (opened) {
+        const modal = $(id);
+        modal.style.zIndex = "10020";
+        modal.setAttribute("aria-modal", "true");
+    }
+    return opened;
 }
 
 function showModal(id) {
@@ -7125,7 +7143,7 @@ let currentDressView = "store";
 async function openDress() {
     console.info("[HUKA_DIAG] Dress button handler reached");
     showToast("Dress click receive hua. Screen khol raha hai...");
-    const opened = showModal("dressModal");
+    const opened = openProfileMenuModal("dressModal");
     const modal = $("dressModal");
     console.info("[HUKA_DIAG] Dress modal state", {
         opened,
