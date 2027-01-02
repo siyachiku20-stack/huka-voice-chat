@@ -2382,7 +2382,8 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
       const at = Number(item.at) || 0;
       add({id:"legacy_moderation_"+profileId+"_"+at+"_"+item.action,type:"moderation",action:item.action,profileId,userName,reason:String(item.reason || ""),details:item.action === "block" ? "User blocked" : "User unblocked",at,by:"owner",legacy:true});
     }
-    for (const item of profile.walletHistory || []) {
+    for (const item of (Array.isArray(profile.walletHistory) ? profile.walletHistory : Object.values(profile.walletHistory || {}))) {
+      if (!item || typeof item !== "object") continue;
       if (!item.ownerId && !String(item.type || "").startsWith("owner_coin_")) continue;
       const at = Number(item.date) || 0;
       const action = Number(item.amount) >= 0 ? "add" : "deduct";
