@@ -1156,7 +1156,7 @@ app.get("/api/staff/reports", requireHukaStaff, (req, res, next) =>
     totalCoins += Math.max(0, Number(profile.coins) || 0);
     totalGifts += Math.max(0, Number(profile.totalGifts) || 0);
     if (Number(profile.svipUntil) > now && Number(profile.svipLevel) > 0) activeSvip++;
-    for (const item of profile.walletHistory || []) {
+    for (const item of (Array.isArray(profile.walletHistory) ? profile.walletHistory : Object.values(profile.walletHistory || {}))) {
       walletActions++;
       const amount = Number(item.amount) || 0;
       if (amount > 0) walletAdded += amount;
@@ -2371,13 +2371,13 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
     items.set(String(item.id), item);
   };
 
-  for (const item of db.ownerActivity || []) add(item);
+  for (const item of (Array.isArray(db.ownerActivity) ? db.ownerActivity : Object.values(db.ownerActivity || {}))) add(item);
 
   // Include older actions already saved in each profile's history.
   for (const [profileId, profile] of Object.entries(db.profiles || {})) {
     if (profileId === "100002" || !profile) continue;
     const userName = String(profile.name || "Huka User");
-    for (const item of profile.moderationHistory || []) {
+    for (const item of (Array.isArray(profile.moderationHistory) ? profile.moderationHistory : Object.values(profile.moderationHistory || {}))) {
       if (item.by !== "owner") continue;
       const at = Number(item.at) || 0;
       add({id:"legacy_moderation_"+profileId+"_"+at+"_"+item.action,type:"moderation",action:item.action,profileId,userName,reason:String(item.reason || ""),details:item.action === "block" ? "User blocked" : "User unblocked",at,by:"owner",legacy:true});
@@ -2388,7 +2388,7 @@ app.get("/api/owner/activity", requireHukaOwner, (req, res) => {
       const action = Number(item.amount) >= 0 ? "add" : "deduct";
       add({id:String(item.id || ("legacy_wallet_"+profileId+"_"+at)),type:"wallet",action,profileId,userName,reason:String(item.note || ""),amount:Number(item.amount) || 0,oldBalance:Number(item.oldBalance) || 0,newBalance:Number(item.newBalance) || 0,details:action === "add" ? "Coins added" : "Coins deducted",at,by:"owner",legacy:true});
     }
-    for (const item of profile.svipHistory || []) {
+    for (const item of (Array.isArray(profile.svipHistory) ? profile.svipHistory : Object.values(profile.svipHistory || {}))) {
       if (!item.ownerId) continue;
       const at = Number(item.date) || 0;
       add({id:"legacy_svip_"+profileId+"_"+at+"_"+item.action,type:"svip",action:item.action,profileId,userName,reason:String(item.reason || ""),oldLevel:Number(item.oldLevel) || 0,newLevel:Number(item.newLevel) || 0,oldUntil:Number(item.oldUntil) || 0,newUntil:Number(item.newUntil) || 0,details:item.action === "grant" ? "SVIP granted / extended" : "SVIP removed",at,by:"owner",legacy:true});
