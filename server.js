@@ -340,6 +340,24 @@ function firestoreDocId(key) {
   return Buffer.from(String(key), "utf8").toString("base64url");
 }
 
+function splitFirestorePayload(payload, maxBytes = 600000) {
+  const chunks = [];
+  let current = "";
+  let currentBytes = 0;
+  for (const character of payload) {
+    const characterBytes = Buffer.byteLength(character, "utf8");
+    if (current && currentBytes + characterBytes > maxBytes) {
+      chunks.push(current);
+      current = "";
+      currentBytes = 0;
+    }
+    current += character;
+    currentBytes += characterBytes;
+  }
+  if (current || chunks.length === 0) chunks.push(current);
+  return chunks;
+}
+
 async function loadFirestoreDB() {
   if (!firestore) return;
 
@@ -354,8 +372,19 @@ async function loadFirestoreDB() {
     const cache = new Map();
 
     for (const document of snapshot.docs) {
-      const stored = document.data() || {};
+      let stored = document.data() || {};
       const key = String(stored.__hukaKey ?? document.id);
+      if (stored.__hukaChunked === true) {
+        const expectedChunks = Number(stored.__hukaChunkCount) || 0;
+        const chunkSnapshot = await document.ref.collection("__hukaChunks").get();
+        const chunks = chunkSnapshot.docs
+          .map(item => item.data() || {})
+          .sort((a, b) => Number(a.chunkIndex) - Number(b.chunkIndex));
+        if (chunks.length !== expectedChunks || chunks.some((item, index) => Number(item.chunkIndex) !== index || typeof item.payload !== "string")) {
+          throw new Error("Firestore chunk verification failed for " + mapName + "/" + key + "; refusing incomplete data load");
+        }
+        stored = JSON.parse(chunks.map(item => item.payload).join(""));
+      }
       let value;
       if (Object.prototype.hasOwnProperty.call(stored, "__hukaValue")) {
         // Primitive map values are stored explicitly so strings/numbers survive Firestore round-trips.
@@ -367,7 +396,7 @@ async function loadFirestoreDB() {
         // into numeric character keys (for example "100002" -> 0:"1"...5:"3").
         if (mapName === "googleAccounts") {
           const keys = Object.keys(value);
-          if (keys.length && keys.every(item => /^\d+$/.test(item))) {
+          if (keys.length && keys.every(item => /^\\d+$/.test(item))) {
             value = keys.sort((a,b) => Number(a)-Number(b)).map(item => String(value[item])).join("");
           }
         }
@@ -450,23 +479,50 @@ async function persistFirestoreSnapshot(snapshot) {
 
     const next = new Map();
     const writes = [];
+    const chunkCleanup = [];
 
     for (const [key, value] of Object.entries(source)) {
       const docId = firestoreDocId(key);
+      const recordRef = rootRef.collection(mapName).doc(docId);
       const clonedValue = cloneForFirestore(value);
-      const stored = clonedValue !== null && typeof clonedValue === "object" && !Array.isArray(clonedValue)
+      const fullStored = clonedValue !== null && typeof clonedValue === "object" && !Array.isArray(clonedValue)
         ? { ...clonedValue, __hukaKey: String(key) }
         : { __hukaKey: String(key), __hukaValue: clonedValue };
-      const serialized = JSON.stringify(stored);
+      const serialized = JSON.stringify(fullStored);
       next.set(docId, serialized);
 
       if (previous.get(docId) !== serialized) {
-        writes.push({ type: "set", docId, stored });
+        if (Buffer.byteLength(serialized, "utf8") > 700000) {
+          const chunks = splitFirestorePayload(serialized, 600000);
+          // Write all payload chunks first. The existing parent document remains
+          // readable until the complete new payload is safely present.
+          for (let offset = 0; offset < chunks.length; offset += 400) {
+            const batch = firestore.batch();
+            for (let index = offset; index < Math.min(chunks.length, offset + 400); index++) {
+              const chunkRef = recordRef.collection("__hukaChunks").doc("chunk-" + String(index).padStart(6, "0"));
+              batch.set(chunkRef, { chunkIndex: index, payload: chunks[index] });
+            }
+            await batch.commit();
+          }
+          writes.push({
+            type: "set",
+            docId,
+            stored: { __hukaKey: String(key), __hukaChunked: true, __hukaChunkCount: chunks.length }
+          });
+          chunkCleanup.push({ recordRef, keep: chunks.length });
+        } else {
+          writes.push({ type: "set", docId, stored: fullStored });
+          chunkCleanup.push({ recordRef, keep: 0 });
+        }
       }
     }
 
     for (const docId of previous.keys()) {
-      if (!next.has(docId)) writes.push({ type: "delete", docId });
+      if (!next.has(docId)) {
+        const recordRef = rootRef.collection(mapName).doc(docId);
+        writes.push({ type: "delete", docId });
+        chunkCleanup.push({ recordRef, keep: 0 });
+      }
     }
 
     for (let offset = 0; offset < writes.length; offset += 400) {
@@ -477,6 +533,20 @@ async function persistFirestoreSnapshot(snapshot) {
         else batch.set(ref, item.stored);
       }
       await batch.commit();
+    }
+
+    // Remove obsolete child chunks only after the new parent document is committed.
+    for (const item of chunkCleanup) {
+      const oldChunks = await item.recordRef.collection("__hukaChunks").get();
+      const obsolete = oldChunks.docs.filter(doc => {
+        const index = Number((doc.data() || {}).chunkIndex);
+        return !Number.isInteger(index) || index < 0 || index >= item.keep;
+      });
+      for (let offset = 0; offset < obsolete.length; offset += 400) {
+        const batch = firestore.batch();
+        for (const doc of obsolete.slice(offset, offset + 400)) batch.delete(doc.ref);
+        await batch.commit();
+      }
     }
 
     firestoreCache.set(mapName, next);
