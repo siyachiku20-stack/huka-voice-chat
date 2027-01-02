@@ -2662,7 +2662,7 @@ app.get("/api/owner/data-protection", requireHukaOwner, (req, res) => {
   res.json({ ok: true, generatedAt: Date.now(), checks: {
     ownerProfile: Boolean(ownerProfile && String(ownerProfile.id) === "100002"),
     ownerPublicIdReserved: true, nextUserIdSafe: nextUserId > highestId,
-    accountDeletion: "disabled"
+    accountDeletion: (firebaseReady && firestore) ? "enabled" : "unavailable"
   }, counts: { profiles: Object.keys(profiles).length, highestNumericId: highestId, nextUserId: Math.max(nextUserId, highestId + 1) } });
 });
 
