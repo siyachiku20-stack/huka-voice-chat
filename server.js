@@ -499,8 +499,10 @@ async function runAutomaticFirestoreBackup() {
   const backupId = "daily-" + new Date().toISOString().replace(/[:.]/g, "-");
   const backupRef = firestore.collection("huka_voice_chat_backups").doc(backupId);
   try {
-    const latest = await firestore.collection("huka_voice_chat_backups").where("status", "==", "completed").orderBy("createdAt", "desc").limit(1).get();
-    const latestAt = latest.empty ? 0 : Number(latest.docs[0].data()?.createdAt) || 0;
+    // Avoid a composite Firestore index: query completed backups by status,
+    // then select the newest timestamp locally.
+    const latest = await firestore.collection("huka_voice_chat_backups").where("status", "==", "completed").get();
+    const latestAt = latest.docs.reduce((max, doc) => Math.max(max, Number(doc.data()?.createdAt) || 0), 0);
     if (latestAt && Date.now() - latestAt < 23 * 60 * 60 * 1000) {
       lastAutomaticBackup = { at: latestAt, ok: true, error: "" };
       return;
