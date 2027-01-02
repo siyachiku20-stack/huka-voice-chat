@@ -9908,8 +9908,10 @@ if (!micOn && socket.data.bountyMicStartedAt) {
     const message = {
       from: user.name,
       fromId: user.id,
+      fromAvatar: user.avatar || db.profiles[String(user.id)]?.avatar || "",
       to: db.profiles[targetId].name,
       toId: targetId,
+      toAvatar: db.profiles[targetId]?.avatar || "",
       message: messageText,
       text: messageText,
       time: Date.now()
