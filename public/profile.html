@@ -2701,26 +2701,50 @@ function showToast(message) {
 }
 
 function openProfileMenuModal(id, resetFieldId) {
-    const modal = $(id);
-    if (!modal) {
+    const modal = document.getElementById(id);
+    if (!modal || !modal.classList.contains("modal")) {
         showToast("This screen is temporarily unavailable. Please refresh the page.");
-        console.error("[HUKA_UI] Missing profile modal:", id);
+        console.error("[HUKA_UI] Missing or invalid profile modal:", id);
         return false;
     }
 
-    // One controller owns all Profile and CP dialogs: never leave two stacked.
-    document.querySelectorAll(".modal").forEach((item) => {
-        if (item.id !== id && item.classList.contains("show")) closeModal(item.id);
+    // Close every other modal and full-screen Profile layer before opening.
+    document.querySelectorAll(".modal.show").forEach((item) => {
+        if (item !== modal) closeModal(item.id);
+    });
+
+    [
+        "settingsFullPage",
+        "settingSubPage",
+        "medalFullPage",
+        "medalDetailOverlay",
+        "svipFullPage",
+        "profileListSection",
+        "levelModal"
+    ].forEach((pageId) => {
+        const page = document.getElementById(pageId);
+        if (!page || page === modal || page.contains(modal)) return;
+        page.style.display = "none";
+        page.setAttribute("aria-hidden", "true");
     });
 
     if (resetFieldId) {
-        const field = $(resetFieldId);
+        const field = document.getElementById(resetFieldId);
         if (field) field.value = "";
     }
 
-    modal.style.zIndex = "200000";
+    // Keep the requested dialog above all legacy full-screen overlays.
+    modal.style.position = "fixed";
+    modal.style.inset = "0";
+    modal.style.zIndex = "2147483000";
+    modal.style.display = "flex";
+    modal.style.visibility = "visible";
+    modal.style.pointerEvents = "auto";
     modal.setAttribute("aria-modal", "true");
-    return showModal(id);
+    modal.setAttribute("aria-hidden", "false");
+    modal.classList.add("show");
+    document.body.classList.add("modal-open");
+    return true;
 }
 
 function showModal(id) {
@@ -2742,6 +2766,10 @@ function closeModal(id) {
     if (!modal) return;
     modal.classList.remove("show");
     modal.style.display = "none";
+    modal.style.visibility = "";
+    modal.style.pointerEvents = "";
+    modal.style.zIndex = "";
+    modal.removeAttribute("aria-modal");
     modal.setAttribute("aria-hidden", "true");
     if (id === "supportCenterModal" && window.hukaSupportPoll) {
         clearInterval(window.hukaSupportPoll);
