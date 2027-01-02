@@ -725,7 +725,7 @@ document.getElementById("staffFrameChooseAgain").addEventListener("click",()=>st
 document.getElementById("staffFrameForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const msg=document.getElementById("staffFrameMessage"),profileId=document.getElementById("staffFrameUserId").value.trim(),file=staffFrameFileInput.files[0],days=Number(document.getElementById("staffFrameDays").value||0);
- if(!/^\\d{4,20}$/.test(profileId)){msg.textContent="Valid Huka ID enter karein.";return;}
+ if(!/^\d{4,20}$/.test(profileId)){msg.textContent="Valid Huka ID enter karein.";return;}
  if(!file){msg.textContent="Select Profile Frame dabakar apni file choose karein.";return;}
  if(file.size>25*1024*1024){msg.textContent="File 25 MB se chhoti honi chahiye.";return;}
  if(!Number.isInteger(days)||days<0||days>3650){msg.textContent="Days 0 (permanent) ya 1 se 3650 tak hone chahiye.";return;}
