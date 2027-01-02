@@ -1912,7 +1912,7 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
  const assetFormat=String(req.body?.assetFormat||"").toLowerCase();
  const levelRequired=Number(req.body?.levelRequired||1);
  if(!name||!["frame","entry"].includes(type))return res.status(400).json({ok:false,message:"Enter a name and choose Frame or Entry."});
- if(!/^https:\/\//i.test(assetUrl) && !/^\/uploads\/owner-rewards\/[a-zA-Z0-9_.-]+\.(png|gif|apng|webp|svga|mp4)$/i.test(assetUrl))return res.status(400).json({ok:false,message:"Upload a supported animation file first."});
+ if(!/^https:\/\//i.test(assetUrl) && !/^\/uploads\/owner-rewards\/[a-zA-Z0-9_.-]+\.(png|gif|apng|webp|svga|mp4)$/i.test(assetUrl) && !(/^\/assets\/[a-zA-Z0-9_.() -]+\.(png|gif|apng|webp)$/i.test(assetUrl)&&!assetUrl.includes("..")))return res.status(400).json({ok:false,message:"Choose a valid saved frame asset."});
  if(!["png","gif","apng","webp","svga","mp4"].includes(assetFormat))return res.status(400).json({ok:false,message:"Supported formats: PNG, GIF, APNG, animated WebP, SVGA and MP4 video frames."});
  if(!Number.isInteger(levelRequired)||levelRequired<1||levelRequired>100)return res.status(400).json({ok:false,message:"Required level must be 1 to 100."});
  const rewardId="owner_reward_"+Date.now()+"_"+crypto.randomBytes(3).toString("hex");
