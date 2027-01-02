@@ -2691,8 +2691,9 @@ function loadInbox() {
 }
 
 $("inboxButton").addEventListener("click", () => {
-  // Open the full Inbox page directly instead of showing the small room modal.
-  location.href = "inbox.html";
+  // Keep the user inside the voice room; show Inbox as an in-room modal.
+  loadInbox();
+  showModal("inboxModal");
 });
 
 function renderInbox(messages) {
