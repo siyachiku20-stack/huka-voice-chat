@@ -68,6 +68,16 @@ test("Owner and Staff panels include their expected security workflows", () => {
 });
 
 
+test("Account deletion is wired in the app and requires verified Google identity", () => {
+  const profilePage = fs.readFileSync(path.join(root, "public", "profile.html"), "utf8");
+  assert.match(profilePage, /id="hukaDeleteAccountNow"/);
+  assert.match(profilePage, /emitRequest\("delete-my-account",\s*\{\s*idToken:\s*hukaIdToken\s*\}\)/);
+  assert.match(server, /socket\.on\("delete-my-account",\s*async\s*\(data, callback\)/);
+  assert.match(server, /admin\.auth\(\)\.verifyIdToken/);
+  assert.match(server, /admin\.auth\(\)\.deleteUser\(googleUid\)/);
+  assert.match(server, /accountDeletion:\s*\(firebaseReady && firestore\)\s*\?\s*"enabled"\s*:\s*"unavailable"/);
+});
+
 test("Owner identity is Huka ID 100002", () => {
   assert.match(server, /const ownerProfileId = "100002"/);
   assert.match(ownerPage, /Huka ID 100002/);
