@@ -4402,6 +4402,63 @@ async function openMemberProfile(member) {
     "0"
   );
 
+  // Show the member's equipped DP frame, staff tag and earned medals.
+  const frameWrap = $("memberProfileAvatarWrap");
+  const frameId = String(profile.frame || member.frame || "frame_free");
+  const frameData = profile.equippedOwnerFrame || member.frameData || null;
+  if (frameWrap) {
+    frameWrap.style.background = frameData?.assetUrl
+      ? "transparent"
+      : (frameData?.gradient || "linear-gradient(135deg,#9333ea,#ec4899)");
+    frameWrap.style.position = "relative";
+    frameWrap.style.overflow = "visible";
+    let frame = frameWrap.querySelector(".member-profile-equipped-frame");
+    if (frame) frame.remove();
+    const frameUrl = frameData?.assetUrl || (frameData?.imageUrl || "");
+    if (frameUrl) {
+      frame = document.createElement("img");
+      frame.className = "member-profile-equipped-frame";
+      frame.src = frameUrl;
+      frame.alt = "Equipped DP frame";
+      frame.style.cssText = "position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);object-fit:contain;pointer-events:none;z-index:3";
+      frame.onerror = () => frame.remove();
+      frameWrap.appendChild(frame);
+    } else if (frameId !== "frame_free") {
+      frameWrap.style.boxShadow = "0 0 0 4px #e8c56b,0 0 16px #d9a441";
+    }
+  }
+  const tagHost = $("memberProfileStaffTag");
+  if (tagHost) {
+    tagHost.replaceChildren();
+    const role = profile.staffRole || member.staffRole || "";
+    const tag = createHukaStaffTag(role);
+    if (tag) { tagHost.appendChild(tag); tagHost.classList.remove("hidden"); }
+    else tagHost.classList.add("hidden");
+  }
+  const medalHost = $("memberProfileMedals");
+  if (medalHost) {
+    medalHost.replaceChildren();
+    (Array.isArray(profile.medals) ? profile.medals : []).slice(0, 12).forEach(medal => {
+      const chip = document.createElement("span");
+      chip.textContent = typeof medal === "string" ? medal : (medal.name || medal.title || medal.label || "🏅 Medal");
+      chip.title = typeof medal === "string" ? medal : (medal.description || chip.textContent);
+      chip.style.cssText = "padding:4px 8px;border-radius:9px;background:#49305f;border:1px solid #d8b4ff66;font-size:11px;font-weight:800";
+      medalHost.appendChild(chip);
+    });
+  }
+  const cp = $("memberProfileCP");
+  const cpPartner = profile.cpPartner || null;
+  if (cp) {
+    if (cpPartner?.id) {
+      cp.classList.remove("hidden");
+      $("memberProfileCPUserAvatar").src = profile.avatar || member.avatar || "/assets/default-avatar.png";
+      $("memberProfileCPAvatar").src = cpPartner.avatar || "/assets/default-avatar.png";
+      $("memberProfileCPUserName").textContent = profile.name || member.name || "User";
+      $("memberProfileCPName").textContent = cpPartner.name || "CP Partner";
+      $("memberProfileCPLevel").textContent = "CP Level " + (Number(profile.cpLevel) || 1);
+    } else cp.classList.add("hidden");
+  }
+
   activeMemberProfileFollowing = Boolean(
     profile.isFollowing
   );
