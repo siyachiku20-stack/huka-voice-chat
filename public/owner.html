@@ -223,14 +223,19 @@
 <section class="panel" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>Google Account Linking List</h2><button id="refreshGoogleLinks" class="btn secondary" type="button">Refresh</button></div><p class="muted">Shows which Google email is linked to each Huka ID.</p><div id="googleLinksMessage" class="error"></div><div id="googleLinksList" style="display:grid;gap:8px;margin-top:10px"><p class="muted">Login to load linked accounts.</p></div></section>
 <section class="panel" style="margin-top:14px"><h2>Staff Roles & Access</h2><p class="muted">👑 Super Admin banane ke liye user ka Huka ID likhein, role list mein “Super Admin” select karein aur “Assign Role” dabayein. Super Admin ko bhi Google Account se link kiya ja sakta hai. Pehle Huka ID se Super Admin role assign karein, phir upar “Existing Huka ID → Google Account” section mein usi Huka ID aur uske verified Google email se Owner verification ke through link karein. Linking ke baad Super Admin usi linked Google account se Staff Panel mein login kar sakta hai. Role assign karne ke liye linking pehle se zaroori nahi hai. Owner can assign all 11 roles, including Coin Seller. Coin Seller can only be appointed or removed by Owner; Super Admin and Admin cannot assign this role. Super Admin can assign Admin and lower standard roles; Admin can assign Moderator, Host and other standard staff roles. Ban/Unban is Owner-only. All Owner Panel APIs and Owner data remain permanently Owner-only.</p><form id="staffForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px"><input id="staffId" class="input" style="margin:0" inputmode="numeric" placeholder="User Huka ID" required><select id="staffRole" class="input" style="margin:0" required></select><button class="btn" type="submit">Assign Role</button></form><div id="staffMessage" class="error" style="margin-top:8px"></div><div id="staffList" style="display:grid;gap:8px;margin-top:12px"></div>
 <div class="divider" style="height:1px;background:#56336f;margin:16px 0"></div>
-<h3>🖼️ Assign Staff Frame</h3>
-<p class="muted">Kisi bhi existing Staff Huka ID ko alag Profile Frame dein. Frame assignment Staff Role se independent rahega. Sirf saved Free Grant Profile Frames yahan dikhengi.</p>
-<form id="staffFrameForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
- <input id="staffFrameUserId" class="input" style="margin:0" inputmode="numeric" placeholder="Staff Huka ID" required>
- <select id="staffFrameRewardId" class="input" style="margin:0" required><option value="">Select Profile Frame</option></select>
+<h3>🖼️ Assign Profile Frame to Any User / Staff</h3>
+<p class="muted">Pehle Huka ID likhein, phir “Select Profile Frame” dabakar apne device se PNG, GIF, APNG, WebP, SVGA ya MP4 file choose karein. File ka preview yahin dikhega. Har naya frame dene ke liye dobara file select kar sakte hain.</p>
+<form id="staffFrameForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:start">
+ <input id="staffFrameUserId" class="input" style="margin:0" inputmode="numeric" placeholder="User Huka ID" required>
+ <label class="btn secondary" for="staffFrameFile" style="display:block;text-align:center;cursor:pointer">📁 Select Profile Frame</label>
+ <input id="staffFrameFile" type="file" accept=".png,.gif,.apng,.webp,.svga,.mp4,image/png,image/gif,image/webp,video/mp4,application/octet-stream" style="display:none">
  <input id="staffFrameDays" class="input" style="margin:0" type="number" min="0" max="3650" value="0" placeholder="Days (0 = permanent)">
- <button class="btn" type="submit">Assign Frame to Staff</button>
+ <button class="btn" type="submit">Assign Selected Frame</button>
 </form>
+<div id="staffFramePreview" class="module hidden" style="margin-top:10px;display:none;align-items:center;gap:12px;flex-wrap:wrap">
+ <div id="staffFramePreviewMedia" style="width:112px;height:112px;display:grid;place-items:center;background:#160d24;border:1px solid #65417b;border-radius:14px;overflow:hidden"></div>
+ <div style="min-width:0;flex:1"><b id="staffFramePreviewName">Selected frame</b><div id="staffFramePreviewInfo" class="muted" style="overflow-wrap:anywhere"></div><button id="staffFrameChooseAgain" class="btn secondary" type="button" style="margin-top:8px">Choose another file</button></div>
+</div>
 <div id="staffFrameMessage" class="error" style="margin-top:8px"></div>
 </section>
 
@@ -692,22 +697,53 @@ document.getElementById('googleLinkForm').addEventListener('submit',async e=>{
  }catch(err){msg.textContent=err.message;}
 });
 document.getElementById('staffForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('staffMessage');msg.textContent='Saving…';try{const r=await fetch('/api/owner/staff/assign',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({profileId:document.getElementById('staffId').value.trim(),role:document.getElementById('staffRole').value})});const d=await r.json();if(!r.ok)throw new Error(d.message||'Assignment failed');msg.textContent=d.profileId+' assigned as '+d.roleName+'.';document.getElementById('staffId').value='';await loadStaff();}catch(err){msg.textContent=err.message;}});
+const staffFrameFileInput=document.getElementById("staffFrameFile");
+let staffFramePreviewUrl="";
+function showStaffFramePreview(file){
+ const wrap=document.getElementById("staffFramePreview"),media=document.getElementById("staffFramePreviewMedia");
+ if(staffFramePreviewUrl){URL.revokeObjectURL(staffFramePreviewUrl);staffFramePreviewUrl="";}
+ media.innerHTML="";
+ if(!file){wrap.style.display="none";wrap.classList.add("hidden");return;}
+ staffFramePreviewUrl=URL.createObjectURL(file);
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ if(["png","gif","apng","webp"].includes(ext)||file.type.startsWith("image/")){
+  const img=document.createElement("img");img.src=staffFramePreviewUrl;img.alt="Selected profile frame preview";img.style.cssText="width:100%;height:100%;object-fit:contain";media.appendChild(img);
+ }else if(ext==="mp4"||file.type.startsWith("video/")){
+  const video=document.createElement("video");video.src=staffFramePreviewUrl;video.muted=true;video.autoplay=true;video.loop=true;video.playsInline=true;video.style.cssText="width:100%;height:100%;object-fit:contain";media.appendChild(video);
+ }else{
+  const label=document.createElement("div");label.textContent=ext==="svga"?"SVGA selected":"File selected";label.style.cssText="font-weight:700;color:#f9a8d4";media.appendChild(label);
+ }
+ document.getElementById("staffFramePreviewName").textContent=file.name;
+ document.getElementById("staffFramePreviewInfo").textContent=(file.size/1024).toFixed(1)+" KB · "+(ext||"unknown").toUpperCase()+" · Huka ID "+(document.getElementById("staffFrameUserId").value.trim()||"not entered");
+ wrap.classList.remove("hidden");wrap.style.display="flex";
+}
+staffFrameFileInput.addEventListener("change",()=>showStaffFramePreview(staffFrameFileInput.files[0]));
+document.getElementById("staffFrameUserId").addEventListener("input",()=>{
+ const file=staffFrameFileInput.files[0];if(file)showStaffFramePreview(file);
+});
+document.getElementById("staffFrameChooseAgain").addEventListener("click",()=>staffFrameFileInput.click());
 document.getElementById("staffFrameForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const msg=document.getElementById("staffFrameMessage");
- const profileId=document.getElementById("staffFrameUserId").value.trim();
- const rewardId=document.getElementById("staffFrameRewardId").value;
- const days=Number(document.getElementById("staffFrameDays").value||0);
- if(!/^\\d{4,20}$/.test(profileId)){msg.textContent="Valid Staff Huka ID enter karein.";return;}
- if(!rewardId){msg.textContent="Pehle Profile Frame select karein.";return;}
+ const msg=document.getElementById("staffFrameMessage"),profileId=document.getElementById("staffFrameUserId").value.trim(),file=staffFrameFileInput.files[0],days=Number(document.getElementById("staffFrameDays").value||0);
+ if(!/^\\d{4,20}$/.test(profileId)){msg.textContent="Valid Huka ID enter karein.";return;}
+ if(!file){msg.textContent="Select Profile Frame dabakar apni file choose karein.";return;}
+ if(file.size>25*1024*1024){msg.textContent="File 25 MB se chhoti honi chahiye.";return;}
  if(!Number.isInteger(days)||days<0||days>3650){msg.textContent="Days 0 (permanent) ya 1 se 3650 tak hone chahiye.";return;}
- if(!confirm("Selected Profile Frame Huka ID "+profileId+" ko "+(days===0?"permanently":days+" days ke liye")+" assign karein?"))return;
- msg.textContent="Assigning frame…";
+ if(!confirm("Selected frame Huka ID "+profileId+" ko "+(days===0?"permanently":days+" days ke liye")+" assign karein?"))return;
+ const ext=(file.name.split(".").pop()||"").toLowerCase(),format=ext==="apng"?"apng":ext;
+ if(!["png","gif","apng","webp","svga","mp4"].includes(format)){msg.textContent="PNG, GIF, APNG, WebP, SVGA ya MP4 file choose karein.";return;}
+ msg.textContent="Frame upload ho raha hai…";
  try{
-  const r=await fetch("/api/owner/rewards/grant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId,rewardId,days,reason:"Owner assigned staff profile frame"})});
-  const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not assign staff frame.");
-  msg.textContent=d.message;
-  document.getElementById("staffFrameUserId").value="";
+  const upload=await fetch("/api/owner/rewards/upload",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/octet-stream","X-Asset-Format":format},body:file});
+  const uploaded=await upload.json();if(!upload.ok)throw new Error(uploaded.message||"Frame upload failed.");
+  msg.textContent="Upload complete. Frame save ho raha hai…";
+  const baseName=file.name.replace(/\\.[^.]+$/,"").replace(/[^a-zA-Z0-9 _-]/g,"").trim().slice(0,50)||"Custom Profile Frame";
+  const catalog=await fetch("/api/owner/rewards/catalog",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name:baseName,type:"frame",assetUrl:uploaded.assetUrl,assetFormat:uploaded.assetFormat||format,levelRequired:1,distribution:"free",priceCoins:0})});
+  const saved=await catalog.json();if(!catalog.ok)throw new Error(saved.message||"Frame catalog save failed.");
+  const grant=await fetch("/api/owner/rewards/grant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({profileId,rewardId:saved.item.id,days,reason:"Owner uploaded and assigned custom profile frame"})});
+  const result=await grant.json();if(!grant.ok)throw new Error(result.message||"Frame assignment failed.");
+  msg.textContent=result.message+" · "+baseName;
+  staffFrameFileInput.value="";showStaffFramePreview(null);await loadOwnerRewards();
  }catch(err){msg.textContent=err.message;}
 });
 let ownerThirdPartyGames=[];
