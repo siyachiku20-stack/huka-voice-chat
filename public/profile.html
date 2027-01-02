@@ -1363,13 +1363,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileCustomerServiceButton" class="menu-item" onclick="if(openProfileMenuModal('supportCenterModal')&&typeof loadMySupportTickets==='function'){loadMySupportTickets().catch(e=>console.error('[HUKA_UI] Support open',e));}">
+  <button type="button" id="profileCustomerServiceButton" class="menu-item" onclick="openSupportCenter()">
     <span class="menu-icon service">🎧</span>
     <span class="menu-label" data-huka="customerService">Customer Service</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileHelpFeedbackButton" class="menu-item" onclick="openProfileMenuModal('feedbackModal','feedbackMessage')">
+  <button type="button" id="profileHelpFeedbackButton" class="menu-item" onclick="openFeedback()">
     <span class="menu-icon help">❔</span>
     <span class="menu-label" data-huka="helpFeedback">Help & Feedback</span>
     <span class="menu-arrow">›</span>
@@ -2701,21 +2701,26 @@ function showToast(message) {
 }
 
 function openProfileMenuModal(id, resetFieldId) {
-    // Profile menu screens are mutually exclusive: close any previous modal first.
-    document.querySelectorAll(".modal.show").forEach((openModal) => {
-        if (openModal.id !== id) closeModal(openModal.id);
+    const modal = $(id);
+    if (!modal) {
+        showToast("This screen is temporarily unavailable. Please refresh the page.");
+        console.error("[HUKA_UI] Missing profile modal:", id);
+        return false;
+    }
+
+    // One controller owns all Profile and CP dialogs: never leave two stacked.
+    document.querySelectorAll(".modal").forEach((item) => {
+        if (item.id !== id && item.classList.contains("show")) closeModal(item.id);
     });
+
     if (resetFieldId) {
         const field = $(resetFieldId);
         if (field) field.value = "";
     }
-    const opened = showModal(id);
-    if (opened) {
-        const modal = $(id);
-        modal.style.zIndex = "200000";
-        modal.setAttribute("aria-modal", "true");
-    }
-    return opened;
+
+    modal.style.zIndex = "200000";
+    modal.setAttribute("aria-modal", "true");
+    return showModal(id);
 }
 
 function showModal(id) {
@@ -6212,7 +6217,7 @@ let currentCPData = null;
 /* OPEN CP SPACE */
 
 async function openCPSpace() {
-    if (!showModal("cpModal")) return;
+    if (!openProfileMenuModal("cpModal")) return;
     try {
         if (typeof cpShowMainTab === "function") cpShowMainTab("privileges");
         const rewards = $("cpRewardsMenu"), tasks = $("cpTasksPanel"), gifts = $("cpGiftsPanel");
@@ -7141,19 +7146,8 @@ let currentDressCategory = "all";
 let currentDressView = "store";
 
 async function openDress() {
-    console.info("[HUKA_DIAG] Dress button handler reached");
-    showToast("Dress click receive hua. Screen khol raha hai...");
     const opened = openProfileMenuModal("dressModal");
-    const modal = $("dressModal");
-    console.info("[HUKA_DIAG] Dress modal state", {
-        opened,
-        exists: !!modal,
-        display: modal ? getComputedStyle(modal).display : "missing",
-        zIndex: modal ? getComputedStyle(modal).zIndex : "missing",
-        rect: modal ? modal.getBoundingClientRect().toJSON() : null
-    });
     if (!opened) return;
-    showToast("Dress modal open command chal gaya.");
     try {
         await loadProfile();
         await loadBagItems();
@@ -7561,9 +7555,7 @@ async function redeemCDKey() {
 /* ---------- FEEDBACK ---------- */
 
 function openFeedback() {
-    const field = $("feedbackMessage");
-    if (field) field.value = "";
-    showModal("feedbackModal");
+    openProfileMenuModal("feedbackModal", "feedbackMessage");
 }
 
 async function sendFeedback() {
@@ -7601,7 +7593,7 @@ async function openSupportCategory(category) {
 
 /* ---------- HUKA SUPPORT CENTER ---------- */
 async function openSupportCenter() {
-    if (!showModal("supportCenterModal")) return;
+    if (!openProfileMenuModal("supportCenterModal")) return;
     const subject = $("supportSubject"), message = $("supportTicketMessage"), category = $("supportCategory");
     if (subject) subject.value = "";
     if (message) message.value = "";
@@ -9223,82 +9215,10 @@ async function openFollowing() {
 
 <script src="/language.js" defer></script>
 
-<script>
-/* HUKA PROFILE DRESS TAP DIAGNOSTIC */
-(function () {
-  if (window.__hukaDressTapDiagnosticInstalled) return;
-  window.__hukaDressTapDiagnosticInstalled = true;
-  document.addEventListener("click", function (event) {
-    const button = document.getElementById("profileDressButton");
-    if (!button) return;
-    const rect = button.getBoundingClientRect();
-    const x = event.clientX, y = event.clientY;
-    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
-    const top = document.elementFromPoint(x, y);
-    const targetButton = top && top.closest ? top.closest("#profileDressButton") : null;
-    if (targetButton) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      console.info("[HUKA_DIAG] Dress tap reached button; delegated handler opening modal.");
-      if (typeof window.openDress === "function") window.openDress();
-      else {
-        const toast = document.getElementById("toast");
-        if (toast) { toast.textContent = "Dress function load nahi hui."; toast.classList.add("show"); }
-        console.error("[HUKA_DIAG] window.openDress is unavailable");
-      }
-      return;
-    }
-    const blocker = top ? (top.id ? "#" + top.id : top.tagName.toLowerCase() + (top.className && typeof top.className === "string" ? "." + top.className.trim().replace(/\\s+/g, ".") : "")) : "no element";
-    const toast = document.getElementById("toast");
-    if (toast) {
-      toast.textContent = "Dress tap ko " + blocker + " rok raha hai.";
-      toast.classList.add("show");
-      clearTimeout(window.__hukaDressDiagToastTimer);
-      window.__hukaDressDiagToastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
-    }
-    console.warn("[HUKA_DIAG] Dress tap intercepted", { blocker, x, y, buttonRect: rect.toJSON() });
-  }, true);
-})();
-</script>
 
 
-<script>
-/* HUKA PROFILE MENU BUTTON CLICK ROUTER */
-(function () {
-  if (window.__hukaProfileMenuClickRouterInstalled) return;
-  window.__hukaProfileMenuClickRouterInstalled = true;
-  const routes = [
-    ["profileCDKeyButton", () => openProfileMenuModal("cdkeyModal", "cdkeyInput")],
-    ["profileCustomerServiceButton", () => openSupportCenter()],
-    ["profileHelpFeedbackButton", () => openFeedback()]
-  ];
-  document.addEventListener("click", function (event) {
-    for (const [id, open] of routes) {
-      const button = document.getElementById(id);
-      if (!button) continue;
-      const rect = button.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right ||
-          event.clientY < rect.top || event.clientY > rect.bottom) continue;
-      const top = document.elementFromPoint(event.clientX, event.clientY);
-      const hit = top && top.closest ? top.closest("#" + id) : null;
-      if (hit) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        try { open(); }
-        catch (error) {
-          console.error("[HUKA_UI] Profile menu click failed:", id, error);
-          showToast("Screen nahi khuli. Dobara try karein.");
-        }
-      } else {
-        const blocker = top ? (top.id ? "#" + top.id : top.tagName.toLowerCase()) : "no element";
-        console.warn("[HUKA_DIAG] Profile menu tap intercepted", { button: id, blocker });
-        showToast("Button ko " + blocker + " rok raha hai.");
-      }
-      return;
-    }
-  }, true);
-})();
-</script>
+
+
 
 </body>
 </html>
