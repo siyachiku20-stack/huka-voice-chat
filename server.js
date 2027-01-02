@@ -1926,7 +1926,7 @@ app.post("/api/owner/rewards/catalog", requireHukaOwner, (req,res) => {
 app.post("/api/owner/rewards/grant", requireHukaOwner, (req,res) => {
  const profileId=String(req.body?.profileId||"").trim(),rewardId=String(req.body?.rewardId||"").trim();
  const days=Number(req.body?.days||0),reason=clean(req.body?.reason||"Owner reward grant",200);
- if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100002")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
+ if(!/^\d{1,20}$/.test(profileId)||profileId==="100")return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
  const profile=db.profiles?.[profileId],reward=db.ownerRewardCatalog?.[rewardId];
  if(!profile)return res.status(404).json({ok:false,message:"User not found."});
  if(!reward||reward.enabled!==true)return res.status(404).json({ok:false,message:"Reward not found or disabled."});
@@ -1958,6 +1958,7 @@ app.post("/api/owner/rewards/grant-owner-frame", requireHukaOwner, (req,res) => 
 app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
  const rewardId=String(req.body?.rewardId||"").trim();
  const days=Number(req.body?.days||0),reason=clean(req.body?.reason||"Owner reward grant to all users",200);
+ const includeOwner=req.body?.includeOwner===true;
  const reward=db.ownerRewardCatalog?.[rewardId];
  if(!reward||reward.enabled!==true)return res.status(404).json({ok:false,message:"Reward not found or disabled."});
  if(reward.distribution==="paid")return res.status(400).json({ok:false,message:"Paid Store items cannot be granted to all users."});
@@ -1965,7 +1966,7 @@ app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
  const now=Date.now(),expiresAt=days===0?0:now+days*86400000;
  let granted=0;
  for(const [profileId,profile] of Object.entries(db.profiles||{})){
-  if(profileId==="100"||profileId==="100002"||!profile)continue;
+  if(profileId==="100"||(!includeOwner&&profileId==="100002")||!profile)continue;
   profile.ownerGrantedRewards=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards:[];
   const existing=profile.ownerGrantedRewards.find(x=>x.rewardId===rewardId);
   if(existing){existing.grantedAt=now;existing.expiresAt=expiresAt;existing.grantedBy="100002";existing.reason=reason;}
@@ -1975,11 +1976,11 @@ app.post("/api/owner/rewards/grant-all", requireHukaOwner, (req,res) => {
  }
  recordOwnerActivity({type:"reward",action:"grant_all",profileId:"100002",userName:"Huka Owner",reason,details:"Granted "+reward.type+" "+reward.name+" to "+granted+" users"+(days?" for "+days+" days":" permanently")});
  saveDB();
- res.json({ok:true,granted,message:reward.name+" granted to "+granted+" users (Owner excluded)."});
+ res.json({ok:true,granted,message:reward.name+" granted to "+granted+" users"+(includeOwner?" including Owner.":" (Owner excluded).")});
 });
 app.post("/api/owner/rewards/revoke", requireHukaOwner, (req,res) => {
  const profileId=String(req.body?.profileId||"").trim(),rewardId=String(req.body?.rewardId||"").trim();
- if(!/^\d{1,20}$/.test(profileId)||profileId==="100"||profileId==="100002")return res.status(400).json({ok:false,message:"Enter a valid non-owner Huka ID."});
+ if(!/^\d{1,20}$/.test(profileId)||profileId==="100")return res.status(400).json({ok:false,message:"Enter a valid Huka ID."});
  const profile=db.profiles?.[profileId];if(!profile)return res.status(404).json({ok:false,message:"User not found."});
  const before=Array.isArray(profile.ownerGrantedRewards)?profile.ownerGrantedRewards.length:0;
  profile.ownerGrantedRewards=(profile.ownerGrantedRewards||[]).filter(x=>x.rewardId!==rewardId);
