@@ -499,6 +499,8 @@ button {
   border-radius: 5px;
 }
 
+#profileDressButton { position: relative; z-index: 2; pointer-events: auto; touch-action: manipulation; }
+
 .menu-item {
   width: 100%;
   min-height: 66px;
@@ -1336,7 +1338,7 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileDressButton" class="menu-item" onclick="(function(){var m=document.getElementById('dressModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}try{if(typeof loadProfile==='function')loadProfile();if(typeof loadBagItems==='function')loadBagItems();if(typeof switchDressView==='function')switchDressView('store');if(typeof selectDressCategory==='function')selectDressCategory('all');}catch(e){console.error('[HUKA_UI] Dress open',e);}})()">
+  <button type="button" id="profileDressButton" class="menu-item" onclick="openDress()" aria-controls="dressModal" aria-haspopup="dialog">
     <span class="menu-icon dress">🪷</span>
     <span class="menu-label" data-huka="dress">Dress</span>
     <span class="menu-arrow">›</span>
