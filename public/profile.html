@@ -2712,7 +2712,7 @@ function openProfileMenuModal(id, resetFieldId) {
     const opened = showModal(id);
     if (opened) {
         const modal = $(id);
-        modal.style.zIndex = "10020";
+        modal.style.zIndex = "200000";
         modal.setAttribute("aria-modal", "true");
     }
     return opened;
@@ -9257,6 +9257,45 @@ async function openFollowing() {
       window.__hukaDressDiagToastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
     }
     console.warn("[HUKA_DIAG] Dress tap intercepted", { blocker, x, y, buttonRect: rect.toJSON() });
+  }, true);
+})();
+</script>
+
+
+<script>
+/* HUKA PROFILE MENU BUTTON CLICK ROUTER */
+(function () {
+  if (window.__hukaProfileMenuClickRouterInstalled) return;
+  window.__hukaProfileMenuClickRouterInstalled = true;
+  const routes = [
+    ["profileCDKeyButton", () => openProfileMenuModal("cdkeyModal", "cdkeyInput")],
+    ["profileCustomerServiceButton", () => openSupportCenter()],
+    ["profileHelpFeedbackButton", () => openFeedback()]
+  ];
+  document.addEventListener("click", function (event) {
+    for (const [id, open] of routes) {
+      const button = document.getElementById(id);
+      if (!button) continue;
+      const rect = button.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) continue;
+      const top = document.elementFromPoint(event.clientX, event.clientY);
+      const hit = top && top.closest ? top.closest("#" + id) : null;
+      if (hit) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        try { open(); }
+        catch (error) {
+          console.error("[HUKA_UI] Profile menu click failed:", id, error);
+          showToast("Screen nahi khuli. Dobara try karein.");
+        }
+      } else {
+        const blocker = top ? (top.id ? "#" + top.id : top.tagName.toLowerCase()) : "no element";
+        console.warn("[HUKA_DIAG] Profile menu tap intercepted", { button: id, blocker });
+        showToast("Button ko " + blocker + " rok raha hai.");
+      }
+      return;
+    }
   }, true);
 })();
 </script>
