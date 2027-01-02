@@ -1336,13 +1336,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileDressButton" class="menu-item">
+  <button type="button" id="profileDressButton" class="menu-item" onclick="(function(){var m=document.getElementById('dressModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}try{if(typeof loadProfile==='function')loadProfile();if(typeof loadBagItems==='function')loadBagItems();if(typeof switchDressView==='function')switchDressView('store');if(typeof selectDressCategory==='function')selectDressCategory('all');}catch(e){console.error('[HUKA_UI] Dress open',e);}})()">
     <span class="menu-icon dress">🪷</span>
     <span class="menu-label" data-huka="dress">Dress</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileCDKeyButton" class="menu-item">
+  <button type="button" id="profileCDKeyButton" class="menu-item" onclick="(function(){var f=document.getElementById('cdkeyInput');if(f)f.value='';var m=document.getElementById('cdkeyModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}})()">
     <span class="menu-icon cdkey">🔐</span>
     <span class="menu-label">CD-KEY</span>
     <span class="menu-arrow">›</span>
@@ -1361,13 +1361,13 @@ main.app.huka-level-theme-equipped .profile-header{background:linear-gradient(16
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileCustomerServiceButton" class="menu-item">
+  <button type="button" id="profileCustomerServiceButton" class="menu-item" onclick="(function(){var m=document.getElementById('supportCenterModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}try{if(typeof loadMySupportTickets==='function')loadMySupportTickets();}catch(e){console.error('[HUKA_UI] Support open',e);}})()">
     <span class="menu-icon service">🎧</span>
     <span class="menu-label" data-huka="customerService">Customer Service</span>
     <span class="menu-arrow">›</span>
   </button>
 
-  <button type="button" id="profileHelpFeedbackButton" class="menu-item">
+  <button type="button" id="profileHelpFeedbackButton" class="menu-item" onclick="(function(){var f=document.getElementById('feedbackMessage');if(f)f.value='';var m=document.getElementById('feedbackModal');if(m){m.classList.add('show');m.style.display='flex';m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}})()">
     <span class="menu-icon help">❔</span>
     <span class="menu-label" data-huka="helpFeedback">Help & Feedback</span>
     <span class="menu-arrow">›</span>
@@ -9186,49 +9186,7 @@ async function openFollowing() {
 
 
 
-<script>
-/* Capture Profile menu clicks independently of inline onclick attributes. */
-(function () {
-  const actions = {
-    profileDressButton: async () => {
-      const modal = document.getElementById("dressModal");
-      if (!modal) throw new Error("dressModal missing");
-      modal.classList.add("show"); modal.style.display = "flex"; modal.setAttribute("aria-hidden", "false"); document.body.classList.add("modal-open");
-      if (typeof loadProfile === "function") await loadProfile();
-      if (typeof loadBagItems === "function") await loadBagItems();
-      const coins = document.getElementById("dressCoins");
-      if (coins) coins.textContent = Number(window.profile?.coins || 0).toLocaleString("en-IN");
-      if (typeof switchDressView === "function") switchDressView("store");
-      if (typeof selectDressCategory === "function") selectDressCategory("all");
-    },
-    profileCDKeyButton: () => { const field=document.getElementById("cdkeyInput"); if(field) field.value=""; openProfileModal("cdkeyModal"); },
-    profileHelpFeedbackButton: () => { const field=document.getElementById("feedbackMessage"); if(field) field.value=""; openProfileModal("feedbackModal"); },
-    profileCustomerServiceButton: async () => {
-      openProfileModal("supportCenterModal");
-      const subject=document.getElementById("supportSubject"), message=document.getElementById("supportTicketMessage"), category=document.getElementById("supportCategory");
-      if(subject) subject.value=""; if(message) message.value=""; if(category) category.value="Account & Login";
-      if(typeof loadMySupportTickets === "function") { try { await loadMySupportTickets(); } catch(error) { const box=document.getElementById("mySupportTickets"); if(box) box.textContent="Support requests could not load. Please retry."; } }
-    }
-  };
-  function openProfileModal(id) {
-    const modal=document.getElementById(id);
-    if(!modal) throw new Error(id+" missing");
-    modal.classList.add("show"); modal.style.display="flex"; modal.setAttribute("aria-hidden","false"); document.body.classList.add("modal-open");
-  }
-  document.addEventListener("click", function(event) {
-    const button=event.target && event.target.closest ? event.target.closest("#profileDressButton,#profileCDKeyButton,#profileHelpFeedbackButton,#profileCustomerServiceButton") : null;
-    if(!button) return;
-    event.preventDefault(); event.stopPropagation();
-    const action=actions[button.id];
-    if(!action) return;
-    Promise.resolve().then(action).catch(error => {
-      console.error("[HUKA_UI] Profile menu action failed", button.id, error);
-      const toast=document.getElementById("toast");
-      if(toast){toast.textContent="Screen kholne mein dikkat hui. Dobara try karein.";toast.classList.add("show");}
-    });
-  }, true);
-})();
-</script>
+
 
 <script src="/language.js" defer></script>
 </body>
