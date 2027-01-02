@@ -9204,5 +9204,44 @@ async function openFollowing() {
 
 
 <script src="/language.js" defer></script>
+
+<script>
+/* HUKA PROFILE DRESS TAP DIAGNOSTIC */
+(function () {
+  if (window.__hukaDressTapDiagnosticInstalled) return;
+  window.__hukaDressTapDiagnosticInstalled = true;
+  document.addEventListener("click", function (event) {
+    const button = document.getElementById("profileDressButton");
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const x = event.clientX, y = event.clientY;
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
+    const top = document.elementFromPoint(x, y);
+    const targetButton = top && top.closest ? top.closest("#profileDressButton") : null;
+    if (targetButton) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      console.info("[HUKA_DIAG] Dress tap reached button; delegated handler opening modal.");
+      if (typeof window.openDress === "function") window.openDress();
+      else {
+        const toast = document.getElementById("toast");
+        if (toast) { toast.textContent = "Dress function load nahi hui."; toast.classList.add("show"); }
+        console.error("[HUKA_DIAG] window.openDress is unavailable");
+      }
+      return;
+    }
+    const blocker = top ? (top.id ? "#" + top.id : top.tagName.toLowerCase() + (top.className && typeof top.className === "string" ? "." + top.className.trim().replace(/\\s+/g, ".") : "")) : "no element";
+    const toast = document.getElementById("toast");
+    if (toast) {
+      toast.textContent = "Dress tap ko " + blocker + " rok raha hai.";
+      toast.classList.add("show");
+      clearTimeout(window.__hukaDressDiagToastTimer);
+      window.__hukaDressDiagToastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
+    }
+    console.warn("[HUKA_DIAG] Dress tap intercepted", { blocker, x, y, buttonRect: rect.toJSON() });
+  }, true);
+})();
+</script>
+
 </body>
 </html>
