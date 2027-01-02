@@ -2691,8 +2691,8 @@ function loadInbox() {
 }
 
 $("inboxButton").addEventListener("click", () => {
-  loadInbox();
-  showModal("inboxModal");
+  // Open the full Inbox page directly instead of showing the small room modal.
+  location.href = "inbox.html";
 });
 
 function renderInbox(messages) {
@@ -4149,6 +4149,49 @@ socket.on("new-dm", message => {
   }
 });
 
+function updateMemberRoomActions(member) {
+  const actions = $("memberRoomActions");
+  if (!actions || !member) return;
+  const me = currentMembers.find(item => String(item.id || item.userId) === String(userId));
+  const isOwner = String(currentRoom?.ownerId || "") === String(userId) || Boolean(me?.isOwner);
+  const isAdmin = Boolean(me?.isAdmin);
+  const canManage = isOwner || isAdmin;
+  actions.classList.toggle("hidden", !canManage);
+  if (!canManage) return;
+
+  const targetId = String(member.id || member.userId || "");
+  const controls = $("memberRoomControlsButton");
+  const invite = $("memberRoomInviteButton");
+  const kick = $("memberRoomKickButton");
+
+  if (controls) controls.onclick = () => {
+    $("adminUserId").value = targetId;
+    closeMemberProfile();
+    showModal("adminModal");
+  };
+  if (invite) invite.onclick = async () => {
+    const roomUrl = location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Huka Voice Chat", text: "Join our voice room!", url: roomUrl });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(roomUrl);
+        toast("Room invite link copied.");
+      } else {
+        toast("Room invite link share nahi ho saka.");
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") toast("Room invite share nahi ho saka.");
+    }
+  };
+  if (kick) kick.onclick = async () => {
+    if (!targetId) return toast("Member ID missing.");
+    const result = await emitWithReply("kick-member", { userId: targetId });
+    toast(result.ok ? "Member removed from room." : (result.error || result.message || "Member remove nahi hua."));
+    if (result.ok) closeMemberProfile();
+  };
+}
+
 async function openMemberProfile(member) {
   hideModal("giftModal");
    
@@ -4262,6 +4305,8 @@ async function openMemberProfile(member) {
     member.visitors ?? member.visitorCount ?? 0,
     "0"
   );
+
+  updateMemberRoomActions(member);
 
   overlay.classList.remove("hidden");
   document.body.style.overflow = "hidden";
